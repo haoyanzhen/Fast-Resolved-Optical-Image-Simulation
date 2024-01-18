@@ -1,13 +1,17 @@
 import torch
 import pandas as pd
+import numpy as np
 from scipy.interpolate import RegularGridInterpolator
+from scipy.optimize import curve_fit
+from _utils import *
+import os
 
 class TelescopeOptics:
     def __init__(self):
-        self.load_psf(self)
+        # self.load_psf(self)
         pass
 
-    def calculate_psf(self, x, y):
+    def _calculate_psf(self, x, y):
         r = torch.sqrt(x**2 + y**2)
         k = 2 * torch.pi / self.wavelength
         psf = (2 * torch.jn(1, k * self.diameter * r / (2 * self.focal_length)) / (k * self.diameter * r / (2 * self.focal_length)))**2
@@ -15,9 +19,11 @@ class TelescopeOptics:
             psf *= shape.calculate_impact(r)
         return psf
     
-    def load_psf(self, psf_path='psf8_1_1.csv'):
-        psf = torch.tensor(pd.read_csv(psf_path).to_numpy())
-        self.psf = RegularGridInterpolator((torch.linspace(-64,64,257),torch.linspace(-64,64,257)), psf, method='cubic')  # rescale
+    def load_psf(self, psf_path='./psf8_1_1.csv'):
+        self.psf = pd.read_csv(psf_path, index_col=0)
+        self.psf = torch.tensor(self.psf.to_numpy())
+        self.psf_len = self.psf.shape
+        # self.psf = RegularGridInterpolator((torch.linspace(-64,64,257),torch.linspace(-64,64,257)), self.psf, method='cubic')  # rescale
     
     def calculate_stamp_function(self, obj):
         stamp_cx = obj.x // 1
@@ -42,6 +48,25 @@ class TelescopeOptics:
     def calculate_stamp(self, obj):
         self.calculate_stamp_function(self, obj)
         return self.stamp_sampler(self, obj)
-        
     
-telescope = TelescopeOptics()
+    def fitting_gaussian(self):
+        x,y = np.meshgrid(np.arange(self.psf_len[0]), np.arange(self.psf_len[1]))
+        x = x.reshape(-1)[np.newaxis,:]
+        y = y.reshape(-1)[np.newaxis,:]
+        loc = np.concatenate([x,y])
+        # x = x.reshape(-1).unsqueeze(dim=0)
+        # y = y.reshape(-1).unsqueeze(dim=0)
+        # loc = torch.cat([x,y])
+        psf = np.array(self.psf).reshape(-1)
+        bounds = ([120, 120, -1, 0.5, 0.5], [136, 136, 1, 2, 2])
+        p0 = (128, 128, 0, 1, 1)
+        self.popts, self.pcov = curve_fit(gaussian2D, loc, psf, bounds=bounds, p0=p0)
+        return self.popts, self.pcov
+
+        
+if __name__ == '__main__':
+    telescope = TelescopeOptics()
+    telescope.load_psf(psf_path=r'D:\work\new\crowdedfield\simulation\psf8_1_1.csv')
+    popts, pcov = telescope.fitting_gaussian()
+    print(popts)
+    print(pcov)
