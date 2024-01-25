@@ -2,14 +2,16 @@ import torch
 
 
 class CCDchip(object):
-    def __init__(self, stamp):
-        self.stamp = stamp
+    def __init__(self, shape):
+        self.shape = shape
+        self.stamp = torch.zeros(shape)
         
     def qe(self):
+        
         return
     
-    def flat(self):
-        self.stamp *= torch.random()
+    def flat(self, start, end):
+        self.stamp *= torch.rand(self.shape) * (end-start) + start
         return
     
     def bias(self, bias=50):

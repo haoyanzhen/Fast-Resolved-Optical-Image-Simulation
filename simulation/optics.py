@@ -29,7 +29,7 @@ class Stamp:
         top = min(self.y+self.h, stamp.y+stamp.h)
         return (right-left) * (top-bottom)
 
-    def add(self, stamp):
+    def add(self, stamp, clip=False):
         left = min(self.x, stamp.x)
         right = max(self.x+self.w, stamp.x+stamp.w)
         bottom = min(self.y, stamp.y)
@@ -37,12 +37,17 @@ class Stamp:
         shape = (right-left, top-bottom)
         data = torch.zeros(shape)
         data[self.x-left:self.x-left+self.w, self.y -
-             bottom:self.y-bottom+self.h] = self.value
+             bottom:self.y-bottom+self.h] += self.value
         data[stamp.x-left:stamp.x-left+stamp.w, stamp.y -
-             bottom:stamp.y-bottom+stamp.h] = stamp.value
+             bottom:stamp.y-bottom+stamp.h] += stamp.value
+        if clip:
+            data = data[self.x-left:self.x-left+self.w, self.y -
+                        bottom:self.y-bottom+self.h]
+            left = self.x
+            bottom = self.y
         return Stamp(data, left, bottom)
 
-    def __add__(self, stamp):
+    def __add__(self, stamp):  #TODO
         return self.add(self, stamp)
     
     def __mul__(self, stamp):
