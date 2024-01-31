@@ -8,6 +8,9 @@ class Mockobject(object):
         self.x = pixloc[0]
         self.y = pixloc[1]
         self.mag = mag
+    
+    def load_stamp(self, stamp):
+        self.stamp = stamp
 
         
 class Star(Mockobject):

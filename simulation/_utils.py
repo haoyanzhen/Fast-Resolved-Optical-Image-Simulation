@@ -1,6 +1,53 @@
 import numpy as np
 import torch
 
+
+class Stamp:
+    def __init__(self, data, x, y) -> None:
+        self.value = data
+        self.x = x
+        self.y = y
+        self.loc = (x, y)
+        w, h = data.shape
+        self.w = w
+        self.h = h
+        self.shape = (w, h)
+        self.cx = x + w/2
+        self.cy = y + h/2
+        self.center = (self.cx, self.cy)
+        self.area = w * h
+
+    def overlaparea(self, stamp):
+        left = max(self.x, stamp.x)
+        right = min(self.x+self.w, stamp.x+stamp.w)
+        bottom = max(self.y, stamp.y)
+        top = min(self.y+self.h, stamp.y+stamp.h)
+        return (right-left) * (top-bottom)
+
+    def add(self, stamp, clip=False):
+        left = min(self.x, stamp.x)
+        right = max(self.x+self.w, stamp.x+stamp.w)
+        bottom = min(self.y, stamp.y)
+        top = max(self.y+self.h, stamp.y+stamp.h)
+        shape = (right-left, top-bottom)
+        data = torch.zeros(shape)
+        data[self.x-left:self.x-left+self.w, self.y -
+             bottom:self.y-bottom+self.h] += self.value
+        data[stamp.x-left:stamp.x-left+stamp.w, stamp.y -
+             bottom:stamp.y-bottom+stamp.h] += stamp.value
+        if clip:
+            data = data[self.x-left:self.x-left+self.w, self.y -
+                        bottom:self.y-bottom+self.h]
+            left = self.x
+            bottom = self.y
+        return Stamp(data, left, bottom)
+
+    def __add__(self, stamp):  #TODO
+        return self.add(self, stamp)
+    
+    def __mul__(self, stamp):
+        return self.overlaparea(self, stamp)
+
 def gaussian2D(loc, mu1, mu2, rou, sigma1, sigma2):
     return ((2 * np.pi * sigma1 * sigma2 * (1-rou**2)**0.5) * \
             np.exp(-1/(2*(1-rou**2)) * ((loc[0]-mu1)**2/sigma1**2 - \
@@ -12,6 +59,12 @@ def gaussian2D_s1(loc, a, mu1, mu2, sigma):
 
 def gaussian2D_s2(loc, a, mu1, mu2, sigma1, sigma2):
     return a * np.exp(-(loc[0]-mu1)**2/(2*sigma1**2)-(loc[1]-mu2)**2/(2*sigma2**2))
+
+def gaussian2D_s2x(x, y, a, mu1, mu2, sigma1, sigma2):
+    return a * np.exp(-(x-mu1)**2/(2*sigma1**2)-(y-mu2)**2/(2*sigma2**2))
+
+def gaussian2D_s2p(x, y, a, mu1, mu2, sigma1, sigma2):
+    return a * np.exp(-x**2/(2*sigma1**2)-y**2/(2*sigma2**2))
 
 def gaussian2D_s3(loc, a, mu1, mu2, sigma1, sigma2, rou):
     return (a * np.exp(-1/(2*(1-rou**2)) * ((loc[0]-mu1)**2/sigma1**2 - \
