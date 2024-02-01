@@ -1,0 +1,36 @@
+---
+###############################################
+#
+#  Configuration file for CSST simulation in server
+#  hyz, 2023.02.13
+#  A formal simulation for SHAO CSST group in NGP sky field.
+#  hyz, 2023.02.28
+###############################################
+
+################################
+# file directory
+################################
+file_dir:
+  # PSF
+  psf_dir:
+  qe_file:
+  output_dir:
+  output_name:
+
+
+################################
+# effect option
+################################
+effect_options:
+  sample_noise: YES
+  qe:           NO
+  flat:         YES
+  bias:         YES
+  dark:         YES
+  cti:          NO
+  cti_trail:    NO
+  readout:      YES
+  gain:         YES
+
+
+...

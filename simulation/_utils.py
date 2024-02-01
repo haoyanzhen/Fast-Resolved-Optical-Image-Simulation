@@ -4,6 +4,11 @@ import torch
 
 class Stamp:
     def __init__(self, data, x, y) -> None:
+        self.flush(data, x, y)
+
+    def flush(self, data, x, y):
+        if not type(data) is torch.Tensor:
+            data = torch.tensor(data)
         self.value = data
         self.x = x
         self.y = y
@@ -24,7 +29,7 @@ class Stamp:
         top = min(self.y+self.h, stamp.y+stamp.h)
         return (right-left) * (top-bottom)
 
-    def add(self, stamp, clip=False):
+    def add(self, stamp, clip=False, replace=False):
         left = min(self.x, stamp.x)
         right = max(self.x+self.w, stamp.x+stamp.w)
         bottom = min(self.y, stamp.y)
@@ -40,10 +45,16 @@ class Stamp:
                         bottom:self.y-bottom+self.h]
             left = self.x
             bottom = self.y
+        if replace:
+            self.flush(data, left, bottom)
         return Stamp(data, left, bottom)
+    
+    def to(self, dtype):
+        self.value = self.value.to(dtype)
+        return self.value
 
     def __add__(self, stamp):  #TODO
-        return self.add(self, stamp)
+        return self.add(stamp)
     
     def __mul__(self, stamp):
         return self.overlaparea(self, stamp)

@@ -1,0 +1,53 @@
+################################
+# file directory
+################################
+file_dir = {
+  'psf_dir':        '',
+  'qe_file':        '',
+  'output_dir':     '',
+  'output_name':    '',
+}
+
+
+################################
+# parameters setting
+################################
+
+params = {
+  'chip_single_size':       (128, 128),
+  'standard_flux':          14715482031934.375,
+  'sample_noise_ratio':     0.01,
+  'flat_range':             (0.9, 1),
+  'bias':                   30,
+  'dark_temp_slope':        0.05,
+  'cti_range':              (0.99990, 0.99995),
+  'readout_range':          (30, 50),
+  'gain':                   2,
+}
+
+
+################################
+# observation options
+################################
+
+obs_options = {
+  'exp_time':               150,
+  'chip_full_size':         (9232,9216),
+}
+
+
+################################
+# effect option
+################################
+eff_options = {
+  'sample_noise': True,
+  'qe':           False,
+  'flat':         True,
+  'bias':         True,
+  'dark':         True,
+  'cti':          False,
+  'cti_trail':    False,
+  'readout':      True,
+  'gain':         True,
+}
+  

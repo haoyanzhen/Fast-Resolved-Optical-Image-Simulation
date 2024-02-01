@@ -56,6 +56,8 @@ class TelescopeOptics:
             integral, error = dblquad(gaussian2D_s2p, dy[idx], dy[idx]+1, dx[idx], dx[idx]+1, args=self.popts)
             pix.append(integral)
         pix = np.array(pix).reshape(side, side)
+        pix *= obj.flux
+        pix = pix.astype(np.int32)
         stamp = Stamp(pix, x0, y0)
         obj.load_stamp(stamp)
         return stamp

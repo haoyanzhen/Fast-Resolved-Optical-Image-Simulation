@@ -1,4 +1,5 @@
 import torch
+from config import *
 
 
 class Mockobject(object):
@@ -8,6 +9,7 @@ class Mockobject(object):
         self.x = pixloc[0]
         self.y = pixloc[1]
         self.mag = mag
+        self.flux = params['standard_flux'] / 10 ** (self.mag/2.5)
     
     def load_stamp(self, stamp):
         self.stamp = stamp

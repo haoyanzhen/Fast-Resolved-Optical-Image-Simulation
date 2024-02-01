@@ -1,35 +1,102 @@
 import torch
+from config import *
+from _utils import Stamp
 
 
 class CCDchip(object):
-    def __init__(self, shape):
-        self.shape = shape
-        self.stamp = torch.zeros(shape)
+    def __init__(self, oloc):
+        self.shape = params['chip_single_size']
+        self.Stamp = Stamp(torch.zeros(self.shape), oloc[0], oloc[1])
+        self.stamp = self.Stamp.value
+
+    def to_one_chip(self, stamps):
+        for _s in stamps:
+            self.Stamp = self.Stamp.add(_s, clip=True)
+        self.stamp = self.Stamp.value
+
+    def sample_noise(self):
+        noise = torch.poisson(self.stamp) * params['sample_noise_ratio']
+        self.stamp += noise
+        return noise
         
     def qe(self):
-        
-        return
+        pass
     
-    def flat(self, start, end):
-        self.stamp *= torch.rand(self.shape) * (end-start) + start
-        return
+    def flat(self):
+        start, end = params['flat_range']
+        flat = torch.rand(self.shape) * (end-start) + start
+        self.stamp *= flat
+        return flat
     
-    def bias(self, bias=50):
+    def bias(self):
+        bias = torch.full(self.shape, params['bias'])
         self.stamp += bias
-        return
+        return bias
     
-    def dark(self):
-        self.stamp += torch.norm()
-        return
+    def dark(self, time, temprature):
+        dark_rate = 10 ** (params['dark_temp_slope'] * temprature)
+        dark = torch.rand(self.shape) * time * dark_rate
+        self.stamp += dark
+        return dark
     
     def cti(self):
-        self.stamp
-        return
+        start, end = params['cti_range']
+        cti_array = torch.rand(obs_options['chip_size']) * (end-start) + start
+        y_indices, x_indices = torch.meshgrid(torch.arange(self.shape[0]), torch.arange(self.shape[1]), indexing='xy')
+        y_indices = y_indices.reshape(-1)
+        x_indices = x_indices.reshape(-1)
+        cti = list()
+        for idx in range(len(y_indices)):
+            x, y = self.Stamp.x + x_indices[idx], self.Stamp.y + y_indices[idx]
+            column_cti = cti_array[x, 0:y].prod()
+            row_cti = cti_array[0:x, y].prod()
+            cti.append(column_cti*row_cti)
+        cti = torch.tensor(cti).reshape(self.shape)
+        self.stamp *= cti
+        return cti
+
+    def cti_trail(self):
+        pass
     
     def readout(self):
-        self.stamp += torch.random()
-        return
+        start, end = params['readout_range']
+        readout = torch.rand(self.shape) * (end-start) + start
+        self.stamp += readout
+        return readout
     
-    def gain(self, gain=4):
+    def gain(self):
+        gain = params['gain']
         self.stamp = self.stamp//gain
+        return gain
+    
+    def _end(self):
+        self.stamp.clamp(max=65535)
+        self.Stamp.flush(self.stamp, x=self.Stamp.x, y=self.Stamp.y)
+        self.Stamp.to(torch.int32)
         return
+
+    def run(self, objs):
+        stamps = list()
+        for obj in objs:
+            stamps.append(obj.stamp)
+        self.to_one_chip(stamps)
+        if eff_options['sample_noise']:
+            self.sample_noise()
+        if eff_options['qe']:
+            self.qe()
+        if eff_options['flat']:
+            self.flat()
+        if eff_options['bias']:
+            self.bias()
+        if eff_options['dark']:
+            self.dark()
+        if eff_options['cti']:
+            self.cti()
+        if eff_options['cti_trail']:
+            self.cti_trail()
+        if eff_options['readout']:
+            self.readout()
+        if eff_options['gain']:
+            self.gain()
+        self._end()
+        return self.Stamp
