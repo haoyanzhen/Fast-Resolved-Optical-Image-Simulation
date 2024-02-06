@@ -16,7 +16,7 @@ class Mockobject(object):
 
         
 class Star(Mockobject):
-    def __init__(self, location, mag, spec=None) -> None:
+    def __init__(self, pixloc, mag, spec=None) -> None:
         super().__init__(Star)
         self.spec = self.load_spec
     def load_spec(self):
