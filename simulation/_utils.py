@@ -1,5 +1,6 @@
 import numpy as np
 import torch
+import os
 
 
 class Stamp:
@@ -89,3 +90,11 @@ class CheckInputError(BaseException):
     
     def __str__(self) -> str:
         return f'CheckInputError: {self.message}'
+    
+
+def checkdir(path):
+    dir, name = os.path.split(path)
+    if not os.path.exists(dir):
+        print(f"NO existing dir path: {dir}. A new directory will be made.")
+        os.makedirs(dir)
+    return

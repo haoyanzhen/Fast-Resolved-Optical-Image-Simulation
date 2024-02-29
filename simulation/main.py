@@ -1,10 +1,12 @@
 import numpy as np
 import torch
-from _utils import CheckInputError
+from _utils import CheckInputError, checkdir
 from object import Star, Galaxy
 from config import *
 from optics import TelescopeOptics
 from chip import CCDchip
+from astropy.io import fits
+from os import path
 
 
 number_setting = {
@@ -48,39 +50,45 @@ def binary_distribution(distance_setting, mag_setting, number_star_galaxy=None, 
     y0 = torch.linspace(0, params['chip_single_size'][1], subchip_setting+1).int()[:-1] + 4
     loc0 = torch.cat([x0.unsqueeze(1), y0.unsqueeze(1)], dim=1)
     subid = 0
+    objlist = list()
     if not number_star_galaxy:
         for d in distance_setting:
             for ma_idx, ma in enumerate(mag_setting):
-                for mb in mag_setting[ma_idx, :]:
+                for mb in mag_setting[:, ma_idx]:
                     subid += 1
                     star1 = Star(loc0[subid], ma)
                     star2 = Star(loc0[subid] + torch.tensor([d, 0]), mb)
-                    objlist = [star1, star2]
+                    objlist.append([star1, star2])
     
     return objlist
 
 def ternary_distribution():
     pass
 
+def save_stamp(stamp, filepath):
+    hdu0 = fits.PrimaryHDU()
+    hdu1 = fits.ImageHDU(data=stamp.value)
+    hdul = fits.HDUList([hdu0, hdu1])
+    hdul.writeto(filepath)
+    print(f'save stamp to {filepath}')
+
 
 if __name__ == "__main__":
-    tloptic = TelescopeOptics()
-    tloptic.load_psf()
-    tloptic.fitting_gaussian()
-    chipid = 0
-    for combine_mode in number_setting.keys():
-        for number in number_setting[combine_mode]:
-            stamplist = list()
-            if type(number) == list:
-                _number = number
-                number = sum(number)
-            if number == 2:
-                objlist = binary_distribution(distance_setting,mag_setting,_number,galaxyShape_setting)
-                for obj in objlist:
-                    tloptic.gauss_pixint(obj)
-            stamp = CCDchip([0,0])
-            stamp.run(objlist)
-            chipid += 1
+    toptic = TelescopeOptics()
+    toptic.load_psf()
+    toptic.fitting_gaussian()
+    for number in number_setting['star-star']:
+        stamplist = list()
+        if number == 2:
+            objlist = binary_distribution(distance_setting, mag_setting)
+            for obj in objlist:
+                toptic.gauss_pixint(obj)
+            chipid = 0
+            for i in range(len(objlist)//subchip_setting**2+1):
+                stamp = CCDchip([0,0])
+                stamp.run(objlist[i*subchip_setting**2, (i+1)*subchip_setting**2])
+                chipid += 1
+                filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], 's2g0' + '_%04d'%chipid)
+                checkdir(filepath)
+                save_stamp(stamp, filepath)
                 
-            
-        

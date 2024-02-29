@@ -1,11 +1,11 @@
 ################################
 # file directory
 ################################
-file_dir = {
-  'psf_dir':        '',
-  'qe_file':        '',
-  'output_dir':     '',
-  'output_name':    '',
+FILE_DIR = {
+  'psf_dir':          r'D:\work\new\crowdedfield\simulation\data\psf',
+  'qe_file':          '',
+  'output_root':      r'D:\work\new\crowdedfield\simulation\data\output',
+  'output_series':    r'DEV001',
 }
 
 
