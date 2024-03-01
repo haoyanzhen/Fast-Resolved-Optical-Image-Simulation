@@ -1,8 +1,12 @@
 import numpy as np
 import torch
 import os
+from config import *
 
 
+#############################
+# Stamp Class
+#############################
 class Stamp:
     def __init__(self, data, x, y) -> None:
         self.flush(data, x, y)
@@ -60,6 +64,9 @@ class Stamp:
     def __mul__(self, stamp):
         return self.overlaparea(self, stamp)
 
+#############################
+# gaussian function
+#############################
 def gaussian2D(loc, mu1, mu2, rou, sigma1, sigma2):
     return ((2 * np.pi * sigma1 * sigma2 * (1-rou**2)**0.5) * \
             np.exp(-1/(2*(1-rou**2)) * ((loc[0]-mu1)**2/sigma1**2 - \
@@ -83,6 +90,10 @@ def gaussian2D_s3(loc, a, mu1, mu2, sigma1, sigma2, rou):
                                             (2*rou*(loc[0]-mu1)*(loc[1]-mu2))/(sigma1*sigma2) + \
                                             (loc[1]-mu2)**2/sigma2**2)))
     
+
+#############################
+# error class
+#############################
 class CheckInputError(BaseException):
     def __init__(self, message) -> None:
         self.message = message
@@ -92,9 +103,30 @@ class CheckInputError(BaseException):
         return f'CheckInputError: {self.message}'
     
 
+#############################
+# useful function
+#############################
+# check dir exists and create new
 def checkdir(path):
     dir, name = os.path.split(path)
     if not os.path.exists(dir):
         print(f"NO existing dir path: {dir}. A new directory will be made.")
         os.makedirs(dir)
     return
+
+# log title
+def log_t1(title):
+    return print(LOG_TITLE['1'] + '\n' + title + '\n' + LOG_TITLE['1'])
+
+def log_t2(title):
+    return print(LOG_TITLE['2'] + '\n' + title + '\n' + LOG_TITLE['2'])
+
+def log_t3(title):
+    len_title = len(LOG_TITLE['3'])
+    split_idx = len_title // 2
+    return print(LOG_TITLE['3'][:split_idx] + title + LOG_TITLE['3'][split_idx:])
+
+def log_t4(title):
+    len_title = len(LOG_TITLE['4'])
+    split_idx = len_title // 2
+    return print(LOG_TITLE['4'][:split_idx] + title + LOG_TITLE['4'][split_idx:])

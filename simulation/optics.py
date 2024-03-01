@@ -29,7 +29,7 @@ class TelescopeOptics:
         return self.psf
 
     def fitting_gaussian(self):
-        x, y = np.meshgrid(np.arange(self.psf_len[0]), np.arange(self.psf_len[1]))
+        x, y = np.meshgrid(np.arange(self.psf.shape[0]), np.arange(self.psf.shape[1]))
         x = x.reshape(-1)[np.newaxis, :]
         y = y.reshape(-1)[np.newaxis, :]
         loc = np.concatenate([x, y])
@@ -56,7 +56,7 @@ class TelescopeOptics:
             integral, error = dblquad(gaussian2D_s2p, dy[idx], dy[idx]+1, dx[idx], dx[idx]+1, args=self.popts)
             pix.append(integral)
         pix = np.array(pix).reshape(side, side)
-        pix *= obj.flux
+        pix *= np.array(obj.flux)
         pix = pix.astype(np.int32)
         stamp = Stamp(pix, x0, y0)
         obj.load_stamp(stamp)

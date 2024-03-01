@@ -6,6 +6,7 @@ FILE_DIR = {
   'qe_file':          '',
   'output_root':      r'D:\work\new\crowdedfield\simulation\data\output',
   'output_series':    r'DEV001',
+  'temp_root':        r'D:\work\new\crowdedfield\simulation\data\temp',
 }
 
 
@@ -33,6 +34,7 @@ params = {
 obs_options = {
   'exp_time':               150,
   'chip_full_size':         (9232,9216),
+  'exp_T':                  200,
 }
 
 
@@ -50,4 +52,14 @@ eff_options = {
   'readout':      True,
   'gain':         True,
 }
-  
+
+
+################################
+# log title
+################################
+LOG_TITLE = {
+    '1': '#'*60,
+    '2': '#'*30,
+    '3': '-'*30,
+    '4': '*'*30,
+}

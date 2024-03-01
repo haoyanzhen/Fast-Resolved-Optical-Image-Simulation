@@ -1,6 +1,8 @@
 # self defined
 simulation/data/psf/
 .gitignore
+simulation/data/temp/
+simulation/data/output/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

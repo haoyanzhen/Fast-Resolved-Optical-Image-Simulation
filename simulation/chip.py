@@ -89,7 +89,7 @@ class CCDchip(object):
         if eff_options['bias']:
             self.bias()
         if eff_options['dark']:
-            self.dark()
+            self.dark(obs_options['exp_time'], obs_options['exp_T'])
         if eff_options['cti']:
             self.cti()
         if eff_options['cti_trail']:
