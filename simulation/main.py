@@ -18,7 +18,7 @@ number_setting = {
 
 # mag_setting = torch.linspace(18, 26, 10).sort(descending=True).values
 
-distance_setting = [0.001, 0.01, 0.1, 1, 3]
+distance_setting = [0.1, 1, 3]
 mag_setting = torch.linspace(18,26,3).sort(descending=True).values
 
 galaxyShape_setting = {
