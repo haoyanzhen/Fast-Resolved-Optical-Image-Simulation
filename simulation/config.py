@@ -5,7 +5,7 @@ FILE_DIR = {
   'psf_dir':          r'D:\work\new\crowdedfield\simulation\data\psf',
   'qe_file':          '',
   'output_root':      r'D:\work\new\crowdedfield\simulation\data\output',
-  'output_series':    r'DEV001',
+  'output_series':    r'DEV128_001',
   'temp_root':        r'D:\work\new\crowdedfield\simulation\data\temp',
 }
 
@@ -20,7 +20,7 @@ params = {
   'sample_noise_ratio':     0.01,
   'flat_range':             (0.9, 1),
   'bias':                   30,
-  'dark_tamp_A':            10e-3,
+  'dark_temp_A':            10e-3,
   'dark_temp_slope':        0.0005,
   'cti_range':              (0.99990, 0.99995),
   'readout_range':          (30, 50),

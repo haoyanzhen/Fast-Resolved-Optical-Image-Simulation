@@ -14,12 +14,12 @@ number_setting = {
     # "star-galaxy": [[i,j] for i,j in range(5)],
 }
 
-# distance_setting = [0.001, 0.002, 0.005, 0.0075, 0.01, 0.02, 0.05, 0.075, 0.1, 0.2, 0.5, 0.75, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+distance_setting = [0.001, 0.002, 0.005, 0.0075, 0.01, 0.02, 0.05, 0.075, 0.1, 0.2, 0.5, 0.75, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
-# mag_setting = torch.linspace(18, 26, 10).sort(descending=True).values
+mag_setting = torch.linspace(18, 26, 10).sort(descending=True).values
 
-distance_setting = [0.1, 1, 3]
-mag_setting = torch.linspace(18,26,3).sort(descending=True).values
+# distance_setting = [0.1, 1, 3]
+# mag_setting = torch.linspace(18,26,3).sort(descending=True).values
 
 galaxyShape_setting = {
     "ellipse": {
@@ -57,12 +57,13 @@ def binary_distribution(distance_setting, mag_setting, number_star_galaxy=None, 
     if not number_star_galaxy:
         for d in distance_setting:
             for ma_idx, ma in enumerate(mag_setting):
-                for mb in mag_setting[:ma_idx]:
+                for mb in mag_setting[:ma_idx+1]:
                     if subid == subchip_setting**2:
                         chipid += 1
                         subid -= subchip_setting**2
                     star1 = Star(pixloc=loc0[subid], mag=ma)
                     star2 = Star(loc0[subid] + torch.tensor([d, 0]), mb)
+                    print(f'star loc: {star1.location, star2.location}')
                     objlist.append([star1, star2])
                     subid += 1
     
@@ -75,7 +76,9 @@ def save_stamp(stamp, filepath):
     hdu0 = fits.PrimaryHDU()
     hdu1 = fits.ImageHDU(data=stamp.value)
     hdul = fits.HDUList([hdu0, hdu1])
-    hdul.writeto(filepath)
+    if os.path.exists(filepath):
+        print(f"WARNING: fits save path already exists, a new file will overwrite: {filepath}")
+    hdul.writeto(filepath,overwrite=True)
     print(f'save stamp to {filepath}')
 
 
@@ -94,9 +97,10 @@ if __name__ == "__main__":
             objlist = binary_distribution(distance_setting, mag_setting)
             for idx, obj in enumerate(np.array(objlist).reshape(-1)):
                 log_t3("gauss pixel integration")
-                print(idx)
                 obj.id = idx
+                print(obj.id, obj.location, obj.mag)
                 toptic.gauss_pixint(obj)
+                # print(obj.id, obj.stamp.value)
             chipid = 0
             for i in range(len(objlist)//subchip_setting**2+1):
                 log_t2("CCDchip")
