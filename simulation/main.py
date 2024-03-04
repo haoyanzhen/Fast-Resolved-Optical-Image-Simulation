@@ -35,8 +35,6 @@ galaxyShape_setting = {
     }
 }
 
-subchip_setting = 8
-
 def binary_distribution(distance_setting, mag_setting, number_star_galaxy=None, galaxyShape_setting=None, set_galaxy_type=None):
     """_summary_
 
@@ -49,25 +47,20 @@ def binary_distribution(distance_setting, mag_setting, number_star_galaxy=None, 
     """
     # if len(distance_setting) != len(mag_setting):
     #     raise CheckInputError('Input distance_setting and flux_setting have different length')
-    x0 = torch.linspace(0, params['chip_single_size'][0], subchip_setting+1).int()[:-1] + 4
-    y0 = torch.linspace(0, params['chip_single_size'][1], subchip_setting+1).int()[:-1] + 4
-    loc0 = torch.cat(torch.meshgrid([x0,y0])).reshape(2, subchip_setting*subchip_setting).T
-    chipid,subid = 0,0
+    loc0 = [4, 4]
+    chipid = 0
     objlist = list()
+    infolist = list()
     if not number_star_galaxy:
         for d in distance_setting:
             for ma_idx, ma in enumerate(mag_setting):
                 for mb in mag_setting[:ma_idx+1]:
-                    if subid == subchip_setting**2:
-                        chipid += 1
-                        subid -= subchip_setting**2
-                    star1 = Star(pixloc=loc0[subid], mag=ma)
-                    star2 = Star(loc0[subid] + torch.tensor([d, 0]), mb)
-                    print(f'star loc: {star1.location, star2.location}')
+                    star1 = Star(pixloc=loc0, mag=ma)
+                    star2 = Star(loc0 + torch.tensor([0, d]), mb)
                     objlist.append([star1, star2])
-                    subid += 1
-    
-    return objlist
+                    infolist.append([d, ma, mb])
+                    chipid += 1
+    return objlist, infolist
 
 def ternary_distribution():
     pass
@@ -83,34 +76,35 @@ def save_stamp(stamp, filepath):
 
 
 if __name__ == "__main__":
-    log_t1("Simulation v0.0")
-    log_t2("TelescopeOptics")
+    logger = Logger()
+    logger.t1("Simulation v0.0")
+    logger.t2("TelescopeOptics")
     toptic = TelescopeOptics()
-    log_t3("load psf")
+    logger.t3("load psf")
     toptic.load_psf()
-    log_t3("fit gauss")
+    logger.t3("fit gauss")
     toptic.fitting_gaussian()
     for number in number_setting['star-star']:
         stamplist = list()
         if number == 2:
-            log_t2("MockObject")
-            objlist = binary_distribution(distance_setting, mag_setting)
+            logger.t2("MockObject")
+            objlist, infolist = binary_distribution(distance_setting, mag_setting)
             for idx, obj in enumerate(np.array(objlist).reshape(-1)):
-                log_t3("gauss pixel integration")
+                logger.t3("gauss pixel integration")
                 obj.id = idx
                 print(obj.id, obj.location, obj.mag)
                 toptic.gauss_pixint(obj)
-                # print(obj.id, obj.stamp.value)
             chipid = 0
-            for i in range(len(objlist)//subchip_setting**2+1):
-                log_t2("CCDchip")
+            for idx, objs in enumerate(objlist):
+                logger.t2("CCDchip")
                 chip = CCDchip([0,0])
-                log_t3("run")
-                objs = np.array(objlist[i*subchip_setting**2:(i+1)*subchip_setting**2]).reshape(-1)
+                logger.t3("run")
                 stamp = chip.run(objs)
-                filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], 's2g0' + '_%04d.fits'%chipid)
+                d, ma, mb = infolist[idx]
+                filename = f'SINGLE_s2g0_d{number2title(d)}_ma{number2title(ma)}_mb{number2title(mb)}.fits'
+                filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
                 checkdir(filepath)
-                log_t2("save stamp")
+                logger.t2("save stamp")
                 save_stamp(stamp, filepath)
                 chipid += 1
                 

@@ -15,7 +15,7 @@ FILE_DIR = {
 ################################
 
 params = {
-  'chip_single_size':       (128, 128),
+  'chip_single_size':       (16, 16),
   'standard_flux':          14715482031934.375,
   'sample_noise_ratio':     0.01,
   'flat_range':             (0.9, 1),

@@ -114,19 +114,50 @@ def checkdir(path):
         os.makedirs(dir)
     return
 
-# log title
-def log_t1(title):
-    return print(LOG_TITLE['1'] + '\n' + title + '\n' + LOG_TITLE['1'])
+#############################
+# logger
+#############################
+class Logger():
+    def __init__(self) -> None:
+        pass
 
-def log_t2(title):
-    return print(LOG_TITLE['2'] + '\n' + title + '\n' + LOG_TITLE['2'])
+    def t1(title):
+        return print(LOG_TITLE['1'] + '\n' + title + '\n' + LOG_TITLE['1'])
 
-def log_t3(title):
-    len_title = len(LOG_TITLE['3'])
-    split_idx = len_title // 2
-    return print(LOG_TITLE['3'][:split_idx] + title + LOG_TITLE['3'][split_idx:])
+    def t2(title):
+        return print(LOG_TITLE['2'] + '\n' + title + '\n' + LOG_TITLE['2'])
 
-def log_t4(title):
-    len_title = len(LOG_TITLE['4'])
-    split_idx = len_title // 2
-    return print(LOG_TITLE['4'][:split_idx] + title + LOG_TITLE['4'][split_idx:])
+    def t3(title):
+        len_title = len(LOG_TITLE['3'])
+        split_idx = len_title // 2
+        return print(LOG_TITLE['3'][:split_idx] + title + LOG_TITLE['3'][split_idx:])
+
+    def t4(title):
+        len_title = len(LOG_TITLE['4'])
+        split_idx = len_title // 2
+        return print(LOG_TITLE['4'][:split_idx] + title + LOG_TITLE['4'][split_idx:])
+
+    def error(msg):
+        return print("ERROR:: " + msg)
+    
+    def warning(msg):
+        return print("WARNING:: " + msg)
+    
+    def data(msg):
+        return print("DATA:: " + msg)
+    
+
+# useful small function
+def number2title(number):
+    number = float(number)
+    digit = int(np.log10(number)//1)
+    number = str(number)
+    if number.startswith('0'):
+        decimal_part = number.split('.')[1]
+        numerical_value = decimal_part.strip('0')
+    elif int(number.split('.')[1]) == 0:
+        numerical_value = number.split('.')[0].rstrip('0')
+    else:
+        numerical_value = number.replace('.', '')
+    numerical_value = int(numerical_value)
+    return "%dP%d" % (numerical_value, digit)
