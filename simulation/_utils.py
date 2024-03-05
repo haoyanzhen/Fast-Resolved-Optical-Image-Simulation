@@ -121,29 +121,29 @@ class Logger():
     def __init__(self) -> None:
         pass
 
-    def t1(title):
+    def t1(self, title):
         return print(LOG_TITLE['1'] + '\n' + title + '\n' + LOG_TITLE['1'])
 
-    def t2(title):
+    def t2(self, title):
         return print(LOG_TITLE['2'] + '\n' + title + '\n' + LOG_TITLE['2'])
 
-    def t3(title):
+    def t3(self, title):
         len_title = len(LOG_TITLE['3'])
         split_idx = len_title // 2
         return print(LOG_TITLE['3'][:split_idx] + title + LOG_TITLE['3'][split_idx:])
 
-    def t4(title):
+    def t4(self, title):
         len_title = len(LOG_TITLE['4'])
         split_idx = len_title // 2
         return print(LOG_TITLE['4'][:split_idx] + title + LOG_TITLE['4'][split_idx:])
 
-    def error(msg):
+    def error(self, msg):
         return print("ERROR:: " + msg)
     
-    def warning(msg):
+    def warning(self, msg):
         return print("WARNING:: " + msg)
     
-    def data(msg):
+    def data(self, msg):
         return print("DATA:: " + msg)
     
 

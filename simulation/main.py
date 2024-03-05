@@ -35,32 +35,57 @@ galaxyShape_setting = {
     }
 }
 
-def binary_distribution(distance_setting, mag_setting, number_star_galaxy=None, galaxyShape_setting=None, set_galaxy_type=None):
-    """_summary_
 
-    Args:
-        distance_setting (_type_): _description_
-        flux_setting (_type_): _description_
-        number_star_galaxy (_type_, optional): _description_. Defaults to None.
-        galaxyShape_setting (_type_, optional): _description_. Defaults to None.
-        set_galaxy_type (str, optional): "ellipse" or "spiral". Defaults to None.
-    """
-    # if len(distance_setting) != len(mag_setting):
-    #     raise CheckInputError('Input distance_setting and flux_setting have different length')
-    loc0 = [4, 4]
-    chipid = 0
-    objlist = list()
-    infolist = list()
-    if not number_star_galaxy:
-        for d in distance_setting:
-            for ma_idx, ma in enumerate(mag_setting):
-                for mb in mag_setting[:ma_idx+1]:
-                    star1 = Star(pixloc=loc0, mag=ma)
-                    star2 = Star(loc0 + torch.tensor([0, d]), mb)
-                    objlist.append([star1, star2])
-                    infolist.append([d, ma, mb])
-                    chipid += 1
-    return objlist, infolist
+class Simulation():
+    def __init__(self, toptic, logger) -> None:
+        self.toptic = toptic
+        self.logger = logger
+    
+    def binary_painting(self, distance_setting, mag_setting, number_star_galaxy=None, galaxyShape_setting=None):
+        """_summary_
+
+        Args:
+            distance_setting (_type_): _description_
+            flux_setting (_type_): _description_
+            number_star_galaxy (_type_, optional): _description_. Defaults to None.
+            galaxyShape_setting (_type_, optional): _description_. Defaults to None.
+            set_galaxy_type (str, optional): "ellipse" or "spiral". Defaults to None.
+        """
+        # if len(distance_setting) != len(mag_setting):
+        #     raise CheckInputError('Input distance_setting and flux_setting have different length')
+        loc0 = torch.tensor([4, 4])
+        objid = 0
+        chipid = 0
+        objlist = list()
+        infolist = list()
+        if not number_star_galaxy:
+            for d in distance_setting:
+                for ma_idx, ma in enumerate(mag_setting):
+                    for mb in mag_setting[:ma_idx+1]:
+                        self.logger.t3("parameter determine")
+                        star1 = Star(pixloc=loc0, mag=ma)
+                        star1.id = objid
+                        objid += 1
+                        star2 = Star(loc0 + torch.tensor([0, d]), mb)
+                        star2.id = objid
+                        objid += 1
+
+                        self.logger.t3("gaussian pixel integral")
+                        self.toptic.gauss_pixint(star1)
+                        self.toptic.gauss_pixint(star2)
+                        chipid += 1
+
+                        self.logger.t3("CCD chip effect adding")
+                        chip = CCDchip([0,0])
+                        stamp = chip.run([star1, star2])
+
+                        self.logger.t3("save stamp")
+                        filename = f'SINGLE_s2g0_d{number2title(d)}_ma{number2title(ma)}_mb{number2title(mb)}.fits'
+                        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
+                        checkdir(filepath)
+                        save_stamp(stamp, filepath)
+                        chipid += 1
+        return objlist, infolist
 
 def ternary_distribution():
     pass
@@ -84,27 +109,11 @@ if __name__ == "__main__":
     toptic.load_psf()
     logger.t3("fit gauss")
     toptic.fitting_gaussian()
+    sim = Simulation(toptic, logger)
     for number in number_setting['star-star']:
         stamplist = list()
         if number == 2:
             logger.t2("MockObject")
-            objlist, infolist = binary_distribution(distance_setting, mag_setting)
-            for idx, obj in enumerate(np.array(objlist).reshape(-1)):
-                logger.t3("gauss pixel integration")
-                obj.id = idx
-                print(obj.id, obj.location, obj.mag)
-                toptic.gauss_pixint(obj)
-            chipid = 0
-            for idx, objs in enumerate(objlist):
-                logger.t2("CCDchip")
-                chip = CCDchip([0,0])
-                logger.t3("run")
-                stamp = chip.run(objs)
-                d, ma, mb = infolist[idx]
-                filename = f'SINGLE_s2g0_d{number2title(d)}_ma{number2title(ma)}_mb{number2title(mb)}.fits'
-                filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
-                checkdir(filepath)
-                logger.t2("save stamp")
-                save_stamp(stamp, filepath)
-                chipid += 1
+            objlist, infolist = sim.binary_painting(toptic, distance_setting, mag_setting, logger=logger)
+
                 
