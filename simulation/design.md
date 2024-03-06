@@ -50,7 +50,7 @@ Date:   2024-01-18
 11. `run`: 根据输入的配置文件，依序运行所有子函数
 12. `to_one_chip`: 将所有单目标像斑加在一起，与 `__init__` 中定义的完整底片做最后的加和，并仅截取完整底片的部分
 
-信噪比计算，读出信号可能低于bias，$$SNR = \frac{\sum I_{i,j}-D-bias-bg}{D+\sigma_readout^2}$$ D为暗电流（可以调研完整的公式）
+信噪比计算，读出信号可能低于bias，$$SNR = \frac{\sum I_{i,j}-D-bias-bg}{D+\sigma_{readout}^2}$$ D为暗电流（可以调研完整的公式）
 
 ## main
 

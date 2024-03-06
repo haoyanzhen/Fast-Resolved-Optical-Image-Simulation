@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 import torch
 from _utils import *
 from object import Star, Galaxy
@@ -16,10 +17,9 @@ number_setting = {
 
 distance_setting = [0.001, 0.002, 0.005, 0.0075, 0.01, 0.02, 0.05, 0.075, 0.1, 0.2, 0.5, 0.75, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
-mag_setting = torch.linspace(18, 26, 10).sort(descending=True).values
+maxtheta_setting = [0, 0, 60, 90, 108, 120]
 
-# distance_setting = [0.1, 1, 3]
-# mag_setting = torch.linspace(18,26,3).sort(descending=True).values
+mag_setting = torch.linspace(18, 26, 11).sort(descending=True).values
 
 galaxyShape_setting = {
     "ellipse": {
@@ -35,6 +35,104 @@ galaxyShape_setting = {
     }
 }
 
+'''一个目标预存数据库，可以避免每次重新绘制浪费的时间
+不同目标的绘制，最大的影响是星等和在像素的位置
+简单的想法是： 把所有可能的情况全部绘制出来，然后根据参数选择目标
+进阶的想法是： 把所有已绘制过的目标保存，每次重新绘制时先查询是否有已存目标
+class ObjectDB:
+    def __init__(self) -> None:
+        self.ol = [Star, ..., Galaxy, ...]
+        self.info = pd.DataFrame(mag, shape, ...)
+    
+    def __getitem__(self, index):
+        return
+    
+    def find_object(self, param):
+        return self.ol[pd.find_index(params=self.info)]
+'''
+
+class SimIterator():
+    def __init__(self) -> None:
+        self.loc0 = torch.tensor([4, 4])
+        self.toptic = toptic
+        self.logger = logger
+
+    def step(self, target_type_list, mode, objlist, maxmode):
+        # location delta list
+        delta_list = list()
+        if mode == 1:
+            delta_list.append([0, 0])
+        elif mode == 2:
+            for d in distance_setting:
+                delta_list.append([d, 0])
+        elif mode >= 3:
+            maxtheta = maxtheta_setting[int(mode-1)]
+            for d in distance_setting:
+                for theta in torch.linspace(0, maxtheta, 6)[1:]:
+                    delta_list.append([d,theta])
+
+        # iteration    
+        if target_type_list[int(mode-1)] == 'star':
+            for delta in delta_list:
+                for mag in mag_setting:
+                    objnew = Star(self.loc0, mag, d=delta[0], theta=delta[1])
+                    objlist.append(objnew)
+                    if mode == maxmode:
+                        yield objlist
+                        filename = self.savename_parse(objlist)
+                        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
+                        self.painting(objlist, filepath)
+                    else:
+                        mode += 1
+                        self.step(target_type_list, mode, objlist, maxmode)
+        elif target_type_list[int(mode-1)] == 'galaxy':
+            pass
+
+    def savename_parse(self, objs):
+        prefix = 'SINGLE'
+        savename = prefix
+        num_star, num_galaxy = 0,0
+        id = 0
+        for o in objs:
+            id += 1
+            if o.type == 'star':
+                num_star += 1
+            elif o.type == 'galaxy':
+                num_galaxy += 1
+                savename += f'_{id}{o.kind}'
+            savename += f'_{id}m{number2title(o.mag)}'
+            if o.d != 0:
+                savename += f'_{id}d{number2title(o.d)}'
+            if o.theta != 0:
+                savename += f'_{id}d{number2title(o.theta)}'
+        savename = savename[:len(prefix)] + f'_s{num_star}g{num_galaxy}' + savename[len(prefix):]
+        return savename
+
+    def painting(self, objs, savepath=None):
+        self.logger.t3("gaussian pixel integral")
+        for obj in objs:
+            self.toptic.gauss_pixint(obj)
+
+        self.logger.t3("CCD chip effect adding")
+        chip = CCDchip([0,0])
+        stamp = chip.run(objs)
+
+        if savepath:
+            self.logger.t3("save stamp")
+            checkdir(savepath)
+            self.save_stamp(stamp, savepath)
+        return stamp
+    
+    def save_stamp(self, stamp, filepath):
+        hdu0 = fits.PrimaryHDU()
+        hdu1 = fits.ImageHDU(data=stamp.value)
+        hdul = fits.HDUList([hdu0, hdu1])
+        if os.path.exists(filepath):
+            self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
+        hdul.writeto(filepath,overwrite=True)
+        self.logger.info(f'save stamp to path: {filepath}')
+
+        
 
 class Simulation():
     def __init__(self, toptic, logger) -> None:
@@ -90,14 +188,14 @@ class Simulation():
 def ternary_distribution():
     pass
 
-def save_stamp(stamp, filepath):
+def save_stamp(self, stamp, filepath):
     hdu0 = fits.PrimaryHDU()
     hdu1 = fits.ImageHDU(data=stamp.value)
     hdul = fits.HDUList([hdu0, hdu1])
     if os.path.exists(filepath):
-        print(f"WARNING: fits save path already exists, a new file will overwrite: {filepath}")
+        self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
     hdul.writeto(filepath,overwrite=True)
-    print(f'save stamp to {filepath}')
+    self.logger.info(f'save stamp to path: {filepath}')
 
 
 if __name__ == "__main__":

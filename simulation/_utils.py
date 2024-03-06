@@ -146,6 +146,9 @@ class Logger():
     def data(self, msg):
         return print("DATA:: " + msg)
     
+    def info(self, msg):
+        return print("INFO:: " + msg)
+    
 
 # useful small function
 def number2title(number):
