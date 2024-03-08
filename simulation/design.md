@@ -46,7 +46,7 @@ Date:   2024-01-18
 7. `cti`: 转移效率，根据在整块CCD上的原点，乘以转移路径上的每块像素的转移效率
 8. `cti_trail`: 模拟弛豫时间所造成的电荷传输损失率与后移释放并相乘(考虑与psf和亮度的关系，是否作用在psf上)
 9. `readout`: 调研一下CSST的CCD参数（有正有负，均值为0）
-10. `gain`: 调研一下CSST的CCD参数
+10. `gain`: 调研一下CSST的CCD参数（调研英文文献，[参考](https://kns.cnki.net/kcms2/article/abstract?v=w1Je9LIFm5DPjNn9L1lkdeghZ8xM0UV0UsTq3dViEoTXxbideX24RWSQsV0IWrgkTa3160AkDos0qPXNpYsNY3wDc3WftQTrnPI1m13hp_8IupWpm011BC82Fs-zljg5ZNIBz5EaCL6lgLi7GXivcQ==&uniplatform=NZKPT&language=CHS)）
 11. `run`: 根据输入的配置文件，依序运行所有子函数
 12. `to_one_chip`: 将所有单目标像斑加在一起，与 `__init__` 中定义的完整底片做最后的加和，并仅截取完整底片的部分
 
