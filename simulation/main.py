@@ -76,15 +76,15 @@ class SimIterator():
             for delta in delta_list:
                 for mag in mag_setting:
                     objnew = Star(self.loc0, mag, d=delta[0], theta=delta[1])
-                    objlist.append(objnew)
+                    objlist_new = objlist + [objnew]
                     if mode == maxmode:
                         yield objlist
-                        filename = self.savename_parse(objlist)
+                        filename = self.savename_parse(objlist_new)
                         filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
-                        self.painting(objlist, filepath)
+                        self.painting(objlist_new, filepath)
                     else:
                         mode += 1
-                        self.step(target_type_list, mode, objlist, maxmode)
+                        self.step(target_type_list, mode, objlist_new, maxmode)
         elif target_type_list[int(mode-1)] == 'galaxy':
             pass
 
