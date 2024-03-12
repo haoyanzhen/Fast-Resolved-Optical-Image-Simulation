@@ -69,9 +69,15 @@ Date:   2024-01-18
     - 恒星-恒星： 2~6
     - 恒星-星系： **待定**
 2. 星像间隔列表： [0.001, 0.002, 0.005, 0.0075, 0.01, 0.02, 0.05, 0.075, 0.1, 0.2, 0.5, 0.75, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] * pixel
-3. 星等列表： 18～26均匀分为十个
+3. 角度列表：角度最小为0，根据不同的目标数量，角度值取不同的上限，并在区间内均匀分为5份
+    - 2颗星： 有星等强弱关系角度=0
+    - 3颗星： 保留星等强弱关系，角度范围[0, 60]
+    - 4颗星： 取消星等强弱关系，角度范围[0, 90]
+    - 5颗星： [0, 108]
+    - 6颗星： [0, 120]
+4. 星等列表： 18～26均匀分为十个
     - 强度值下限用SNR=3来给出
-4. 星系形状可选列表：`[HLR, Sersic Index, Axis Ratio, Bar Strength, (Number of Arms, Pitch Angle, Arm Attenuation), Clumpiness Factor, Distinction Distribution, Center BH Mass, Merge History]`。星系谱系图分类法可以参考下图：![galaxy classify tree](../media/星系分类树（galaxy%20zoo）.jpeg)
+5. 星系形状可选列表：`[HLR, Sersic Index, Axis Ratio, Bar Strength, (Number of Arms, Pitch Angle, Arm Attenuation), Clumpiness Factor, Distinction Distribution, Center BH Mass, Merge History]`。星系谱系图分类法可以参考下图：![galaxy classify tree](../media/星系分类树（galaxy%20zoo）.jpeg)
     由于星系的距离、形状细节等通常难以观测与量化，因此只考虑星系形状时，其形状参数通常无足够的数据支撑。此仿真重点考虑星系形状，通过能力范围内搜寻到的数据和文献罗列了目前考虑的参数列表与范围：
 
     1. 半光半径： 像素单位的半光半径通过尺寸单位的半光半径进行换算
@@ -90,8 +96,8 @@ Date:   2024-01-18
     5. number of arms: 旋臂条数，[2, 3, 4]
     6. pitch angle: 螺旋角[^3]
         - 对数螺旋：[9, 14, 19, 24]deg
-        - 可变螺旋：在对数螺旋的基础上，增加一个螺旋角随延伸的衰减，螺旋角随旋转角的衰减比例粗略定为 [0, 0.75, 0.5]/360
-    7. arm attenuation: 旋臂占比
+        - 可变螺旋：在对数螺旋的基础上，增加一个螺旋角随延伸的衰减，螺旋角随旋转角的衰减比例粗略定为 [0, 0.25, 0.5]/360
+    7. arm: 旋臂
         - 表面亮度对比： $(I_{arm}/I_{total})$: [0.2, 0.4, 0.6, 0.8, 1]
         - 旋转角： [0.3, 1.2, 2.1, 3] *360 deg
         - 宽度斜率[^4]： $(width/length)$: [0.05, 0.075, 0.1, 0.125] * -1
@@ -99,10 +105,13 @@ Date:   2024-01-18
     9. bulge: 核球占比，$$\frac{L_{bulge}}{L_{total}}$$.
         - elliptical: [1]
         - spiral: [0.2, 0.5, 0.8]
+    10. 旋转角： 星系长轴与像素坐标x轴的夹角，[0, 30, 60, 90, 120, 150, 180] deg
+    11. 镜像： 漩涡星系的旋臂是否镜像对称，[0, 1]
 
-5. 底片设置： 每块底片边长为16，采用同一个psf
+    对椭圆星系，按照顺序，考虑`1,2,3,10,8`; 对漩涡星系，按照顺序，考虑`1,2,4,5,6,7,9,3,10,11,8`。
 
-引用：
+6. 底片设置： 每块底片边长为16，采用同一个psf
+
 [^1]: J.Sanchez Almeida, 2020 (J.Sunchez)
 [^2]: DB fisher, 2008
 [^3]: SS Savchenko, 2013
@@ -228,3 +237,5 @@ $$\begin{array}{lll}
 & F(m, *)               & = \int G dx = A(m) \int g(\mu,\sigma,x) dx \\
 & r & = \frac{A_2(m_2)}{A_1(m_1)} = \frac{F_2(m_2, *)}{F_1(m_1,*)} \\
 \end{array}$$
+
+## 引用

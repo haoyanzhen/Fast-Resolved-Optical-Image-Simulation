@@ -21,18 +21,22 @@ maxtheta_setting = [0, 0, 60, 90, 108, 120]
 
 mag_setting = torch.linspace(18, 26, 11).sort(descending=True).values
 
-galaxyShape_setting = {
-    "ellipse": {
-        "e": [0, 0.1, 0.2, 0.5, 0.75],
-        "hlr": [1, 2, 3, 4, 5],
-        "sersic": {
-            "disk": 1,
-            "bulge": 4},
-    },
-    "spiral": {
-        "arms_open": [0.5, 1, 2, 3],
-        "bulge_ratio": [0.2, 0.4, 0.6, 0.8],
-    }
+gal_sets = {
+    'hlr'       : [0.5, 1, 2, 4, 6, 8, 10, 15, 20, 25, 30],
+    'n_bulge'   : [0.5, 1, 1.5, 2],
+    'n_disk'    : [1.5, 3, 4.5, 6, 7.5, 9, 10],
+    'axis_ratio': [0, 0.2, 0.4, 0.6, 0.8, 1.0],
+    'bar_strength'  : [0, 0.2, 0.4, 0.6, 0.8, 1],
+    'number_arms'   : [2, 3, 4],
+    'pitch_angle'   : [9, 14, 19, 24],
+    'pitch_angle_dc': [0, 0.25, 0.5],
+    'arm_ratio' : [0.2, 0.4, 0.6, 0.8, 1],
+    'arm_angle'  : [0.3, 1.2, 2.1, 3],
+    'width_slope'   : [0.05, 0.075, 0.1, 0.125],
+    'clumpiness'    : [0, 0.5, 1],
+    'bulge_ratio'   : [0.2, 0.5, 0.8],
+    'rotate_angle'  : [0, 30, 60, 90, 120, 150, 180],
+    'mirror'    : [0, 1]
 }
 
 '''一个目标预存数据库，可以避免每次重新绘制浪费的时间
