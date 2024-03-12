@@ -104,17 +104,6 @@ class CheckInputError(BaseException):
     
 
 #############################
-# useful function
-#############################
-# check dir exists and create new
-def checkdir(path):
-    dir, name = os.path.split(path)
-    if not os.path.exists(dir):
-        print(f"NO existing dir path: {dir}. A new directory will be made.")
-        os.makedirs(dir)
-    return
-
-#############################
 # logger
 #############################
 class Logger():
@@ -150,7 +139,18 @@ class Logger():
         return print("INFO:: " + msg)
     
 
-# useful small function
+#############################
+# useful function
+#############################
+# check dir exists and create new
+def checkdir(path):
+    dir, name = os.path.split(path)
+    if not os.path.exists(dir):
+        print(f"NO existing dir path: {dir}. A new directory will be made.")
+        os.makedirs(dir)
+    return
+
+# 将任意数字编为易读的str格式
 def number2title(number):
     number = float(number)
     digit = int(np.log10(number)//1)
@@ -164,3 +164,35 @@ def number2title(number):
         numerical_value = number.replace('.', '')
     numerical_value = int(numerical_value)
     return "%dP%d" % (numerical_value, digit)
+
+
+#############################
+# calibration function
+#############################
+# standard flux
+def standard_flux():
+    from scipy.integrate import dblquad
+    mu0 = 0.5
+    mu1 = 0.5
+    popts = [7.38696757e-02, 1.28004583e+02, 1.27997957e+02, 1.34560345e+00, 1.34817706e+00]
+    popts[1] = mu0
+    popts[2] = mu1
+    flux, _ = dblquad(gaussian2D_s2x, 0, 1, 0, 1, popts)
+    # 将18等星位于像素中心时的像素值定为65535， 并将标准流量值定在0等星
+    standard_flux_magnumber = (65535/flux) * 10 **(18/2.5)
+    return standard_flux_magnumber
+
+# confirm range of HLR
+def range_HLR():
+    # unit in pc
+    HLR_list = [100, 500, 1000, 2000, 4000, 8000, 15000, 30000]
+    # unit in Mpc
+    distance_list = [1, 10, 30, 60, 100, 150, 200, 260, 320, 380, 450, 520, 590, 670, 750, 830, 920, 1010, 1100, 1200, 1400, 1600, 1800, 2000, 2500, 3000, 4000, 5000, 6000, 7000, 8000]
+    HLR_pixel_list = []
+    for h in HLR_list:
+        for d in distance_list:
+            # unit in pixel
+            HLR_pixel_list.append(h/(d*1000000) *(3600*180/74/0.001/np.pi))
+    HLR_pixel_list = np.array(HLR_pixel_list)
+    HLR_pixel_list.sort()
+    return HLR_pixel_list
