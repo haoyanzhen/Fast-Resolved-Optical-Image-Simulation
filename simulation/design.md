@@ -45,9 +45,9 @@ Date:   2024-01-18
 定义`CCDchip`来封装添加底片仪器效应的部分，包含以下几个子函数：
 
 1. `__init__`: 定义一个特定大小的 `Stamp` 对象，并定义底片的各种参数：在整块CCD上的原点
-2. `sample_noise`: 在每个像素上增加采样噪声，噪声形式为泊松噪声（与qe的先后关系需要调研）
-3. `qe`: 输入单目标多色像斑`Stamp`以及目标的光谱，与QE曲线做卷积$$F(pixel) = \iint_{pixel}F(x,y) = \int_{\lambda_1}^{\lambda_4}stamp(\lambda_i)\int_{\lambda_i}^{\lambda_{i+1}} Spec(\lambda) QE(\lambda)d\lambda d\lambda_i$$然后自动调用 `to_one_chip` 做底片加和。QE曲线通过读取外部文件实现，可以用配置文件进行调节
-4. `flat`: 乘以0.9~1的随机数，可以用配置文件进行调节
+2. `shot_noise`: 散粒噪声，由于光子的粒子性而需要添加的采样噪声，噪声形式为泊松噪声。
+3. `qe`: 输入单目标多色像斑`Stamp`以及目标的光谱，与QE曲线做卷积$$F(pixel) = \iint_{pixel}F(x,y) = \int_{\lambda_1}^{\lambda_4}stamp(\lambda_i)\int_{\lambda_i}^{\lambda_{i+1}} Spec(\lambda) QE(\lambda)d\lambda d\lambda_i$$然后自动调用 `to_one_chip` 做底片加和。QE曲线通过读取外部文件实现，可以用配置文件进行调节。**（待补充）**
+4. `flat`: 平场的来源：灰尘、遮挡物、QE的像素间差异、加工尺寸差异等。第1,2,4条发生在光子打到像素之前，而第3条发生在光子打到像素之后，而散粒噪声发生在光子打到像素之时。对CSST而言，主要考虑QE的像素间差异，因此此处的平场在散粒噪声之后，与QE顺序可互换。乘以0.9~1的随机数，可以用配置文件进行调节
 5. `bias`: 加上一个固定大小的常数，可以用配置文件进行调节
 6. `dark`: 与时间有关，调研一下CSST的CCD参数
 7. `cti`: 转移效率，根据在整块CCD上的原点，乘以转移路径上的每块像素的转移效率

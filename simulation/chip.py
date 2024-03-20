@@ -15,7 +15,7 @@ class CCDchip(object):
         self.stamp = self.Stamp.value
         print(self.stamp)
 
-    def sample_noise(self):
+    def shot_noise(self):
         noise = torch.poisson(self.stamp) * params['sample_noise_ratio']
         self.stamp += noise
         return noise
@@ -85,7 +85,7 @@ class CCDchip(object):
             stamps.append(obj.stamp)
         self.to_one_chip(stamps)
         if eff_options['sample_noise']:
-            self.sample_noise()
+            self.shot_noise()
         if eff_options['qe']:
             self.qe()
         if eff_options['flat']:
