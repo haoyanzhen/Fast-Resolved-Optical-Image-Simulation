@@ -13,6 +13,8 @@ Date:   2024-01-18
 4. `main`: 根据多目标参数排列列表，进行图像仿真
 5. `_utils`: 储存一些需要用到的函数
 
+---
+
 ## object
 
 定义类 `MockObject` 来封装模拟目标， 子类 `Star`, `Galaxy` 封装恒星与星系。
@@ -22,6 +24,8 @@ Date:   2024-01-18
   - 类方法`load_stamp`可以将stamp类加载为新的类属性`stamp`。
 - `Star` 类方法预留恒星光谱的接口
 - `Galaxy` 类属性包含形状参数、类方法预留星系光谱接口**后续版本更新**
+
+---
 
 ## optics
 
@@ -37,27 +41,43 @@ Date:   2024-01-18
 
 其中`fitting_gaussian`和`gauss_pixint`是通过拟合高斯函数构建仿真的基础函数，简单但有数据损失；`interp_psf`和`psf_pixint`是通过构建psf插值器来构建仿真基础函数，计算量较大但数据损失较小；**还可以考虑的方法如下：**
   
-- 多高斯拟合，以使基础函数数据损失降低，且保留计算便捷性
-- 用普通计算公式取代积分： 由于高斯函数在 $k\sigma$ 区间内的积分占全积分的比例仅与 k 有关，将此函数设为 $f(k) = \frac{\int_{-k\sigma}^{k\sigma}gaussian(x)dx}{\int_{-\infty}^{\infty}gaussian(x)dx}$ 因此可以用以下公式： $$\begin{align*} & x_1 = k_1 \cdot \sigma \\ & x_2 = k_2 \cdot \sigma \\ & \int_{x_1}^{x_2}gaussian(x)dx = \int_{k_1\sigma}^{k_2\sigma}gaussian(x)dx = \frac{-f(k_1) + f(k_2)}{2} \end{align*}$$ 如果`f(k)`有解析形式或拟合函数，则可以简单地求出积分
+### ==多高斯拟合==
+
+由于PSF的形状无法通过单高斯函数进行妥善的拟合，因此考虑多高斯函数拟合，目的是使基础函数数据损失降低，且保留计算便捷性。
+高斯函数A：多高斯函数的主函数
+高斯函数B：中心值偏离函数A的函数，表达PSF的非对称性
+高斯函数C：$\sigma$和强度偏离函数A的函数，表达PSF的尾部变化
+
+### 泰勒展开积分
+
+以高斯函数的中心为中心点，以0.01pix为网格格点，以32pix为边长，生成一系列网格上的高斯函数值与各级导数值，通过在0.01pix长宽的方块上进行3阶泰勒展开后积分，可将高斯函数的积分方式转化为简单的多项式。
+
+### 用普通计算公式取代积分
+
+由于高斯函数在 $k\sigma$ 区间内的积分占全积分的比例仅与 k 有关，将此函数设为 $f(k) = \frac{\int_{-k\sigma}^{k\sigma}gaussian(x)dx}{\int_{-\infty}^{\infty}gaussian(x)dx}$ 因此可以用以下公式： $$\begin{align*} & x_1 = k_1 \cdot \sigma \\ & x_2 = k_2 \cdot \sigma \\ & \int_{x_1}^{x_2}gaussian(x)dx = \int_{k_1\sigma}^{k_2\sigma}gaussian(x)dx = \frac{-f(k_1) + f(k_2)}{2} \end{align*}$$ 如果`f(k)`有解析形式或拟合函数，则可以简单地求出积分
+
+---
 
 ## chip
 
 定义`CCDchip`来封装添加底片仪器效应的部分，包含以下几个子函数：
 
-1. `__init__`: 定义一个特定大小的 `Stamp` 对象，并定义底片的各种参数：在整块CCD上的原点
+1. `__init__`: 定义一个特定大小的 `Stamp` 对象，并定义底片的各种参数：在整块CCD上的原点，以及像素cti map。
 2. `shot_noise`: 散粒噪声，由于光子的粒子性而需要添加的采样噪声，噪声形式为泊松噪声。
 3. `qe`: 输入单目标多色像斑`Stamp`以及目标的光谱，与QE曲线做卷积$$F(pixel) = \iint_{pixel}F(x,y) = \int_{\lambda_1}^{\lambda_4}stamp(\lambda_i)\int_{\lambda_i}^{\lambda_{i+1}} Spec(\lambda) QE(\lambda)d\lambda d\lambda_i$$然后自动调用 `to_one_chip` 做底片加和。QE曲线通过读取外部文件实现，可以用配置文件进行调节。**（待补充）**
 4. `flat`: 平场的来源：灰尘、遮挡物、QE的像素间差异、加工尺寸差异等。第1,2,4条发生在光子打到像素之前，而第3条发生在光子打到像素之后，而散粒噪声发生在光子打到像素之时。对CSST而言，主要考虑QE的像素间差异，因此此处的平场在散粒噪声之后，与QE顺序可互换。乘以0.9~1的随机数，可以用配置文件进行调节
 5. `bias`: 加上一个固定大小的常数，可以用配置文件进行调节
-6. `dark`: 与时间有关，调研一下CSST的CCD参数
+6. `dark`: 与时间和温度有关，CSST目前仿真参数：$0.02e^-/s/pix$，需要泊松采样。
 7. `cti`: 转移效率，根据在整块CCD上的原点，乘以转移路径上的每块像素的转移效率
-8. `cti_trail`: 模拟弛豫时间所造成的电荷传输损失率与后移释放并相乘(考虑与psf和亮度的关系，是否作用在psf上)
-9. `readout`: 调研一下CSST的CCD参数（有正有负，均值为0）
-10. `gain`: 调研一下CSST的CCD参数（调研英文文献，[参考](https://kns.cnki.net/kcms2/article/abstract?v=w1Je9LIFm5DPjNn9L1lkdeghZ8xM0UV0UsTq3dViEoTXxbideX24RWSQsV0IWrgkTa3160AkDos0qPXNpYsNY3wDc3WftQTrnPI1m13hp_8IupWpm011BC82Fs-zljg5ZNIBz5EaCL6lgLi7GXivcQ==&uniplatform=NZKPT&language=CHS)）
+8. `cti_trail`: 模拟弛豫时间所造成的电荷传输损失率与后移释放并相乘(考虑与psf和亮度的关系，是否作用在psf上)[^5]
+9. `readout_noise`: ==读出噪声与光电转化的散粒噪声相同，均为由于粒子性导致的到达时间不同而产生的散粒噪声，其形式为以期望为中心的泊松噪声。== 已知读出噪声与放大器的采样频率有关。![读出噪声vs采样频率](../media/cds_time.png)至于读出噪声是否包含因为仪器性能导致的电荷损失或其他噪声来源，还需要进一步调研。（CSST目前仿真参数为$\sigma=5e^-/pix$的高斯分布）
+10. `gain`: CSST仿真增益服从$mean=1.1, \sigma=1%$的均匀分布（调研英文文献，[参考](https://kns.cnki.net/kcms2/article/abstract?v=w1Je9LIFm5DPjNn9L1lkdeghZ8xM0UV0UsTq3dViEoTXxbideX24RWSQsV0IWrgkTa3160AkDos0qPXNpYsNY3wDc3WftQTrnPI1m13hp_8IupWpm011BC82Fs-zljg5ZNIBz5EaCL6lgLi7GXivcQ==&uniplatform=NZKPT&language=CHS)）
 11. `run`: 根据输入的配置文件，依序运行所有子函数
 12. `to_one_chip`: 将所有单目标像斑加在一起，与 `__init__` 中定义的完整底片做最后的加和，并仅截取完整底片的部分
 
 信噪比计算，读出信号可能低于bias，$$SNR = \frac{\sum I_{i,j}-D-bias-bg}{D+\sigma_{readout}^2}$$ D为暗电流（可以调研完整的公式）
+
+---
 
 ## main
 
@@ -112,12 +132,7 @@ Date:   2024-01-18
 
 6. 底片设置： 每块底片边长为16，采用同一个psf
 
-[^1]: J.Sanchez Almeida, 2020 (J.Sunchez)
-[^2]: DB fisher, 2008
-[^3]: SS Savchenko, 2013
-[^4]: Zn Honig, 2015
-
-参考资料：
+更多参考资料：
 
 1. 仿真软件参考： Illustris, MARX, GADGET
 2. 描述星系形态的方法之一： Gini-M20参数
@@ -165,6 +180,13 @@ Date:   2024-01-18
     - 否： 以临时目标列表为新的目标列表进行下一步单次迭代
     - 是： yield返回临时目标列表，对该目标列表进行仿真并保存图像
 
+考虑距离和角度选取的**步长**，可参考：
+
+1. 角度间隔的下限：第二，三颗星的最小距离>0.001pix
+2. 角度间隔的上限：第二，三颗星等距的最大间距<1pix
+
+或者改用距离的二维列表。
+
 #### 图像记录存档器
 
 在遍历仿真中存在大量重复图像，为节省该部分时间，**考虑两种图像记录存档器：**
@@ -182,9 +204,19 @@ Date:   2024-01-18
     - 种类： 如`s2g0`为双恒星零星系
     - 底片序号： 暂定以0000为起始，9999为结尾
 
-### 配置文件接口
+---
 
-通过yaml文件进行配置
+## 配置文件接口
+
+通过`config.py`文件进行配置，包含以下几项：
+
+1. 路径： psf，qe文件路径、输出文件的根目录、输出文件的文件夹名称、临时文件根目录
+2. 参数设置： 包含各种仪器效应必需的参数，如底片尺寸、标准流量、平场范围、偏置、暗电流函数参数、cti范围、增益等等
+3. 观测设置： 包含观测所需的参数，如曝光时间，整底片尺寸，曝光温度等
+4. 仪器效应开关： 包含所有仪器效应的开关
+5. LOG头： 包含log文件中各级标题的格式设置
+
+---
 
 ## _utils
 
@@ -212,16 +244,6 @@ Date:   2024-01-18
     - `checkdir`: 检查是否存在目录，若否则创建
     - `number2title`: 将任意数字编为易读的str格式
 
-## 配置文件
-
-配置文件的配置项包括以下几个部分：
-
-1. 文件路径： 输入的PSF文件、QE曲线、输出的平场、暗场、本底图像、仿真图像、星表、配置文件的路径
-2. 底片参数设置： 各种仿真期间必要的底片相关和仪器效应数值
-3. 观测设置： 曝光时间，温度等
-4. 仪器效应设置： 各类仪器效应开关
-5. log标题设置： 不同级标题的格式
-
 ### standard flux
 
 为了从星等转换为流量值，进行如下操作：
@@ -238,4 +260,12 @@ $$\begin{array}{lll}
 & r & = \frac{A_2(m_2)}{A_1(m_1)} = \frac{F_2(m_2, *)}{F_1(m_1,*)} \\
 \end{array}$$
 
+---
+
 ## 引用
+
+[^1]: J.Sanchez Almeida, 2020 (J.Sunchez)
+[^2]: DB fisher, 2008
+[^3]: SS Savchenko, 2013
+[^4]: Zn Honig, 2015
+[^5]: Anderson & Bedin, 2010

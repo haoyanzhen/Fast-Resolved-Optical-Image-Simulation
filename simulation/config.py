@@ -17,13 +17,11 @@ FILE_DIR = {
 params = {
   'chip_single_size':       (16, 16),
   'standard_flux':          14715482031934.375,
-  'sample_noise_ratio':     0.01,
   'flat_range':             (0.9, 1),
   'bias':                   30,
   'dark_temp_A':            10e-3,
   'dark_temp_slope':        0.0005,
   'cti_range':              (0.99990, 0.99995),
-  'readout_range':          (30, 50),
   'gain':                   2,
 }
 
@@ -43,14 +41,14 @@ obs_options = {
 # effect option
 ################################
 eff_options = {
-  'sample_noise': True,
+  'shot_noise':   True,
   'qe':           False,
   'flat':         True,
   'bias':         True,
   'dark':         True,
   'cti':          False,
   'cti_trail':    False,
-  'readout':      True,
+  'readout_noise':True,
   'gain':         True,
 }
 

@@ -16,8 +16,9 @@ class CCDchip(object):
         print(self.stamp)
 
     def shot_noise(self):
-        noise = torch.poisson(self.stamp) * params['sample_noise_ratio']
-        self.stamp += noise
+        stamp = torch.poisson(self.stamp)
+        noise = stamp - self.stamp
+        self.stamp = stamp
         return noise
         
     def qe(self):
@@ -39,6 +40,7 @@ class CCDchip(object):
     def dark(self, time, temprature):
         dark_rate = params['dark_temp_A'] * 10 ** (params['dark_temp_slope'] * temprature)
         dark = torch.rand(self.shape) * time * dark_rate
+        dark = torch.poisson(dark)
         self.stamp += dark
         print(self.stamp)
         return dark
@@ -62,11 +64,11 @@ class CCDchip(object):
     def cti_trail(self):
         pass
     
-    def readout(self):
-        start, end = params['readout_range']
-        readout = torch.rand(self.shape) * (end-start) + start
-        self.stamp += readout
-        return readout
+    def readout_noise(self):
+        stamp = torch.poisson(self.stamp)
+        noise = stamp - self.stamp
+        self.stamp = stamp
+        return noise
     
     def gain(self):
         gain = params['gain']
@@ -84,7 +86,7 @@ class CCDchip(object):
         for obj in objs:
             stamps.append(obj.stamp)
         self.to_one_chip(stamps)
-        if eff_options['sample_noise']:
+        if eff_options['shot_noise']:
             self.shot_noise()
         if eff_options['qe']:
             self.qe()
@@ -98,7 +100,7 @@ class CCDchip(object):
             self.cti()
         if eff_options['cti_trail']:
             self.cti_trail()
-        if eff_options['readout']:
+        if eff_options['readout_noise']:
             self.readout()
         if eff_options['gain']:
             self.gain()
