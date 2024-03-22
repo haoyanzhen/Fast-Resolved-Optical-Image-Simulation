@@ -17,6 +17,8 @@ FILE_DIR = {
 params = {
   'chip_single_size':       (16, 16),
   'standard_flux':          14715482031934.375,
+  'bg_slope_max':           2,
+  'bg_max':                 20,
   'flat_range':             (0.9, 1),
   'bias':                   30,
   'dark_temp_A':            10e-3,
@@ -41,6 +43,7 @@ obs_options = {
 # effect option
 ################################
 eff_options = {
+  'background':   True,
   'shot_noise':   True,
   'qe':           False,
   'flat':         True,
