@@ -80,8 +80,6 @@ $$\begin{array}{lll}
 & &= A\cdot exp(-) \cdot [-(\frac{x_0-\mu_1}{\sigma_1^2})^3 + 3\cdot(\frac{x_0-\mu_1}{\sigma_1^2})\cdot (\frac{1}{\sigma_1^2})]\\
 \end{array}$$
 
-
-
 ### 用普通计算公式取代积分
 
 由于高斯函数在 $k\sigma$ 区间内的积分占全积分的比例仅与 k 有关，将此函数设为 $f(k) = \frac{\int_{-k\sigma}^{k\sigma}gaussian(x)dx}{\int_{-\infty}^{\infty}gaussian(x)dx}$ 因此可以用以下公式： $$\begin{align*} & x_1 = k_1 \cdot \sigma \\ & x_2 = k_2 \cdot \sigma \\ & \int_{x_1}^{x_2}gaussian(x)dx = \int_{k_1\sigma}^{k_2\sigma}gaussian(x)dx = \frac{-f(k_1) + f(k_2)}{2} \end{align*}$$ 如果`f(k)`有解析形式或拟合函数，则可以简单地求出积分
@@ -93,16 +91,16 @@ $$\begin{array}{lll}
 定义`CCDchip`来封装添加底片仪器效应的部分，包含以下几个子函数：
 
 1. `__init__`: 定义一个特定大小的 `Stamp` 对象，并定义底片的各种参数：在整块CCD上的原点，以及像素cti map。
-2. `background`: 背景值，用一阶二元多项式似乎已经足以表示。
-3. `shot_noise`: 散粒噪声，由于光子的粒子性而需要添加的采样噪声，噪声形式为泊松噪声。
+2. `background`: ==背景值，用一阶二元多项式似乎已经足以表示。==
+3. `shot_noise`: ==散粒噪声，由于光子的粒子性而需要添加的采样噪声，噪声形式为泊松噪声。==
 4. `qe`: 输入单目标多色像斑`Stamp`以及目标的光谱，与QE曲线做卷积$$F(pixel) = \iint_{pixel}F(x,y) = \int_{\lambda_1}^{\lambda_4}stamp(\lambda_i)\int_{\lambda_i}^{\lambda_{i+1}} Spec(\lambda) QE(\lambda)d\lambda d\lambda_i$$然后自动调用 `to_one_chip` 做底片加和。QE曲线通过读取外部文件实现，可以用配置文件进行调节。**（待补充）**
-5. `flat`: 平场的来源：灰尘、遮挡物、QE的像素间差异、加工尺寸差异等。第1,2,4条发生在光子打到像素之前，而第3条发生在光子打到像素之后，而散粒噪声发生在光子打到像素之时。对CSST而言，主要考虑QE的像素间差异，因此此处的平场在散粒噪声之后，与QE顺序可互换。乘以0.9~1的随机数，可以用配置文件进行调节
+5. `flat`: ==平场的来源：灰尘、遮挡物、QE的像素间差异、加工尺寸差异等。第1,2,4条发生在光子打到像素之前，而第3条发生在光子打到像素之后，而散粒噪声发生在光子打到像素之时。对CSST而言，主要考虑QE的像素间差异，因此此处的平场在散粒噪声之后，与QE顺序可互换。乘以0.9~1的随机数，可以用配置文件进行调节==
 6. `bias`: 加上一个固定大小的常数，可以用配置文件进行调节
-7. `dark`: 与时间和温度有关，CSST目前仿真参数：$0.02e^-/s/pix$，需要泊松采样。
+7. `dark`: ==与时间和温度有关，CSST目前仿真参数：$0.02e^-/s/pix$，需要泊松采样。==
 8. `cti`: 转移效率，根据在整块CCD上的原点，乘以转移路径上的每块像素的转移效率
 9. `cti_trail`: 模拟弛豫时间所造成的电荷传输损失率与后移释放并相乘(考虑与psf和亮度的关系，是否作用在psf上)[^5]
 10. `readout_noise`: ==读出噪声与光电转化的散粒噪声相同，均为由于粒子性导致的到达时间不同而产生的散粒噪声，其形式为以期望为中心的泊松噪声。== 已知读出噪声与放大器的采样频率有关。![读出噪声vs采样频率](../media/cds_time.png)至于读出噪声是否包含因为仪器性能导致的电荷损失或其他噪声来源，还需要进一步调研。（CSST目前仿真参数为$\sigma=5e^-/pix$的高斯分布）
-11. `gain`: CSST仿真增益服从$mean=1.1, \sigma=1% $的均匀分布（调研英文文献，[参考](https://kns.cnki.net/kcms2/article/abstract?v=w1Je9LIFm5DPjNn9L1lkdeghZ8xM0UV0UsTq3dViEoTXxbideX24RWSQsV0IWrgkTa3160AkDos0qPXNpYsNY3wDc3WftQTrnPI1m13hp_8IupWpm011BC82Fs-zljg5ZNIBz5EaCL6lgLi7GXivcQ==&uniplatform=NZKPT&language=CHS)）
+11. `gain`: ==CSST仿真增益服从$mean=1.1, \sigma=1\% $的均匀分布（调研英文文献，[参考](https://kns.cnki.net/kcms2/article/abstract?v=w1Je9LIFm5DPjNn9L1lkdeghZ8xM0UV0UsTq3dViEoTXxbideX24RWSQsV0IWrgkTa3160AkDos0qPXNpYsNY3wDc3WftQTrnPI1m13hp_8IupWpm011BC82Fs-zljg5ZNIBz5EaCL6lgLi7GXivcQ==&uniplatform=NZKPT&language=CHS)）==
 12. `run`: 根据输入的配置文件，依序运行所有子函数
 13. `to_one_chip`: 将所有单目标像斑加在一起，与 `__init__` 中定义的完整底片做最后的加和，并仅截取完整底片的部分
 
