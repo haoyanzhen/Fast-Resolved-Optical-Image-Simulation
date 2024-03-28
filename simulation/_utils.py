@@ -89,7 +89,13 @@ def gaussian2D_s3(loc, a, mu1, mu2, sigma1, sigma2, rou):
     return (a * np.exp(-1/(2*(1-rou**2)) * ((loc[0]-mu1)**2/sigma1**2 - \
                                             (2*rou*(loc[0]-mu1)*(loc[1]-mu2))/(sigma1*sigma2) + \
                                             (loc[1]-mu2)**2/sigma2**2)))
-    
+
+def gaussian2D_trible(loc, a, mu1, mu2, sigma1, sigma2, 
+                           ap, mu1p, mu2p, sigma1p, sigma2p,
+                           app, mu1pp, mu2pp, sigma1pp, sigma2pp):
+    return (gaussian2D_s2(loc, a, mu1, mu2, sigma1, sigma2) 
+            - gaussian2D_s2(loc, ap, mu1p, mu2p, sigma1p, sigma2p)
+            - gaussian2D_s2(loc, app, mu1pp, mu2pp, sigma1pp, sigma2pp))
 
 #############################
 # error class
