@@ -35,9 +35,10 @@ Date:   2024-01-18
 2. `load_psf`: 加载PSF文件：
     读入PSF文件并将数据块保存在类属性中，一个类示例仅读取一个PSF
 3. `fitting_gaussian`: 通过读入的PSF数据块，选定高斯函数形式，将PSF拟合为连续函数，并根据PSF数据块和望远镜参数对拟合结果进行放缩
-4. `gauss_pixint`: 通过目标的底片位置确定高斯积分的数值节点，根据选用的高斯函数的积分形式，在整块底片上或一块固定大小的底片（尺寸可以通过输入变量调节）上进行积分，返回 `Stamp` 类和对应的像素原点。计算得到的stamp将通过`MockObject`的`load_stamp`方法载入为目标的类属性。
-5. `interp_psf`: 通过PSF生成二元插值器
-6. `psf_pixint`: 通过目标的底片位置确定psf积分的数值节点，根据psf二元插值器在每个像素内做插值，然后进行二元数值积分，返回 `Stamp` 类和对应的像素原点
+4. `fitting_gaussian_trible`: 
+5. `gauss_pixint`: 通过目标的底片位置确定高斯积分的数值节点，根据选用的高斯函数的积分形式，在整块底片上或一块固定大小的底片（尺寸可以通过输入变量调节）上进行积分，返回 `Stamp` 类和对应的像素原点。计算得到的stamp将通过`MockObject`的`load_stamp`方法载入为目标的类属性。
+6. `interp_psf`: 通过PSF生成二元插值器
+7. `psf_pixint`: 通过目标的底片位置确定psf积分的数值节点，根据psf二元插值器在每个像素内做插值，然后进行二元数值积分，返回 `Stamp` 类和对应的像素原点
 
 其中`fitting_gaussian`和`gauss_pixint`是通过拟合高斯函数构建仿真的基础函数，简单但有数据损失；`interp_psf`和`psf_pixint`是通过构建psf插值器来构建仿真基础函数，计算量较大但数据损失较小；**还可以考虑的方法如下：**
   
@@ -99,16 +100,16 @@ $$\int_{x_{start}}^{x_{end}}\int_{y_{start}}^{y_{end}}f(x,y)dxdy = F(x_{start}, 
 定义`CCDchip`来封装添加底片仪器效应的部分，包含以下几个子函数：
 
 1. `__init__`: 定义一个特定大小的 `Stamp` 对象，并定义底片的各种参数：在整块CCD上的原点，以及像素cti map。
-2. `background`: ==背景值，用一阶二元多项式似乎已经足以表示。==
-3. `shot_noise`: ==散粒噪声，由于光子的粒子性而需要添加的采样噪声，噪声形式为泊松噪声。==
+2. `background`: 背景值，用一阶二元多项式似乎已经足以表示。
+3. `shot_noise`: 散粒噪声，由于光子的粒子性而需要添加的采样噪声，噪声形式为泊松噪声。
 4. `qe`: 输入单目标多色像斑`Stamp`以及目标的光谱，与QE曲线做卷积$$F(pixel) = \iint_{pixel}F(x,y) = \int_{\lambda_1}^{\lambda_4}stamp(\lambda_i)\int_{\lambda_i}^{\lambda_{i+1}} Spec(\lambda) QE(\lambda)d\lambda d\lambda_i$$然后自动调用 `to_one_chip` 做底片加和。QE曲线通过读取外部文件实现，可以用配置文件进行调节。**（待补充）**
-5. `flat`: ==平场的来源：灰尘、遮挡物、QE的像素间差异、加工尺寸差异等。第1,2,4条发生在光子打到像素之前，而第3条发生在光子打到像素之后，而散粒噪声发生在光子打到像素之时。对CSST而言，主要考虑QE的像素间差异，因此此处的平场在散粒噪声之后，与QE顺序可互换。乘以0.9~1的随机数，可以用配置文件进行调节==
+5. `flat`: 平场的来源：灰尘、遮挡物、QE的像素间差异、加工尺寸差异等。第1,2,4条发生在光子打到像素之前，而第3条发生在光子打到像素之后，而散粒噪声发生在光子打到像素之时。对CSST而言，主要考虑QE的像素间差异，因此此处的平场在散粒噪声之后，与QE顺序可互换。乘以0.9~1的随机数，可以用配置文件进行调节
 6. `bias`: 加上一个固定大小的常数，可以用配置文件进行调节
-7. `dark`: ==与时间和温度有关，CSST目前仿真参数：$0.02e^-/s/pix$，需要泊松采样。==
+7. `dark`: 与时间和温度有关，CSST目前仿真参数：$0.02e^-/s/pix$，需要泊松采样。
 8. `cti`: 转移效率，根据在整块CCD上的原点，乘以转移路径上的每块像素的转移效率
 9. `cti_trail`: 模拟弛豫时间所造成的电荷传输损失率与后移释放并相乘(考虑与psf和亮度的关系，是否作用在psf上)[^5]
-10. `readout_noise`: ==读出噪声与光电转化的散粒噪声相同，均为由于粒子性导致的到达时间不同而产生的散粒噪声，其形式为以期望为中心的泊松噪声。== 已知读出噪声与放大器的采样频率有关。![读出噪声vs采样频率](../media/cds_time.png)至于读出噪声是否包含因为仪器性能导致的电荷损失或其他噪声来源，还需要进一步调研。（CSST目前仿真参数为$\sigma=5e^-/pix$的高斯分布）
-11. `gain`: ==CSST仿真增益服从$mean=1.1, \sigma=1\% $的均匀分布（调研英文文献，[参考](https://kns.cnki.net/kcms2/article/abstract?v=w1Je9LIFm5DPjNn9L1lkdeghZ8xM0UV0UsTq3dViEoTXxbideX24RWSQsV0IWrgkTa3160AkDos0qPXNpYsNY3wDc3WftQTrnPI1m13hp_8IupWpm011BC82Fs-zljg5ZNIBz5EaCL6lgLi7GXivcQ==&uniplatform=NZKPT&language=CHS)）==
+10. `readout_noise`: 读出噪声与光电转化的散粒噪声相同，均为由于粒子性导致的到达时间不同而产生的散粒噪声，其形式为以期望为中心的泊松噪声。已知读出噪声与放大器的采样频率有关。![读出噪声vs采样频率](../media/cds_time.png)至于读出噪声是否包含因为仪器性能导致的电荷损失或其他噪声来源，还需要进一步调研。（CSST目前仿真参数为$\sigma=5e^-/pix$的高斯分布）
+11. `gain`: CSST仿真增益服从$mean=1.1, \sigma=1\% $的均匀分布（调研英文文献，[参考](https://kns.cnki.net/kcms2/article/abstract?v=w1Je9LIFm5DPjNn9L1lkdeghZ8xM0UV0UsTq3dViEoTXxbideX24RWSQsV0IWrgkTa3160AkDos0qPXNpYsNY3wDc3WftQTrnPI1m13hp_8IupWpm011BC82Fs-zljg5ZNIBz5EaCL6lgLi7GXivcQ==&uniplatform=NZKPT&language=CHS)
 12. `run`: 根据输入的配置文件，依序运行所有子函数
 13. `to_one_chip`: 将所有单目标像斑加在一起，与 `__init__` 中定义的完整底片做最后的加和，并仅截取完整底片的部分
 

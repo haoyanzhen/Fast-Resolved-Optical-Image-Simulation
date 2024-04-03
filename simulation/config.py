@@ -21,10 +21,10 @@ params = {
   'bg_max':                 20,
   'flat_range':             (0.9, 1),
   'bias':                   30,
-  'dark_temp_A':            10e-3,
-  'dark_temp_slope':        0.0005,
+  'dark_temp_A':            2e-2,
+  'dark_temp_slope':        0.001,
   'cti_range':              (0.99990, 0.99995),
-  'gain':                   2,
+  'gain':                   1.1,
 }
 
 
@@ -35,7 +35,7 @@ params = {
 obs_options = {
   'exp_time':               150,
   'chip_full_size':         (9232,9216),
-  'exp_T':                  200,
+  'exp_T':                  50,
 }
 
 

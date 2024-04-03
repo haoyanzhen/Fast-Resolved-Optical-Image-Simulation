@@ -21,8 +21,8 @@ class CCDchip(object):
         xgrid, ygrid = torch.meshgrid(x, y)
         k1, k2, b1, b2 = torch.rand(4) * params['bg_slope_max']*2 - params['bg_slope_max']
         bg = (k1 * xgrid + b1) * (k2 * ygrid + b2)
-        bg += bg.min()
-        bg /= bg.max() * params['bg_max']
+        bg = bg - bg.min()
+        bg = bg / bg.max() * params['bg_max']
         self.stamp += bg
         return bg
 
@@ -50,7 +50,7 @@ class CCDchip(object):
     
     def dark(self, time, temprature):
         dark_rate = params['dark_temp_A'] * 10 ** (params['dark_temp_slope'] * temprature)
-        dark = torch.rand(self.shape) * time * dark_rate
+        dark = time * dark_rate
         dark = torch.poisson(dark)
         self.stamp += dark
         print(self.stamp)

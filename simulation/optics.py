@@ -25,20 +25,54 @@ class TelescopeOptics:
 
     def load_psf(self, psf_path='./psf8_1_1.csv'):
         self.psf = pd.read_csv(psf_path, index_col=0)
-        self.psf = torch.tensor(self.psf.to_numpy())
+        self.psf = self.psf.to_numpy()
         return self.psf
 
     def fitting_gaussian(self):
         x, y = np.meshgrid(np.arange(self.psf.shape[0]), np.arange(self.psf.shape[1]))
-        x = x.reshape(-1)[np.newaxis, :]
-        y = y.reshape(-1)[np.newaxis, :]
-        loc = np.concatenate([x, y])
+        loc = np.concatenate([x.reshape(1,-1),y.reshape(1,-1)], axis=0)
         psf = np.array(self.psf).reshape(-1)
         bounds = ([0, 120, 120, 0.5, 0.5], [1, 136, 136, 2, 2])
         p0 = (0.5, 128, 128, 1, 1)
-        self.popts, self.pcov = curve_fit(
+        popts, pcov = curve_fit(
             gaussian2D_s2, loc, psf, bounds=bounds, p0=p0)
-        return self.popts, self.pcov
+        return popts, pcov
+    
+    def fitting_gaussian_trible(self):
+        psf = self.psf
+        opts, cov = self.fitting_gaussian()
+
+        x,y = np.meshgrid(np.arange(psf.shape[0]), np.arange(psf.shape[1]))
+        loc = np.concatenate([x.reshape(1,-1),y.reshape(1,-1)], axis=0)
+        p0_A, _, _, p0_sigma, _ = opts
+        p0_A *= np.linspace(-2,2,21)
+        p0_sigma *= np.linspace(0,2,11)[1:]
+        p0_list = []
+        for _p0_A in p0_A:
+            for _p0_sigma in p0_sigma:
+                p0_list.append([_p0_A, 128,128, _p0_sigma, _p0_sigma])
+        p0_list = np.array(p0_list)
+        p0_list_index = np.arange(p0_list.shape[0])
+        best_mse = 1
+        for i in range(100):
+            _p0 = np.random.choice(p0_list_index, 3, replace=True)
+            _p0 = p0_list[_p0]
+            try:
+                _opts, cov = curve_fit(gaussian2D_trible, loc, psf.reshape(-1), p0=_p0.reshape(-1))
+                _fit = gaussian2D_trible(loc, *_opts).reshape(256,256)
+                _mse = (psf-_fit) ** 2
+                _mse = _mse[118:138,118:138]
+                _mse = _mse.mean() ** 0.5
+                if _mse < best_mse:
+                    best_mse = _mse
+                    best_opts = _opts
+                    best_fit = _fit
+                    if best_mse < 1.1e-4:
+                        break
+            except Exception:
+                continue
+        print(f"INFO:: fitting_gaussian_trible:: \n_p0: {_p0}\nmse: {best_mse}\nbest opts: {best_opts}")
+        return best_opts, cov
     
     def gauss_pixint(self, obj):
         side = 16

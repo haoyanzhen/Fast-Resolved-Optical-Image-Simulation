@@ -94,8 +94,8 @@ def gaussian2D_trible(loc, a, mu1, mu2, sigma1, sigma2,
                            ap, mu1p, mu2p, sigma1p, sigma2p,
                            app, mu1pp, mu2pp, sigma1pp, sigma2pp):
     return (gaussian2D_s2(loc, a, mu1, mu2, sigma1, sigma2) 
-            - gaussian2D_s2(loc, ap, mu1p, mu2p, sigma1p, sigma2p)
-            - gaussian2D_s2(loc, app, mu1pp, mu2pp, sigma1pp, sigma2pp))
+            + gaussian2D_s2(loc, ap, mu1p, mu2p, sigma1p, sigma2p)
+            + gaussian2D_s2(loc, app, mu1pp, mu2pp, sigma1pp, sigma2pp))
 
 #############################
 # error class
