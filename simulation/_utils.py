@@ -15,6 +15,8 @@ class Stamp:
         if not type(data) is torch.Tensor:
             data = torch.tensor(data)
         self.value = data
+        if type(x) is not int or type(y) is not int:
+            raise StampOriginWarning('Stamp origin is not integal')
         self.x = x
         self.y = y
         self.loc = (x, y)
@@ -108,6 +110,13 @@ class CheckInputError(BaseException):
     def __str__(self) -> str:
         return f'CheckInputError: {self.message}'
     
+class StampOriginWarning(UserWarning):
+    def __init__(self, message):
+        self.message = message
+        super().__init__(self.message)
+    
+    def __str__(self):
+        return f'StampOriginWarning: {self.message}'
 
 #############################
 # logger
