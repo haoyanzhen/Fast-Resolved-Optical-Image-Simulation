@@ -96,6 +96,50 @@ class TelescopeOptics:
         obj.load_stamp(stamp)
         return stamp
     
+    def pixel_taylor_integrator(self, loc, stamp, opts):
+        x_array = np.linspace(stamp.x + 0.1, stamp.x + stamp.w - 0.1, stamp.w * 5)
+        y_array = np.linspace(stamp.y + 0.1, stamp.y + stamp.h - 0.1, stamp.h * 5)
+        x_array,y_array = np.meshgrid(x_array,y_array)
+        x_array = x_array.reshape(-1)
+        y_array = y_array.reshape(-1)
+
+        a, mu1, mu2, sigma1, sigma2 = opts
+        x_array_g = x_array - loc[0] + 128
+        y_array_g = y_array - loc[1] + 128
+        f = gaussian2D_s2x(x_array_g, y_array_g, *opts)
+        partial_f_x_1 = f * (-(x_array_g - mu1)/sigma1**2)
+        partial_f_x_2 = f * ((-(x_array_g - mu1)/sigma1**2)**2 + (-1/sigma1**2))
+        partial_f_y_1 = f * (-(y_array_g - mu2)/sigma2**2)
+        partial_f_y_2 = f * ((-(y_array_g - mu2)/sigma2**2)**2 + (-1/sigma2**2))
+
+        x_start, x_end = x_array - 0.1, x_array + 0.1
+        y_start, y_end = y_array - 0.1, y_array + 0.1
+
+        def undefinite_integral(x,y):
+            F = f*x*y + \
+                (x-x_array)**2/2 * y * partial_f_x_1 + \
+                (y-y_array)**2/2 * x * partial_f_y_1 + \
+                (x-x_array)**3/6 * y * partial_f_x_2 + \
+                (y-y_array)**3/6 * x * partial_f_y_2
+            return F
+        
+        grid_integral = undefinite_integral(x_start,y_start) + undefinite_integral(x_end,y_end) \
+                        - undefinite_integral(x_start,y_end) - undefinite_integral(x_end, y_start)
+        
+        grid_integral = grid_integral.reshape(stamp.h * 5, stamp.w * 5)
+        pixel_integral = np.add.reduceat(np.add.reduceat(grid_integral, np.arange(0, stamp.h * 5, 5), axis=0), np.arange(0, stamp.w * 5, 5), axis=1)
+        stamp.flush(pixel_integral, stamp.x, stamp.y)
+        return stamp
+
+    def pixel_taylor_integrator_trible(self, loc, stamp, opts):
+        a, mu1, mu2, sigma1, sigma2, \
+        ap, mu1p, mu2p, sigma1p, sigma2p, \
+        app, mu1pp, mu2pp, sigma1pp, sigma2pp = opts
+        return self.pixel_taylor_integrator(loc, stamp, *(a, mu1, mu2, sigma1, sigma2)) + \
+               self.pixel_taylor_integrator(loc, stamp, *(ap, mu1p, mu2p, sigma1p, sigma2p)) + \
+               self.pixel_taylor_integrator(loc, stamp, *(app, mu1pp, mu2pp, sigma1pp, sigma2pp))
+
+    '''
     def interp_psf(self):
         self.psf = RegularGridInterpolator((torch.linspace(-64,64,257),torch.linspace(-64,64,257)), self.psf, method='cubic')  # rescale
         pass
@@ -118,8 +162,7 @@ class TelescopeOptics:
             64*64), obj.flux, weight=self.stamp.view(-1))
         stamp = torch.unique(sample, return_counts=True).reshape(64, 64)
         return stamp
-
-
+    '''
 
 
 if __name__ == '__main__':

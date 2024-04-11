@@ -35,63 +35,19 @@ Date:   2024-01-18
 2. `load_psf`: 加载PSF文件：
     读入PSF文件并将数据块保存在类属性中，一个类示例仅读取一个PSF
 3. `fitting_gaussian`: 通过读入的PSF数据块，选定高斯函数形式，将PSF拟合为连续函数，并根据PSF数据块和望远镜参数对拟合结果进行放缩
-4. `fitting_gaussian_trible`: 
+4. `fitting_gaussian_trible`: 三高斯拟合，残差比单高斯拟合小五倍，详见[实验报告](./experiment.md#多高斯拟合-fitting_gaussian_trible)
 5. `gauss_pixint`: 通过目标的底片位置确定高斯积分的数值节点，根据选用的高斯函数的积分形式，在整块底片上或一块固定大小的底片（尺寸可以通过输入变量调节）上进行积分，返回 `Stamp` 类和对应的像素原点。计算得到的stamp将通过`MockObject`的`load_stamp`方法载入为目标的类属性。
-6. `interp_psf`: 通过PSF生成二元插值器
-7. `psf_pixint`: 通过目标的底片位置确定psf积分的数值节点，根据psf二元插值器在每个像素内做插值，然后进行二元数值积分，返回 `Stamp` 类和对应的像素原点
+6. `pixel_taylor_integrator`: 泰勒展开积分，将比`gauss_pixint`快一百倍，详见[实验报告](./experiment.md#泰勒展开积分)
+7. `pixel_taylor_integrator_trible`: 三高斯函数的泰勒展开积分，是三次`pixel_taylor_integrator`的叠加
 
-其中`fitting_gaussian`和`gauss_pixint`是通过拟合高斯函数构建仿真的基础函数，简单但有数据损失；`interp_psf`和`psf_pixint`是通过构建psf插值器来构建仿真基础函数，计算量较大但数据损失较小；**还可以考虑的方法如下：**
-  
-### ==多高斯拟合==
+其他需注意的问题：
 
-由于PSF的形状无法通过单高斯函数进行妥善的拟合，因此考虑多高斯函数拟合，目的是使基础函数数据损失降低，且保留计算便捷性。
-高斯函数A：多高斯函数的主函数
-高斯函数B：中心值偏离函数A的函数，表达PSF的非对称性
-高斯函数C：$\sigma$和强度偏离函数A的函数，表达PSF的尾部变化
+### 高斯函数中心对齐
 
-### ==泰勒展开积分==
+高斯函数拟合得到的$\mu_x,\mu_y$参数非常接近128，而psf数据块的大小为256\*256，如果认为psf中心应该在数据块的中心，那么应该对高斯函数的拟合$\mu$值进行中心对齐。
 
-以高斯函数的中心为中心点，以0.2pix为网格格点，以46pix为边长，生成一系列网格上的高斯函数值与各级导数值，通过在0.2pix长宽的方块上进行2阶泰勒展开后积分，可将高斯函数的积分方式转化为简单的多项式。参数选取的考虑：
-
-1. 边长设置：半径为子底片最长线条的，即边长为子底片尺寸的$2\sqrt2$倍。
-2. 网格格点间隔和展开级次，主要考虑展开后位置带来的误差远小于0.001pix，0.2pix间隔下任意位置与最近点位的距离不超过0.1pix，二次展开下，积分误差量级为x，y的四次项，即0.0001pix量级，小于千分之一像素。此时每像素内参数有 $25 \times 7 = 125$ 个。（坐标2，f1，偏导4）
-
-对高斯函数进行泰勒展开：
-$$\begin{array}{ll}
-f(x,y) &= f(x_0, y_0) \\
-&+ (x-x_0)\frac{\partial f(x_0,y_0)}{\partial x_0} + (y-y_0)\frac{\partial f(x_0,y_0)}{\partial y_0} \\
-&+ \frac{(x-x_0)^2}{2}\frac{\partial^2 f(x_0,y_0)}{\partial x_0^2} + \frac{(y-y_0)^2}{2}\frac{\partial^2 f(x_0,y_0)}{\partial y_0^2} \\
-&+ \frac{(x-x_0)^3}{6}\frac{\partial^3 f(x_0,y_0)}{\partial x_0^3} + \frac{(y-y_0)^3}{6}\frac{\partial^3 f(x_0,y_0)}{\partial y_0^3} \\
-&+ o[(x-x_0)^4] + o[(y-y_0)^4]
-\end{array}$$
-
-对高斯函数进行泰勒展开后积分：
-$$\begin{array}{ll}
-F(x,y) = \int f(x,y) dxdy &= f(x_0, y_0)xy \\
-&+ \frac{(x-x_0)^2}{2}y\frac{\partial f(x_0,y_0)}{\partial x_0} + \frac{(y-y_0)^2}{2}x\frac{\partial f(x_0,y_0)}{\partial y_0} \\
-&+ \frac{(x-x_0)^3}{6}y\frac{\partial^2 f(x_0,y_0)}{\partial x_0^2} + \frac{(y-y_0)^3}{6}x\frac{\partial^2 f(x_0,y_0)}{\partial y_0^2} \\
-&+ \frac{(x-x_0)^4}{24}y\frac{\partial^3 f(x_0,y_0)}{\partial x_0^3} + \frac{(y-y_0)^4}{24}x\frac{\partial^3 f(x_0,y_0)}{\partial y_0^3} \\
-&+ o[(x-x_0)^5y] + o[(y-y_0)^5x]
-\end{array}$$
-
-各级导数的形式：
-$$\begin{array}{lll}
-& f(x_0, y_0) &= A\cdot exp[-\frac{(x_0-\mu_1)^2}{2\sigma_1^2}-\frac{(y_0-\mu_2)^2}{2\sigma_2^2}] = A\cdot exp(-) \\
-& \frac{\partial f(x_0,y_0)}{\partial x_0} &= A\cdot exp(-) \cdot (-\frac{x_0-\mu_1}{\sigma_1^2}) \\
-& \frac{\partial^2 f(x_0,y_0)}{\partial x_0^2} &= A\cdot exp(-) \cdot [(-\frac{x_0-\mu_1}{\sigma_1^2})^2 + (-\frac{1}{\sigma_1^2})] \\
-& &= A\cdot exp(-) \cdot [(\frac{x_0-\mu_1}{\sigma_1^2})^2 - \frac{1}{\sigma_1^2}] \\
-& \frac{\partial^3 f(x_0,y_0)}{\partial x_0^3} &= A\cdot exp(-) \cdot [(-\frac{x_0-\mu_1}{\sigma_1^2})^3 + 2\cdot(-\frac{x_0-\mu_1}{\sigma_1^2})\cdot (-\frac{1}{\sigma_1^2}) + (-\frac{x_0-\mu_1}{\sigma_1^2})\cdot (-\frac{1}{\sigma_1^2})] \\
-& &= A\cdot exp(-) \cdot [-(\frac{x_0-\mu_1}{\sigma_1^2})^3 + 3\cdot(\frac{x_0-\mu_1}{\sigma_1^2})\cdot (\frac{1}{\sigma_1^2})]\\
-\end{array}$$
-
-多元函数定积分公式：
-$$\int_{x_{start}}^{x_{end}}\int_{y_{start}}^{y_{end}}f(x,y)dxdy = F(x_{start}, y_{start}) - F(x_{start},y_{end}) - F(x_{end},y_{start}) + F(x_{end},y_{end})$$
-
-对于同一个psf拟合的高斯函数，这些参数是固定的。在确定目标在底片坐标系的位置之后，将其除以0.2取四舍五入值，即可得到0.1为起点的格点索引；如将其除以0.2取整数部分，即可得到以0.0为起点的格点索引。然后修正索引的起算点到所有网格的零点，即左下角的点，即可以确定中心位置所在网格的左下角格点坐标，通过相减可得此网格的 $x_{start}, x_{end}, y_{start}, y_{end}$ ，并以此扩展到每个网格，通过上式计算出每个网格的总概率值。单像素等于像素内25个网格的叠加。
-
-### ==用普通计算公式取代积分==
-
-由于高斯函数在 $k\sigma$ 区间内的积分占全积分的比例仅与 k 有关，将此函数设为 $f(k) = \frac{\int_{-k\sigma}^{k\sigma}gaussian(x)dx}{\int_{-\infty}^{\infty}gaussian(x)dx}$ 因此可以用以下公式： $$\begin{align*} & x_1 = k_1 \cdot \sigma \\ & x_2 = k_2 \cdot \sigma \\ & \int_{x_1}^{x_2}gaussian(x)dx = \int_{k_1\sigma}^{k_2\sigma}gaussian(x)dx = \frac{-f(k_1) + f(k_2)}{2} \end{align*}$$ 如果`f(k)`有解析形式或拟合函数，则可以简单地求出积分
+在拟合时，所用的 $x-\mu$ 项为 $$x-\mu^* = x-128-\Delta \mu$$ 其中 $\mu^*$ 为拟合值，$\Delta \mu = \mu^* - 128$ 为拟合值与psf数据块中心之间的差值，即高斯函数中心与目标中心的差值。
+计算时，应用目标所在的中心位置替换`128`，即$$x-x_0-\Delta \mu = x-x_0-\mu^*+128=x-(x_0-128)-\mu^*$$ 如果保持拟合函数和参数不变，可将高斯函数的 $x-\mu$ 中的x替换为 $x-(x_0-128)$ 。或者将 $\mu$ 替换为 $(x_0-128)-\mu^*$ 。
 
 ---
 
