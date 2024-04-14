@@ -90,14 +90,56 @@ $$\int_{x_{start}}^{x_{end}}\int_{y_{start}}^{y_{end}}f(x,y)dxdy = F(x_{start}, 
 两种积分中心选取方法如下：黑色框为像素网格，绿色框为与像素同大小的，以目标为中心的网格。黑色点为像素中心，绿色点为目标网格中心。
 ![fast_integral_center_point1](../media/fast_integral_center_point1.png)
 ![fast_integral_center_point2](../media/fast_integral_center_point2.png)
-如图示，若以目标网格中心为积分中心点，则像素积分值等于目标网格四个网格部分的叠加；若以像素中心为积分中心点，则只需一次积分，较为简单。
+如图示，若以目标网格中心为积分中心点，则只要高斯函数不变，展开中心的各项参数即固定，每次求像素值时需选取四块不同的积分界限进行叠加。
+若以像素中心为积分中心点，每次展开中心的参数需要重新求，而积分界限固定，每次求像素值只需一次积分，操作较为简单。
+根据计算成本，若为二阶展开，第一种方法的额外计算成本为6次 $(x-x_0)^n\cdot y$ 计算，第二种方法的额外计算成本为新积分中心点的原函数、一阶偏导、二阶偏导，远远高于第一种方法。另外，第二种方法的可扩展性也更低。
 
-### 精度检验
+#### 像素中心作为泰勒展开基准
+
+##### 精度检验
 
 将其与scipy的二元数值积分进行精度对比，其残差在 $10^{-6}$ 量级，完全满足光学底片的精度要求。
 ![gaussian_taylor_integrator_residual](../media/gaussian_taylor_integrator_residual.png)
 
-### 耗时对比
+##### 耗时对比
 
-其耗时比scipy的积分函数低两个量级。
+如图为100次高斯仿真的耗时，其耗时比scipy的积分函数低两个量级。
 ![gaussian_taylor_integrator_timecost](../media/gaussian_taylor_integrator_timecost.png)
+
+#### 目标中心作为泰勒展开基准
+
+因此，在第二种方法已实现的基础上，进行第一种方法的进一步研究。第一种方法下无需计算每个像素网格的子像素，而可以用目标网格的子像素直接积分。如图所示。
+![fast_integral_center_point3](../media/fast_integral_center_point3.png)
+
+##### 程序设计
+
+```text
+o = object
+p = pixel
+g = grid
+c = center
+b = border
+fb = full block
+pb = part block
+t = Taylor
+e = integral edge
+```
+
+$\begin{array}{lll}
+    & t_c   & = (pb_c, fb_c, fb_c, fb_c, fb_c, pb_c, fb_c, fb_c, ...) \\
+    & t_c^* & = (pb_c, pb_c, fb_c, fb_c, fb_c, fb_c, pb_c, pb_c, fb_c, fb_c, ...) \\
+    & e     & = (pb_l, pb_r=fb_l, fb_r=fb_l, fb_r=fb_l, fb_r=fb_l, fb_r=fb_l, ...) \\
+    & e     & = (pb_l, pb_r, fb_r, fb_r, fb_r, fb_r, pb_r, fb_r, fb_r, ...) \\
+    & e^*   & = (pb_l, g_p, pb_r, fb_r, fb_r, fb_r, fb_r, g_p, pb_r, fb_r, fb_r, ...) \\
+    & I_p   & = (I_{pb1}, I_{pb2}, I_{fb}, I_{fb}, I_{fb}, I_{fb}, I_{pb1}, I_{pb2}, I_{fb}, I_{fb}, ...).reshape(6*n_p, 6*n_p).reduceat(6, 6)
+\end{array}$
+对每个原始泰勒网格块（目标网格块） $t_c$ 中的 $pb_c$, 将其复制一遍得到用于积分的 $t_c^*$。 对每个原始泰勒网格边界 e ，将像素网格边界插入得到用于积分的 $e^*$。对每一个 $t_c^*$ ，都有每两个  $e^*$ 与之对应而生成一个积分 $I_p$ 。如果目标网格边界没有与像素网格边界重合，则一个像素的边界占据6个积分；若重合，则一个像素的边界占据5个积分。但是由于复制中心和插入边界具有普适性，即如果存在 $g_p = pb_r$ 的情况，不影响计算正确性，所以可以忽略是否重合的条件直接使用该方法。
+
+##### 精度检验
+
+
+##### 耗时对比
+
+### 变步长/阶数的泰勒展开快速积分
+
+由于泰勒展开的限制，在中心点处的高阶特征较多，在边缘的低阶特征为主，因此同样步长阶数的泰勒展开下，高斯函数中心的残差更明显。为了均衡积分的残差与时间消耗，可以考虑变步长/阶数的泰勒展开。
