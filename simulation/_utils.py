@@ -117,6 +117,15 @@ class StampOriginWarning(UserWarning):
     
     def __str__(self):
         return f'StampOriginWarning: {self.message}'
+    
+class ObjectLocationWarning(UserWarning):
+    def __init__(self, message) -> None:
+        self.message = message
+        super().__init__(self.message)
+    
+    def __str__(self) -> str:
+        return f'ObjectLocationError: {self.message}'
+
 
 #############################
 # logger
