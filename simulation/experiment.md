@@ -190,6 +190,14 @@ $\begin{array}{lll}
 
 先创建空数组，在通过简单的代数计算求出索引列表，对空数组的对应部分进行替换，是附加计算代价相对很小的办法。
 
+> 注意对比残差时，对拟合中心的校正需要在两种方法间同步。
+
 #### 精度检验
 
+其残差为类似中心mask掉的样子。残差大小和mask尺寸与变阶数的尺寸相关。
+![gaussian_taylor_integrator_residual3](../media/gaussian_taylor_integrator_residual3.png)
+
 #### 耗时对比
+
+根据实验，该方法比不变阶数的方法耗时略长，分析原因可能是由于该方法中求索引列表的计算量大于求二阶导的计算量。图中左边四列为10000次，右边一列为100次。
+![gaussian_taylor_integrator_timecost3](../media/gaussian_taylor_integrator_timecost3.png)
