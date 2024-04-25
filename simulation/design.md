@@ -64,7 +64,7 @@ Date:   2024-01-18
 7. `dark`: 与时间和温度有关，CSST目前仿真参数：$0.02e^-/s/pix$，需要泊松采样。
 8. `cti`: 转移效率，根据在整块CCD上的原点，乘以转移路径上的每块像素的转移效率
 9. `cti_trail`: 模拟弛豫时间所造成的电荷传输损失率与后移释放并相乘(考虑与psf和亮度的关系，是否作用在psf上)[^5]
-10. `readout_noise`: 读出噪声与光电转化的散粒噪声相同，均为由于粒子性导致的到达时间不同而产生的散粒噪声，其形式为以期望为中心的泊松噪声。已知读出噪声与放大器的采样频率有关。![读出噪声vs采样频率](../media/cds_time.png)至于读出噪声是否包含因为仪器性能导致的电荷损失或其他噪声来源，还需要进一步调研。（CSST目前仿真参数为$\sigma=5e^-/pix$的高斯分布）
+10. `readout_noise`: 读出噪声与光电转化的散粒噪声相同，均为由于粒子性导致的到达时间不同而产生的散粒噪声，其形式为以期望为中心的泊松噪声。已知读出噪声与放大器的采样频率有关。![读出噪声vs采样频率](../media/cds_time.png)至于读出噪声是否包含因为仪器性能导致的电荷损失或其他噪声来源，还需要进一步调研。（CSST目前仿真参数为$\sigma=5e^-/pix$的高斯分布） ==（更正：读出噪声不应该为泊松噪声，因泊松噪声是无限长序列的散粒到达情况与理想概率的差值，而读出时流过的电子相对选取的时间而言是有限长序列，因此其噪声情况受限。这也是为什么读出噪声会随着读出时间的增长而减弱。）==
 11. `gain`: CSST仿真增益服从$mean=1.1, \sigma=1\% $的均匀分布（调研英文文献，[参考](https://kns.cnki.net/kcms2/article/abstract?v=w1Je9LIFm5DPjNn9L1lkdeghZ8xM0UV0UsTq3dViEoTXxbideX24RWSQsV0IWrgkTa3160AkDos0qPXNpYsNY3wDc3WftQTrnPI1m13hp_8IupWpm011BC82Fs-zljg5ZNIBz5EaCL6lgLi7GXivcQ==&uniplatform=NZKPT&language=CHS)
 12. `run`: 根据输入的配置文件，依序运行所有子函数
 13. `to_one_chip`: 将所有单目标像斑加在一起，与 `__init__` 中定义的完整底片做最后的加和，并仅截取完整底片的部分
