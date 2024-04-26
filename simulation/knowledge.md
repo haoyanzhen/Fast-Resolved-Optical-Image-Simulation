@@ -1,0 +1,42 @@
+# knowledge in image simulation
+
+Author: hyz
+Date:   2024-04-26
+
+## choose of FWHM
+
+According Nyquist-Shannon sample theorem, a well sample frequecy should more than 2 times of the bandwidth of the signal.
+The bandwidth of Gaussian function could be calculated as follow:
+
+$$\begin{array}{lll}
+    & f(x) &= A\cdot e^{-\frac{(x-\mu)^2}{2\sigma^2}} \\
+    & F(\xi) &= \int_{-\infty}^{\infty} f(x) e^{-i2\pi\xi x}dx \\
+    &        &= \int_{-\infty}^{\infty} A\cdot e^{-\frac{(x-\mu)^2}{2\sigma^2}} \cdot e^{-i2\pi\xi x}dx \\
+    &        &= \int_{-\infty}^{\infty} A\cdot e^{-\frac{(x-\mu)^2}{2\sigma^2}-i2\pi\xi x}dx
+\end{array} $$
+Set $a = \frac{1}{2\sigma^2}$, then,
+$$\begin{array}{lll}
+    & F(\xi) &= \int_{-\infty}^{\infty} A\cdot e^{-ax^2+2a\mu x-a\mu^2-i2\pi\xi x}dx \\
+    &        &= \int_{-\infty}^{\infty} A\cdot e^{-ax^2+(2a\mu-2i\pi\xi)x- a\mu^2}dx \\
+    &        &= \int_{-\infty}^{\infty} A\cdot e^{-ax^2+(2a\mu-2i\pi\xi)x -(a\mu^2-2i\pi\xi\mu-\frac{\pi^2\xi^2}{a})-2i\pi\xi\mu-\frac{\pi^2\xi^2}{a}}dx \\
+    &        &= \int_{-\infty}^{\infty} A\cdot e^{-(\sqrt{a}x-\sqrt{a} \mu+\frac{i\pi\xi}{\sqrt{a}})^2-2i\pi\xi\mu-\frac{\pi^2\xi^2}{a}}dx \\
+    &        &= A\cdot e^{-2i\pi\xi\mu-\frac{\pi^2\xi^2}{a}}\int_{-\infty}^{\infty} e^{-a(x-\mu+\frac{i\pi\xi}{a})^2}dx
+\end{array}$$
+Because every Gaussian definite integral could be calculated as $\int_{-\infty}^{\infty} e^{-a(x+b)^2}dx=\sqrt{\frac{\pi}{a}}$, so the formula above could be writen as:
+$$\begin{array}{lll}
+    & F(\xi) &= A\cdot e^{-2i\pi\xi\mu-\frac{\pi^2\xi^2}{a}}\int_{-\infty}^{\infty} e^{-a(x-\mu+\frac{i\pi\xi}{a})^2}dx \\
+    &        &= A\cdot e^{-2i\pi\xi\mu-\frac{\pi^2\xi^2}{a}} \cdot \sqrt{\frac{\pi}{a}} \\
+    &        &= A\cdot \sqrt{2\pi}\cdot\sigma\cdot e^{-2i\pi\mu\xi-2\pi^2\sigma^2\xi^2} \\
+    &        &= A\cdot \sqrt{2\pi}\cdot\sigma\cdot e^{-2\pi^2\sigma^2(\xi^2+\frac{i\mu}{\pi\sigma^2}\xi-\frac{\mu^2}{4\pi^2\sigma^4})-\frac{\mu^2}{2\sigma^2}} \\
+    &        &= A\cdot \sqrt{2\pi}\cdot\sigma\cdot e^{-2\pi^2\sigma^2(\xi+\frac{i\mu}{2\pi\sigma^2})^2-\frac{\mu^2}{2\sigma^2}} \\
+    &        &= A\cdot \sqrt{2\pi}\cdot\sigma\cdot e^{-\frac{\mu^2}{2\sigma^2}}\cdot e^{-2\pi^2\sigma^2(\xi+\frac{i\mu}{2\pi\sigma^2})^2} \\
+\end{array}$$
+相当于新的均值为 $-\frac{i\mu}{2\pi\sigma^2}$，新的方差为 $\frac{1}{2\pi\sigma}$，新的强度值为 $A\cdot \sqrt{2\pi}\cdot\sigma\cdot e^{-\frac{\mu^2}{2\sigma^2}}$ 的高斯分布。
+According Nyquist-Shannon sample theorem, sample frequency should bigger than 2 times of bandwidth. 此处假设傅里叶变换后的高斯函数的宽度为 $\pm 3\sigma$，采样频率为像素尺寸的倒数 $\frac{1}{l}$ ，即：
+$$\frac{1}{l}>\frac{1}{2\pi\sigma}\cdot 6\cdot 2 \\
+\frac{\sigma}{l} > \frac{6}{\pi}$$
+由于高斯函数的半高全宽和方差之间存在如下关系：$FWHM = 2\sqrt{2\ln2}\cdot\sigma$，故：
+$$\frac{FWHM}{l}=2\sqrt{2\ln2}\cdot\frac{\sigma}{l} > 2\sqrt{2\ln2}\cdot\frac{6}{\pi} \approx 4.497$$
+若将高斯函数的宽度当作 $\pm 1\sigma$，则半高全宽与像素尺寸的比例关系为：
+$$\frac{FWHM}{l} > 2\sqrt{2\ln2}\cdot\frac{2}{\pi} \approx 1.499$$
+这是符合大多数照相底片设计的情况。
