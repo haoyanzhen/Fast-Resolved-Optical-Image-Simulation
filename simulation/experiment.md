@@ -201,3 +201,27 @@ $\begin{array}{lll}
 
 根据实验，该方法比不变阶数的方法耗时略长，分析原因可能是由于该方法中求索引列表的计算量大于求二阶导的计算量。图中左边四列为10000次，右边一列为100次。
 ![gaussian_taylor_integrator_timecost3](../media/gaussian_taylor_integrator_timecost3.png)
+
+## 积分采样转脉冲采样
+
+由于CCD焦面的像素值为积分采样，而拟合为psf时期望数据序列为连续函数在像素中心处的脉冲采样，因此需要将积分采样修正回脉冲采样。
+
+### 采用Shannon插值公式
+
+根据Shannon插值公式，满足Nyquist-Shannon采样定理的信号采样序列，可以通过采样序列对原信号进行完美重建，其公式为
+$$x(t)=\sum_{n=-\infty}^{\infty}x_n \frac{sin(\pi(2Bt-n))}{\pi(2Bt-n)}=\sum_{x=-\infty}^{\infty}x_n sinc(2Bt-n)$$
+其中$f_s=\frac{1}{2B}$为采样频率，因此上式可写为
+$$x(t)=\sum_{n=-\infty}^{\infty}x_n sinc(t/f_s-n)$$
+在星像处理中，采样频率$f_s=1\ pixel^{-1}$，且作假设PSF在x和y方向独立，即PSF为没有旋转角的椭圆形轮廓，此时根据星像脉冲采样对星像在像素平面的连续函数分布重建公式为：
+$$f(x,y)=\sum_{n=-\infty}^{\infty}\sum_{m=-\infty}^{\infty}p_{mn}sinc(x-m)sinc(y-n)$$
+其中 m 为 x 方向上的序列（列）， n 为 y 方向上的序列（行），$p_{mn}$ 为 m 和 n 像素处（m列n行）的中心脉冲采样。
+对 ij 像素进行积分，可以得到 ij 像素的积分采样值，即：
+$$F_{ij} = \int_j\int_i f(x,y) dxdy = \int_j\int_i \sum_{n=-\infty}^{\infty}\sum_{m=-\infty}^{\infty}p_{mn}sinc(x-m)sinc(y-n) dxdy$$
+对积分和求和进行互换，且因为$p_{mn}$与 ij 无关，故$F_{mn}$即为
+$$\begin{array}{lll}
+   & F_{ij} & = \sum_{n=-\infty}^{\infty}\sum_{m=-\infty}^{\infty} \int_j\int_i p_{mn}sinc(x-m)sinc(y-n) dxdy \\
+   & & = \sum_{n=-\infty}^{\infty}\sum_{m=-\infty}^{\infty} p_{mn} \int_i sinc(x-m) dx \int_j sinc(y-n) dy \\
+   & & = \sum_{n=-\infty}^{\infty}\sum_{m=-\infty}^{\infty} p_{mn} s_m s_n \\
+   & & = S_m \cdot P_{mn} \cdot S_n
+\end{array}$$
+其中$s_m=\int_i sinc(x-m) dx$，由于x的积分区间为只根据m确定的长度为1单位像素的区间，因此该积分只与m有关，故记为$s_m$，同理，$s_n=\int_n sinc(y-n) dy$。$S_m, P_{mn}, S_n$分别为$s_m, p_{mn}, s_n$在mn从负无穷到无穷的向量或矩阵。
