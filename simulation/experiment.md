@@ -221,7 +221,17 @@ $$F_{ij} = \int_j\int_i f(x,y) dxdy = \int_j\int_i \sum_{n=-\infty}^{\infty}\sum
 $$\begin{array}{lll}
    & F_{ij} & = \sum_{n=-\infty}^{\infty}\sum_{m=-\infty}^{\infty} \int_j\int_i p_{mn}sinc(x-m)sinc(y-n) dxdy \\
    & & = \sum_{n=-\infty}^{\infty}\sum_{m=-\infty}^{\infty} p_{mn} \int_i sinc(x-m) dx \int_j sinc(y-n) dy \\
-   & & = \sum_{n=-\infty}^{\infty}\sum_{m=-\infty}^{\infty} p_{mn} s_m s_n \\
-   & & = S_m \cdot P_{mn} \cdot S_n
+   & & = \sum_{n=-\infty}^{\infty}\sum_{m=-\infty}^{\infty} p_{mn} s_{im} s_{jn} \\
+   & & = S_i(m) \cdot P \cdot S_j^T(n)
 \end{array}$$
-其中$s_m=\int_i sinc(x-m) dx$，由于x的积分区间为只根据m确定的长度为1单位像素的区间，因此该积分只与m有关，故记为$s_m$，同理，$s_n=\int_n sinc(y-n) dy$。$S_m, P_{mn}, S_n$分别为$s_m, p_{mn}, s_n$在mn从负无穷到无穷的向量或矩阵。
+其中$s_{im}=\int_i sinc(x-m) dx$，由于x的积分区间为只根据i确定的长度为1单位像素的区间，因此该积分只与i,m有关，故记为$s_{im}$，同理，$s_{jn}=\int_j sinc(y-n) dy$。$S_i, S_j$分别为$s_{im}, s_{jn}$在mn从负无穷到无穷的行向量，$P$为$p_{mn}$在mn从负无穷到无穷的矩阵。
+若将ij从小到大的范围排列，$F_{ij}$组合为矩阵，定义为$\mathbf{F}$，以$S_i$为列元素的列向量定义为$\mathbf{S}$，则
+$$\mathbf{F} = \mathbf{S}(m,i) \cdot P \cdot \mathbf{S}^T(n,j)$$
+于是可以从$\mathbf{F}$，即底片像素值矩阵中，反推P，即底片像素中心脉冲采样矩阵：
+$$P = \mathbf{S}(m,i)^{-1} \cdot \mathbf{F} \cdot \mathbf{S}^T(n,j)^{-1}$$
+$$\mathbf{S}(m,i) =
+\begin{bmatrix}
+   & \int_i sinc(x-m) dx \; for \; m \in [-\infty, \infty] & \cdots\\
+   & \; for \; i \in [pixel_{min}, pixel_{max}] & \\
+   & \vdots &  \cdots
+\end{bmatrix}$$
