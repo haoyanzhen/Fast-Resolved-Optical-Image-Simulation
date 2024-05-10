@@ -235,3 +235,39 @@ $$\mathbf{S}(m,i) =
    & \; for \; i \in [pixel_{min}, pixel_{max}] & \\
    & \vdots &  \cdots
 \end{bmatrix}$$
+对于一块最大为 $M\times N$ 的底片，从第1行第1列起算，起算中心点坐标为(0.5,0.5)，最终中心点坐标为(M-0.5,N-0.5)，不考虑这之外的离散脉冲采样序列 m ，也不考虑这之外的积分，上述公式可写为：
+$$\begin{array}{lll}
+   & \mathbf{S}(m,i) = \mathbf{S}(M)& =
+   \begin{bmatrix}
+      & \int_i^{i+1} sinc(x-m) dx \; for \; m \in [1, M]-0.5 & \cdots\\
+      & \; for \; i \in [0, M-1] & \\
+      & \vdots &  \cdots
+   \end{bmatrix} \\
+   & & =
+   \begin{bmatrix}
+      & \int_{-0.5}^{0.5} sinc(x) dx & \int_{-1.5}^{-0.5} sinc(x) dx  & \cdots & \int_{-M+0.5}^{-M+1.5} sinc(x) dx \\
+      & \int_{0.5}^{1.5} sinc(x) dx & \int_{-0.5}^{0.5} sinc(x) dx & \cdots & \int_{-M+1.5}^{-M+2.5} sinc(x) dx \\
+      & \vdots &  \vdots & \ddots & \vdots \\
+      & \int_{M-1.5}^{M-0.5} sinc(x) dx & \int_{M-2.5}^{M-1.5} sinc(x) dx & \cdots & \int_{-0.5}^{0.5} sinc(x) dx
+   \end{bmatrix} \\
+   & & =
+   \begin{bmatrix}
+      & \int_{-0.5}^{0.5} sinc(x) dx & \int_{0.5}^{1.5} sinc(x) dx  & \cdots & \int_{M-1.5}^{M-0.5} sinc(x) dx \\
+      & \int_{0.5}^{1.5} sinc(x) dx & \int_{-0.5}^{0.5} sinc(x) dx & \cdots & \int_{M-2.5}^{M-1.5} sinc(x) dx \\
+      & \vdots &  \vdots & \ddots & \vdots \\
+      & \int_{M-1.5}^{M-0.5} sinc(x) dx & \int_{M-2.5}^{M-1.5} sinc(x) dx & \cdots & \int_{-0.5}^{0.5} sinc(x) dx
+   \end{bmatrix}
+\end{array}$$
+由此可知，该函数为对称矩阵，且仅与M相关，如当M=4时：
+
+```python
+[[quad(np.sinc, -0.5+i-n, 0.5+i-n)[0] for i in range(4)] for n in range(4)]
+[[quad(np.sinc, -0.5-i+n, 0.5-i+n)[0] for i in range(4)] for n in range(4)]
+```
+
+$$\mathbf{S}(4) = \begin{bmatrix}
+   &0.8726542994606028 &0.07563379852190978 &-0.01672456379185432 &0.007282368975686031 \\
+   &0.07563379852190978 &0.8726542994606028 &0.07563379852190978 &-0.01672456379185432 \\
+   &-0.01672456379185432 &0.07563379852190978 &0.8726542994606028 &0.07563379852190978 \\
+   &0.007282368975686031 &-0.01672456379185432 &0.07563379852190978 &0.8726542994606028
+\end{bmatrix}$$
