@@ -96,7 +96,7 @@ $$\int_{x_{start}}^{x_{end}}\int_{y_{start}}^{y_{end}}f(x,y)dxdy = F(x_{start}, 
 
 #### 像素中心作为泰勒展开基准
 
-##### 程序设计
+##### 像素中心展开-程序设计
 
 通过函数来封装积分器：
 1. 函数输入为目标中心的像素坐标、表示底片大小和位置的Stamp类，以及高斯拟合参数
@@ -107,12 +107,12 @@ $$\int_{x_{start}}^{x_{end}}\int_{y_{start}}^{y_{end}}f(x,y)dxdy = F(x_{start}, 
    4. 使用上述像素网格、网格的函数值、导数值、积分上下限，通过二元定积分公式进行积分
    5. 将像素网格积分进行重整叠加，得到Stamp尺寸的积分，即所求的图像值
 
-##### 精度检验
+##### 像素中心展开-精度检验
 
 将其与scipy的二元数值积分进行精度对比，其残差在 $10^{-6}$ 量级，完全满足光学底片的精度要求。
 ![gaussian_taylor_integrator_residual](../media/gaussian_taylor_integrator_residual.png)
 
-##### 耗时对比
+##### 像素中心展开-耗时对比
 
 如图为100次高斯仿真的耗时，其耗时比scipy的积分函数低两个量级。
 ![gaussian_taylor_integrator_timecost](../media/gaussian_taylor_integrator_timecost.png)
@@ -122,7 +122,7 @@ $$\int_{x_{start}}^{x_{end}}\int_{y_{start}}^{y_{end}}f(x,y)dxdy = F(x_{start}, 
 因此，在第二种方法已实现的基础上，进行第一种方法的进一步研究。第一种方法下无需计算每个像素网格的子像素，而可以用目标网格的子像素直接积分。如图所示。
 ![fast_integral_center_point3](../media/fast_integral_center_point3.png)
 
-##### 程序设计
+##### 目标中心展开-程序设计
 
 由于程序分为几个相对独立的功能，又需要共用数据，因此用类来封装积分器
 1. `__init__`: 定义积分器的总体参数，包括每个像素分为亚像素尺度的数量，计算偏导的最大边长，以及自动调用一次偏导计算。
@@ -163,12 +163,12 @@ $\begin{array}{lll}
 \end{array}$
 对每个原始泰勒网格块（目标网格块） $t_c$ 中的 $pb_c$, 将其复制一遍得到用于积分的 $t_c^*$。 对每个原始泰勒网格边界 e ，将像素网格边界插入得到用于积分的 $e^*$。对每一个 $t_c^*$ ，都有每两个  $e^*$ 与之对应而生成一个积分 $I_p$ 。如果目标网格边界没有与像素网格边界重合，则一个像素的边界占据6个积分；若重合，则一个像素的边界占据5个积分。但是由于复制中心和插入边界具有普适性，即如果存在 $g_p = pb_r$ 的情况，不影响计算正确性，所以可以忽略是否重合的条件，直接使用该方法。
 
-##### 精度检验
+##### 目标中心展开-精度检验
 
 以目标为中心的泰勒中心网格所形成的拟合残差，具有中心对称的特征。其图案与目标中心所在亚像素中的位置有关，量级与像素中心方法相似。
 ![gaussian_taylor_integrator_residual2](../media/gaussian_taylor_integrator_residual2.png)
 
-##### 耗时对比
+##### 目标中心展开-耗时对比
 
 左图为目标中心展开的10000次仿真，中图为像素中心展开的10000次仿真，右图为scipy二元积分的100次仿真。参数相同。
 ![gaussian_taylor_integrator_timecost2](../media/gaussian_taylor_integrator_timecost2.png)
@@ -180,7 +180,7 @@ $\begin{array}{lll}
 由于泰勒展开的限制，在中心点处的高阶特征较多，在边缘的低阶特征为主，因此同样步长阶数的泰勒展开下，高斯函数中心的残差更明显。为了均衡积分的残差与时间消耗，可以考虑变步长/阶数的泰勒展开。
 由于泰勒展开的精度限制，目前考虑对其步长不做更改，而是对目标边缘部分的泰勒展开进行降阶，即超过目标中心大于2个像素的部分，只使用一阶泰勒展开。验证其残差和时间损耗。
 
-#### 程序设计
+#### 变阶数展开-程序设计
 
 在以像素中心作为泰勒展开基准的函数中，对求二阶导的部分进行一些修改。
 
@@ -192,12 +192,12 @@ $\begin{array}{lll}
 
 > 注意对比残差时，对拟合中心的校正需要在两种方法间同步。
 
-#### 精度检验
+#### 变阶数展开-精度检验
 
 其残差为类似中心mask掉的样子。残差大小和mask尺寸与变阶数的尺寸相关。
 ![gaussian_taylor_integrator_residual3](../media/gaussian_taylor_integrator_residual3.png)
 
-#### 耗时对比
+#### 变阶数展开-耗时对比
 
 根据实验，该方法比不变阶数的方法耗时略长，分析原因可能是由于该方法中求索引列表的计算量大于求二阶导的计算量。图中左边四列为10000次，右边一列为100次。
 ![gaussian_taylor_integrator_timecost3](../media/gaussian_taylor_integrator_timecost3.png)
@@ -206,7 +206,9 @@ $\begin{array}{lll}
 
 由于CCD焦面的像素值为积分采样，而拟合为psf时期望数据序列为连续函数在像素中心处的脉冲采样，因此需要将积分采样修正回脉冲采样。
 
-### 采用Shannon插值公式
+### 采用Shannon插值公式重构
+
+#### Shannon重构-公式推导
 
 根据Shannon插值公式，满足Nyquist-Shannon采样定理的信号采样序列，可以通过采样序列对原信号进行完美重建，其公式为
 $$x(t)=\sum_{n=-\infty}^{\infty}x_n \frac{sin(\pi(2Bt-n))}{\pi(2Bt-n)}=\sum_{x=-\infty}^{\infty}x_n sinc(2Bt-n)$$
@@ -235,6 +237,9 @@ $$\mathbf{S}(m,i) =
    & \; for \; i \in [pixel_{min}, pixel_{max}] & \\
    & \vdots &  \cdots
 \end{bmatrix}$$
+
+#### Shannon重构-程序设计
+
 对于一块最大为 $M\times N$ 的底片，从第1行第1列起算，起算中心点坐标为(0.5,0.5)，最终中心点坐标为(M-0.5,N-0.5)，不考虑这之外的离散脉冲采样序列 m ，也不考虑这之外的积分，上述公式可写为：
 $$\begin{array}{lll}
    & \mathbf{S}(m,i) = \mathbf{S}(M)& =
@@ -272,9 +277,9 @@ $$\mathbf{S}(4) = \begin{bmatrix}
    &0.007282368975686031 &-0.01672456379185432 &0.07563379852190978 &0.8726542994606028
 \end{bmatrix}$$
 
-#### 结果显示
+#### Shannon重构-结果显示
 
-##### 对理想高斯型函数进行重构，计算各种残差
+##### Shannon重构-对理想高斯型函数进行重构，计算各种残差
 
 此条件下，设定PSF为理想高斯函数，PSF函数序列为每像素中心的脉冲采样值，PSF积分序列为每像素的高斯函数积分，PSF香农重构序列为PSF积分序列经过香农插值原理重构后的序列。对这三种PSF分别进行拟合，并对拟合后得到的高斯函数进行函数序列采样和积分序列采样，其残差一览图如下：
 ![shannon-rebuild-residual](../media/shannon-rebuild-residual.png)
@@ -284,3 +289,67 @@ $$\mathbf{S}(4) = \begin{bmatrix}
 2. 对高斯函数的拟合误差小于 $10^{-14}$ 量级，分别积分后有所扩大，达到 $10^{-13}$ 量级。
 3. 对PSF积分序列的高斯函数的拟合误差远大于对PSF脉冲序列的拟合误差，达到 $2.5\times 10^{-3}$ 量级。原因大概为由积分序列的形状偏离高斯形状，其残差呈现一个复杂的圆形凹坑上四个高台的形状。
 4. 根据香农插值原理得到的反推函数序列与原函数序列的残差为 $1.7\times 10^{-5}$ 量级，且为格栅状。经过高斯函数拟合后，拟合反推函数序列与反推函数序列的残差为 $1.6\times 10^{-5}$ 量级，且同为格栅状，而拟合反推函数序列与原函数序列的残差仅有 $2.5\times 10^{-6}$ ，可见这种由于香农插值导致的格栅状误差大部分被拟合滤掉了，但依然有一部分影响传递到了形状上，使得拟合反推函数序列比原函数序列更矮更胖。且经过积分没有放大，拟合反推积分序列与原积分序列的残差依然在 $2.5\times 10^{-6}$ 量级。
+
+##### Shannon重构-对PSF数据文件进行单高斯拟合重构，计算各种残差
+
+残差一览图如下：
+![shannon-rebuild-CSST-single-gaussian-residual](../media/shannon-rebuild-CSST-single-gaussian-residual.png)
+由图可得出结论：
+
+1. 重构的误差主要来自三部分：原PSF非高斯型的偏差、积分值拟合与函数值拟合的偏差、将积分值拟合当作函数值拟合后再次积分的偏差，这其中第三个最大，第一个次之，第二个最小。以下将一一说明。
+2. 从图13中可以看出，原PSF非高斯型的偏差有0.0026左右，其中包含了香农重构时PSF非高斯型的微小误差
+3. 由图5，积分拟合与psf的偏差有0.0030左右，包含了图15中所揭示的积分拟合与函数值拟合的偏差，也就是Shannon重构能够起效的地方，大概为0.0004。如果对积分拟合后的函数进行插值，也可得到像素位置变化时的PSF，但考虑到积分拟合的拟合效果在数据点上最好，经插值后会引入新的误差，最终由于积分拟合和函数拟合的差别所导致的PSF偏差一定大于0.0004。
+4. 由图7，将积分值拟合当作函数值拟合，后续再次积分得到不同像素位置时的PSF时，总误差为0.0063，扣掉前两个影响，可得积分值当作函数值拟合后积分的偏差大概为0.003以上。
+
+##### Shannon重构-对PSF数据进行三高斯拟合重构，计算各种残差
+
+残差一览图如下：
+![shannon-rebuild-CSST-trible-gaussian-residual](../media/shannon-rebuild-CSST-trible-gaussian-residual.png)
+由图可得出结论：
+
+1. 图13中看出原PSF非高斯型的偏差有0.00076
+2. 图5中看出积分拟合与psf偏差0.00081，积分拟合与函数拟合的偏差大概0.00005
+3. 图7中看出误将积分拟合再次积分的偏差有0.0042
+
+### 采用迭代法重构
+
+#### 迭代法重构-理论设计
+
+Assume a gaussian function $g_0$, integral it and get a $psf_0$, fit the psf and get a fitting function $fit$, then integral and get a rebuild psf $re$.
+理论上，若某次迭代中
+$$g_0=fit_n$$
+那么，
+$$psf_0=re_n$$
+Because, from $g$ to $psf$ and from $fit$ to $re$, the operation is similar, as integral. So, it's natural to use the difference between $re$ and $fit$ to reveal the difference between $g$ and $psf$, by this way:
+$$psf_0-g_0 \approx re_0-fit_0$$
+Assume the intrgral process as positive, and consider rebuild the disperse sample as $disp_i$, as a sample directly from $g_0$, so:
+$$disp_0 \approx psf_0 - re_0 + fit_0 \approx 2\times psf_0 - re_0$$
+And for the next steps, a new fitting $fit_i$ is generated based on $disp_{i-1}$, and a new rebuild psf $psf_i$ is generate by integrate $fit_i$. So $disp$ updates as the following:
+$$disp_i - disp_{i-1} = PSF_0 - re_i$$
+When $disp_n - disp_{n-1}$ restain itself to a minimum approx to 0, it means $PSF_0 - re_n$.
+
+#### 迭代法重构-程序设计
+
+route:
+![PSF积分采样转脉冲采样的迭代法重构](../media/PSF积分采样转脉冲采样的迭代法重构.png)
+
+Assume a gaussian function g, integral it to psf.
+Fitting to psf and get a fit0, integral to re0, then disp0 = 2*psf - re0.
+When disp(i) - disp(i-1) > threshold, repeat disp(i) -> fit(i+1) -> re(i+1) -> disp(i+1), in where disp(i+1) = disp(i) + psf - re(i).
+
+#### 迭代法重构-结果展示
+
+##### 理想高斯函数实验
+
+此条件下，设定PSF为理想高斯函数，PSF函数序列为每像素中心的脉冲采样值，PSF积分序列为每像素的高斯函数积分，PSF重构序列为PSF积分序列经过迭代重构后的序列。对这三种PSF分别进行拟合，并对拟合后得到的高斯函数进行函数序列采样和积分序列采样，其残差一览图如下：
+![iteration-rebuild-residual](../media/iteration-rebuild-residual.png)
+
+从图中可以得出如下结论：
+1. 对高斯函数的离散值进行拟合并积分的残差最小，到1e-15至1e-14的量级。
+2. 对高斯函数的积分值（PSF）进行拟合的残差次小，有2e-4的量级，且为中心对称的四高台状。
+3. 迭代重构的结果残差也很小。disp离散序列的重构和高斯函数离散值的残差有0.0011，而对disp序列的拟合与高斯函数离散值的残差只有1e-10量级，积分和高斯函数积分值的残差也为1e-10量级。
+
+迭代diff下降曲线：
+![iteration-rebuild-lossDecline](../media/iteration-rebuild-lossDecline.png)
+
+因此选取threshold为1e-9
