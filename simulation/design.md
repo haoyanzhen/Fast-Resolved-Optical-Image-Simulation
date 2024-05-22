@@ -34,11 +34,12 @@ Date:   2024-01-18
 1. `__init__`: 储存望远镜参数，PSF半高全宽等属性
 2. `load_psf`: 加载PSF文件：
     读入PSF文件并将数据块保存在类属性中，一个类示例仅读取一个PSF
-3. `fitting_gaussian`: 通过读入的PSF数据块，选定高斯函数形式，将PSF拟合为连续函数，并根据PSF数据块和望远镜参数对拟合结果进行放缩
-4. `fitting_gaussian_trible`: 三高斯拟合，残差比单高斯拟合小五倍，详见[实验报告](./experiment.md#多高斯拟合-fitting_gaussian_trible)
-5. `gauss_pixint`: 通过目标的底片位置确定高斯积分的数值节点，根据选用的高斯函数的积分形式，在整块底片上或一块固定大小的底片（尺寸可以通过输入变量调节）上进行积分，返回 `Stamp` 类和对应的像素原点。计算得到的stamp将通过`MockObject`的`load_stamp`方法载入为目标的类属性。
-6. `pixel_taylor_integrator`: 泰勒展开积分，将比`gauss_pixint`快一百倍，详见[实验报告](./experiment.md#泰勒展开积分)
-7. `pixel_taylor_integrator_trible`: 三高斯函数的泰勒展开积分，是三次`pixel_taylor_integrator`的叠加
+3. `shannon_rebuild_psf`: 使用Shannon插值公式重构，将积分采样的PSF还原回离散采样值。详见[实验报告](./experiment.md#采用shannon插值公式重构)
+4. `fitting_gaussian`: 通过读入的PSF数据块，选定高斯函数形式，将PSF拟合为连续函数，并根据PSF数据块和望远镜参数对拟合结果进行放缩
+5. `fitting_gaussian_trible`: 三高斯拟合，残差比单高斯拟合小五倍，详见[实验报告](./experiment.md#多高斯拟合-fitting_gaussian_trible)
+6. `pixel_scipy_integrator`: 通过目标的底片位置确定高斯积分的数值节点，根据选用的高斯函数的积分形式，在整块底片上或一块固定大小的底片（尺寸可以通过输入变量调节）上进行积分，返回 `Stamp` 类和对应的像素原点。计算得到的stamp将通过`MockObject`的`load_stamp`方法载入为目标的类属性。
+7. `pixel_taylor_integrator`: 泰勒展开积分，将比`gauss_pixint`快一百倍，详见[实验报告](./experiment.md#泰勒展开积分)
+8. `pixel_taylor_integrator_trible`: 三高斯函数的泰勒展开积分，是三次`pixel_taylor_integrator`的叠加
 
 其他需注意的问题：
 
@@ -55,9 +56,10 @@ Date:   2024-01-18
 
 PSF数据块的FWHM等于3个像素，CSST实测FWHN约为1.5~2.5像素，此处假设CSST的FWHN为2像素，由于对高斯函数有 $FWHM = 2\sqrt{2ln2}\sigma \approx 2.355\sigma$ ，因此对FWHM进行放缩，相当于对 $\sigma$ 进行同比例放缩，即将高斯函数拟合结果的方差乘以放缩系数:$$\sigma^* = \sigma \cdot \frac{FWHM_{obs}}{FWHM_{PSF}}$$ 其中$\sigma^*$为仿真所用的高斯函数方差，$\sigma$为PSF数据块拟合所得方差。
 
-### 积分采样转脉冲采样
+### ==积分采样转脉冲采样==
 
-由于像素值是积分采样，而我们拟合时将其当作高斯函数上的函数值，积分值和函数值的差异会导致拟合不准，可以通过迭代的方式进行修正。详见[实验报告](./experiment.md#积分采样转脉冲采样)。
+由于像素值是积分采样，而我们拟合时将其当作高斯函数上的函数值。要获得目标中心在不同像素上时对应的PSF，有两种方法，其一是对PSF积分值直接拟合，然后根据像素的不同位置进行插值，其会引入拟合时的非高斯形状误差和插值误差；其二是将积分值转化为函数值再进行拟合，然后根据像素的不同位置进行积分，这一方法依赖于原PSF与高斯函数的相似度，但不会带入非高斯形状误差和插值误差。
+本方案设计了两种重构PSF的方法，其一以Shannon还原公式为基础进行重构，其二通过离散值和积分值的迭代进行重构。结果表明，以Shannon还原公式有固定大小的误差，但胜在简单；而迭代的方法精度更高，但需要多次拟合，由于三高斯拟合自带很高的不确定度，因此难以与迭代的方式相结合。详见[实验报告](./experiment.md#积分采样转脉冲采样)。
 
 ---
 

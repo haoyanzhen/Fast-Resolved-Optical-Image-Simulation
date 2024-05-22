@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator
 from scipy.optimize import curve_fit
-from scipy.integrate import dblquad
+from scipy.integrate import quad, dblquad
 from _utils import *
 import os
 
@@ -28,14 +28,29 @@ class TelescopeOptics:
         self.psf = self.psf.to_numpy()
         return self.psf
 
+    def shannon_rebuild_psf(self):
+        psf_size = max(self.psf.shape)
+        shannon_interp = [[quad(np.sinc, i-0.5-n, i+0.5-n)[0] 
+                           for i in range(psf_size)] 
+                           for n in range(psf_size)]
+        shannon_interp_inverse = np.linalg.inv(np.array(shannon_interp))
+        self.psf = np.dot(np.dot(shannon_interp_inverse, self.psf), shannon_interp_inverse)
+        print(f"INFO:: shannon_rebuild_psf:: \psf_size: {psf_size}  > Shannon rebuild succ!")
+        return self.psf
+
     def fitting_gaussian(self):
         x, y = np.meshgrid(np.arange(self.psf.shape[0]), np.arange(self.psf.shape[1]))
         loc = np.concatenate([x.reshape(1,-1),y.reshape(1,-1)], axis=0)
         psf = np.array(self.psf).reshape(-1)
         bounds = ([0, 120, 120, 0.5, 0.5], [1, 136, 136, 2, 2])
         p0 = (0.5, 128, 128, 1, 1)
-        popts, pcov = curve_fit(
-            gaussian2D_s2, loc, psf, bounds=bounds, p0=p0)
+        popts, pcov = curve_fit(gaussian2D_s2, loc, psf, bounds=bounds, p0=p0)
+        # pixel center location correction
+        popts[1], popts[2] = popts[1] + 0.5, popts[2] + 0.5
+        # variance correction
+        popts[3], popts[4] = popts[3] * 2/3, popts[4] * 2/3
+
+        self.goptsS = popts  # gaussian opts Single
         return popts, pcov
     
     def fitting_gaussian_trible(self):
@@ -72,31 +87,38 @@ class TelescopeOptics:
             except Exception:
                 continue
         print(f"INFO:: fitting_gaussian_trible:: \n_p0: {_p0}\nmse: {best_mse}\nbest opts: {best_opts}")
+        # pixel center location correction
+        best_opts[1], best_opts[2] = best_opts[1] + 0.5, best_opts[2] + 0.5
+        best_opts[6], best_opts[7] = best_opts[6] + 0.5, best_opts[7] + 0.5
+        best_opts[11], best_opts[12] = best_opts[11] + 0.5, best_opts[12] + 0.5
+        # variance correction
+        best_opts[3], best_opts[4] = best_opts[3] * 2/3, best_opts[4] * 2/3
+        best_opts[8], best_opts[9] = best_opts[8] * 2/3, best_opts[9] * 2/3
+        best_opts[13], best_opts[14] = best_opts[13] * 2/3, best_opts[14] * 2/3
+        self.goptsT = best_opts  # gaussian opts Trible
         return best_opts, cov
     
-    def gauss_pixint(self, obj):
-        side = 16
-        x0 = int(obj.x // 1 - side // 2)
-        y0 = int(obj.y // 1 - side // 2)
-        x, y = np.meshgrid(np.arange(x0, x0+side), np.arange(y0, y0+side))
-        x = x.reshape(-1)[np.newaxis,:]
-        y = y.reshape(-1)[np.newaxis,:]
-        dx = obj.x - x
-        dy = obj.y - y
-        dx = dx.reshape(-1)
-        dy = dy.reshape(-1)
+    def pixel_scipy_integrator(self, obj, stamp, opts=None):
+        if not opts:
+            opts = self.goptsS
+        x, y = np.meshgrid(np.arange(stamp.x, stamp.x+stamp.w), np.arange(stamp.y, stamp.y+stamp.h))
+        x = x.reshape(-1)
+        y = y.reshape(-1)
+        # psf center location correction
+        opts[1] = obj.x - 128 + opts[1]
+        opts[2] = obj.y - 128 + opts[2]
         pix = []
-        for idx in range(len(dx)):
-            integral, error = dblquad(gaussian2D_s2p, dy[idx], dy[idx]+1, dx[idx], dx[idx]+1, args=self.popts)
+        for idx in range(len(x)):
+            integral, error = dblquad(gaussian2D_s2x, y[idx], y[idx]+1, x[idx], x[idx]+1, args=params)
             pix.append(integral)
-        pix = np.array(pix).reshape(side, side)
-        pix *= np.array(obj.flux)
-        pix = pix.astype(np.int32)
-        stamp = Stamp(pix, x0, y0)
+        pix = np.array(pix).reshape(stamp.h, stamp.w)
+        stamp.flush(pix, stamp.x, stamp.y)
         obj.load_stamp(stamp)
         return stamp
     
-    def pixel_taylor_integrator(self, loc, stamp, opts):
+    def pixel_taylor_integrator(self, obj, stamp, opts=None, center_mask=6, nomask=True, integral_order=2):
+        if not opts:
+            opts = self.goptsS
         x_array = np.linspace(stamp.x + 0.1, stamp.x + stamp.w - 0.1, stamp.w * 5)
         y_array = np.linspace(stamp.y + 0.1, stamp.y + stamp.h - 0.1, stamp.h * 5)
         x_array,y_array = np.meshgrid(x_array,y_array)
@@ -104,24 +126,52 @@ class TelescopeOptics:
         y_array = y_array.reshape(-1)
 
         a, mu1, mu2, sigma1, sigma2 = opts
-        x_array_g = x_array - loc[0] + 128
-        y_array_g = y_array - loc[1] + 128
-        f = gaussian2D_s2x(x_array_g, y_array_g, *opts)
-        partial_f_x_1 = f * (-(x_array_g - mu1)/sigma1**2)
-        partial_f_x_2 = f * ((-(x_array_g - mu1)/sigma1**2)**2 + (-1/sigma1**2))
-        partial_f_y_1 = f * (-(y_array_g - mu2)/sigma2**2)
-        partial_f_y_2 = f * ((-(y_array_g - mu2)/sigma2**2)**2 + (-1/sigma2**2))
+        # psf center location correction
+        mu1 = obj.x - 128 + mu1
+        mu2 = obj.y - 128 + mu2
+        f = gaussian2D_s2x(x_array, y_array, *(a, mu1, mu2, sigma1, sigma2))
+        partial_f_x_1 = f * (-(x_array - mu1)/sigma1**2)
+        partial_f_y_1 = f * (-(y_array - mu2)/sigma2**2)
+
+        if nomask:
+            partial_f_x_2 = f * ((-(x_array - mu1)/sigma1**2)**2 + (-1/sigma1**2))
+            partial_f_y_2 = f * ((-(y_array - mu2)/sigma2**2)**2 + (-1/sigma2**2))
+        else:
+            # zero partial f_x order 2
+            partial_f_x_2 = np.zeros_like(partial_f_x_1)
+            partial_f_y_2 = np.zeros_like(partial_f_y_1)
+            # get center index
+            x_obj_nearest_idx = np.round((obj.x - (stamp.x+0.1)) / 0.2).astype(np.int32)
+            y_obj_nearest_idx = np.round((obj.y - (stamp.y+0.1)) / 0.2).astype(np.int32)
+            cblock_idx = stamp.w * 5 * y_obj_nearest_idx + x_obj_nearest_idx
+            cblock_idx = np.arange(cblock_idx - min(center_mask*5, x_obj_nearest_idx), cblock_idx + min(center_mask*5, stamp.w*5-x_obj_nearest_idx), 1)
+            cblock_idx = np.concatenate([cblock_idx + i for i in np.arange(-min(center_mask*5, y_obj_nearest_idx), min(center_mask*5, stamp.h*5-y_obj_nearest_idx), 1) * stamp.w*5])
+            # get center partial f_x order 2
+            partial_f_x_2[cblock_idx] = f[cblock_idx] * (((x_array[cblock_idx] - mu1)/sigma1**2)**2 - 1/sigma1**2)
+            partial_f_y_2[cblock_idx] = f[cblock_idx] * (((y_array[cblock_idx] - mu2)/sigma2**2)**2 - 1/sigma2**2)
 
         x_start, x_end = x_array - 0.1, x_array + 0.1
         y_start, y_end = y_array - 0.1, y_array + 0.1
 
+        def undefinite_integral1(x,y):
+            F1 = f*x*y
+            F2 = (x-x_array)**2/2 * y * partial_f_x_1
+            F3 = (y-y_array)**2/2 * x * partial_f_y_1
+            return F1+F2+F3
+        
+        def undefinite_integral2(x,y):
+            F1 = f*x*y
+            F2 = (x-x_array)**2/2 * y * partial_f_x_1
+            F3 = (y-y_array)**2/2 * x * partial_f_y_1
+            F4 = (x-x_array)**3/6 * y * partial_f_x_2
+            F5 = (y-y_array)**3/6 * x * partial_f_y_2
+            return F1+F2+F3+F4+F5
+        
         def undefinite_integral(x,y):
-            F = f*x*y + \
-                (x-x_array)**2/2 * y * partial_f_x_1 + \
-                (y-y_array)**2/2 * x * partial_f_y_1 + \
-                (x-x_array)**3/6 * y * partial_f_x_2 + \
-                (y-y_array)**3/6 * x * partial_f_y_2
-            return F
+            if integral_order == 1:
+                return undefinite_integral1(x,y)
+            elif integral_order == 2:
+                return undefinite_integral2(x,y)
         
         grid_integral = undefinite_integral(x_start,y_start) + undefinite_integral(x_end,y_end) \
                         - undefinite_integral(x_start,y_end) - undefinite_integral(x_end, y_start)
@@ -129,9 +179,12 @@ class TelescopeOptics:
         grid_integral = grid_integral.reshape(stamp.h * 5, stamp.w * 5)
         pixel_integral = np.add.reduceat(np.add.reduceat(grid_integral, np.arange(0, stamp.h * 5, 5), axis=0), np.arange(0, stamp.w * 5, 5), axis=1)
         stamp.flush(pixel_integral, stamp.x, stamp.y)
+        obj.load_stamp(stamp)
         return stamp
 
-    def pixel_taylor_integrator_trible(self, loc, stamp, opts):
+    def pixel_taylor_integrator_trible(self, loc, stamp, opts=None):
+        if not opts:
+            opts = self.goptsT
         a, mu1, mu2, sigma1, sigma2, \
         ap, mu1p, mu2p, sigma1p, sigma2p, \
         app, mu1pp, mu2pp, sigma1pp, sigma2pp = opts

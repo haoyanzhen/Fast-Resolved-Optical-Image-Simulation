@@ -9,13 +9,20 @@ FILE_DIR = {
   'temp_root':        r'D:\work\new\crowdedfield\simulation\data\temp',
 }
 
+################################
+# chip setting
+################################
+
+pchip = {
+  'chip_single_size':       (16, 16),
+  'object_single_size':     (16, 16),  # length of side when simulating a single object.
+}
 
 ################################
 # parameters setting
 ################################
 
 params = {
-  'chip_single_size':       (16, 16),
   'standard_flux':          14715482031934.375,
   'bg_slope_max':           2,
   'bg_max':                 20,

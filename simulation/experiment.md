@@ -347,9 +347,28 @@ When disp(i) - disp(i-1) > threshold, repeat disp(i) -> fit(i+1) -> re(i+1) -> d
 从图中可以得出如下结论：
 1. 对高斯函数的离散值进行拟合并积分的残差最小，到1e-15至1e-14的量级。
 2. 对高斯函数的积分值（PSF）进行拟合的残差次小，有2e-4的量级，且为中心对称的四高台状。
-3. 迭代重构的结果残差也很小。disp离散序列的重构和高斯函数离散值的残差有0.0011，而对disp序列的拟合与高斯函数离散值的残差只有1e-10量级，积分和高斯函数积分值的残差也为1e-10量级。
+3. 迭代重构的结果残差也很小。disp离散序列的重构和高斯函数离散值的残差有0.0011，而对disp序列的拟合与高斯函数离散值的残差只有4e-10量级，积分和高斯函数积分值的残差也为4e-10量级。
 
 迭代diff下降曲线：
 ![iteration-rebuild-lossDecline](../media/iteration-rebuild-lossDecline.png)
 
 因此选取threshold为1e-9
+
+##### 单高斯拟合实验
+
+迭代diff曲线:
+![](../media/iteration-rebuild-lossDecline-singleFitting.png)
+
+由于偏离高斯形状的部分，会导致混淆。
+
+##### 三高斯拟合实验
+
+迭代diff曲线:
+![](../media/iteration-rebuild-lossDecline-tribleFitting.png)
+
+如图所示，由于三高斯拟合的自由度过高，此迭代无法收敛。
+
+#### 迭代法重构-理论设计二
+
+由于上述方法中，尽管通过上述迭代逻辑可以实现1e-10次的精度，但是只有re和psf重合了，fun与disp却存在很大的偏差，这导致在实际应用中，很容易出现偏离高斯函数的PSF使得迭代过程产生混淆，进而迭代不收敛。
+因此，需要考虑如何让disp尽可能接近fun，才能达到一个理想状态的收敛。尽管在实际应用中fun是未知的，但基于假设，应该为一个高斯函数，因此，disp的产生可以不仅仅基于psf和re，而是增加一个从fit到fit_disp的过程，用高斯函数作为disp的限制来进行迭代，防止偏差累加导致disp越来越非高斯。
