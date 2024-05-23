@@ -5,12 +5,10 @@ Date:   2024-01-18
 
 总体分为以下几个模块：
 
-1. `object`: 确定目标的参数
-    - 恒星： 位置、星等
-    - 星系： 位置、星等、形状（根据形状生成多种不同情况，在此处编号调用）
-2. `optics`: 确定成像仿真PSF、单目标成像
-3. `chip`: 根据整块底片，加入仪器效应，CTI可以加原点偏差
-4. `main`: 根据多目标参数排列列表，进行图像仿真
+1. `object`: 定义目标类，包含目标的参数
+2. `optics`: 解析拟合给定的PSF、单目标成像
+3. `chip`: 在整块底片上，叠加所有目标的像，加入仪器效应，生成一张完整的图像
+4. `main`: 根据多目标参数排列列表，调用以上模块进行仿真
 5. `_utils`: 储存一些需要用到的函数
 
 ---
@@ -37,8 +35,8 @@ Date:   2024-01-18
 3. `shannon_rebuild_psf`: 使用Shannon插值公式重构，将积分采样的PSF还原回离散采样值。详见[实验报告](./experiment.md#采用shannon插值公式重构)
 4. `fitting_gaussian`: 通过读入的PSF数据块，选定高斯函数形式，将PSF拟合为连续函数，并根据PSF数据块和望远镜参数对拟合结果进行放缩
 5. `fitting_gaussian_trible`: 三高斯拟合，残差比单高斯拟合小五倍，详见[实验报告](./experiment.md#多高斯拟合-fitting_gaussian_trible)
-6. `pixel_scipy_integrator`: 通过目标的底片位置确定高斯积分的数值节点，根据选用的高斯函数的积分形式，在整块底片上或一块固定大小的底片（尺寸可以通过输入变量调节）上进行积分，返回 `Stamp` 类和对应的像素原点。计算得到的stamp将通过`MockObject`的`load_stamp`方法载入为目标的类属性。
-7. `pixel_taylor_integrator`: 泰勒展开积分，将比`gauss_pixint`快一百倍，详见[实验报告](./experiment.md#泰勒展开积分)
+6. `pixel_scipy_integrator`: 通过目标的底片位置确定高斯积分的数值节点，根据选用的高斯函数的积分形式，在整块底片上或一块固定大小的底片（尺寸可以通过输入变量调节）上进行积分，返回 `Stamp` 类。计算得到的stamp将通过`MockObject`的`load_stamp`方法载入为目标的类属性。
+7. `pixel_taylor_integrator`: 泰勒展开积分，将比`gauss_pixint`快一百倍，可以开启边缘阶数截断模式，详见[实验报告](./experiment.md#泰勒展开积分)
 8. `pixel_taylor_integrator_trible`: 三高斯函数的泰勒展开积分，是三次`pixel_taylor_integrator`的叠加
 
 其他需注意的问题：
