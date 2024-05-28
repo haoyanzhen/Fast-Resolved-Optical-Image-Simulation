@@ -15,7 +15,10 @@ number_setting = {
     # "star-galaxy": [[i,j] for i,j in range(5)],
 }
 
-distance_setting = [0.001, 0.002, 0.005, 0.0075, 0.01, 0.02, 0.05, 0.075, 0.1, 0.2, 0.5, 0.75, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+distance_setting = [0.001, 0.002, 0.005, 0.0075, 
+                    0.01, 0.02, 0.05, 0.075, 
+                    0.1, 0.2, 0.5, 0.75, 
+                    1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
 maxtheta_setting = [0, 0, 60, 90, 108, 120]
 
@@ -139,7 +142,7 @@ class SimIterator():
         
 
 class Simulation():
-    def __init__(self, toptic, logger) -> None:
+    def __init__(self, toptic=None, logger=None) -> None:
         self.toptic = toptic
         self.logger = logger
     
@@ -171,21 +174,23 @@ class Simulation():
                         star2 = Star(loc0 + torch.tensor([0, d]), mb)
                         star2.id = objid
                         objid += 1
+                        objlist.append([star1, star2])
+                        infolist.append([d,ma,mb])
 
-                        self.logger.t3("gaussian pixel integral")
-                        self.toptic.gauss_pixint(star1)
-                        self.toptic.gauss_pixint(star2)
-                        chipid += 1
+                        if self.toptic:
+                            self.logger.t3("gaussian pixel integral")
+                            self.toptic.gauss_pixint(star1)
+                            self.toptic.gauss_pixint(star2)
 
-                        self.logger.t3("CCD chip effect adding")
-                        chip = CCDchip([0,0])
-                        stamp = chip.run([star1, star2])
+                            self.logger.t3("CCD chip effect adding")
+                            chip = CCDchip([0,0])
+                            stamp = chip.run([star1, star2])
 
-                        self.logger.t3("save stamp")
-                        filename = f'SINGLE_s2g0_d{number2title(d)}_ma{number2title(ma)}_mb{number2title(mb)}.fits'
-                        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
-                        checkdir(filepath)
-                        save_stamp(stamp, filepath)
+                            self.logger.t3("save stamp")
+                            filename = f'SINGLE_s2g0_d{number2title(d)}_ma{number2title(ma)}_mb{number2title(mb)}.fits'
+                            filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
+                            checkdir(filepath)
+                            save_stamp(stamp, filepath)
                         chipid += 1
         return objlist, infolist
 
