@@ -32,7 +32,8 @@ class CCDchip(object):
         self.stamp = stamp
         return noise
         
-    def qe(self):
+    def qe(self, objs):
+        
         pass
     
     def flat(self):
@@ -96,13 +97,13 @@ class CCDchip(object):
         stamps = list()
         for obj in objs:
             stamps.append(obj.stamp)
-        self.to_one_chip(stamps)
         if eff_options['background']:
             self.background()
         if eff_options['shot_noise']:
             self.shot_noise()
         if eff_options['qe']:
             self.qe()
+        self.to_one_chip(stamps)
         if eff_options['flat']:
             self.flat()
         if eff_options['bias']:

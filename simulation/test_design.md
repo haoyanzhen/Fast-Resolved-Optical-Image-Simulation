@@ -7,10 +7,6 @@ Date:   2024-05-28
 
 ## 一览表
 
-功能可靠性：
-| list | 需求 | 设计 | 测试样例 | 通过 |
-| --- | --- | --- | --- | --- |
-| 迭代器 | 确保能稳定输出所有可能的情况 |
 <table border='1'>
   <thead>
     <caption>功能可靠性</caption>
@@ -18,12 +14,71 @@ Date:   2024-05-28
   <tbody>
   <tr>
     <th>模块</th>
+    <th>功能</th>
     <th>需求</th>
     <th>设计</th>
     <th>测试样例</th>
     <th>测试结果</th>
   </tr>
   <tr>
+    <th rowspan=1>object</td>
+    <td rowspan=1></td>
+    <td></td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr>
+    <th rowspan=4>optics</th>
+    <td rowspan=1>香农重构</td>
+    <td bgcolor='#3cb3e6'>添加PSF非正方矩阵的容错率</td>
+    <td></td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td rowspan=2>三高斯拟合</td>
+    <td>稳定输出一个最优结果</td>
+    <td></td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td>拟合结果与PSF残差小于1e-2</td>
+    <td></td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td rowspan=1>泰勒展开积分</td>
+    <td>与传统数值积分残差低于1e-5</td>
+    <td>改变像素相位测试残差</td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr>
+    <th rowspan=3>chip</th>
+    <td rowspan=1>天光背景</td>
+    <td >不因数学问题报错，且输出值合理</td>
+    <td>随机跑一万次图像，做数值分布</td>
+    <td>test_chip_bk_pass</td>
+    <td>K</td>
+  </tr>
+  <tr>
+    <td rowspan=1>qe</td>
+    <td ></td>
+    <td></td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr>
+    <td rowspan=1>cti trail</td>
+    <td ></td>
+    <td></td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr>
+    <th rowspan=3>main</th>
     <td rowspan=2>迭代器</td>
     <td rowspan=2>稳定输出所有可能的情况</td>
     <td>二元新旧方法比较</td>
@@ -36,18 +91,30 @@ Date:   2024-05-28
     <td>K</td>
   </tr>
   <tr>
-    <td rowspan=2>天光背景</td>
-    <td rowspan=2>不因数学问题报错，且输出值合理</td>
-    <td>随机跑一万次图像，做数值分布</td>
-    <td>test_chip_bk_pass</td>
-    <td>K</td>
+    <td>图像记录存档器</td>
+    <td></td>
+    <td></td>
+    <td></td>
+  </tr>
+  <tr>
+    <th rowspan=1></th>
+    <td rowspan=1></td>
+    <td ></td>
+    <td></td>
+    <td></td>
+    <td></td>
   </tr>
   </tbody>
 </table>
 
 ## 功能可靠性
 
+功能是否能正常运行，以及是否有效。包含非预期计算导致的报错中止，以及未考虑到的因素导致的计算偏差。
+
 ### 目标模块可靠性
+
+1. 需求： 能够包含仿真中所需的目标属性的表征
+2. 设计： 如果光学和底片部分能顺利生成Stamp，则目标的属性是足够全的。
 
 ### 光学模块可靠性
 
@@ -60,6 +127,11 @@ Date:   2024-05-28
 
 1. 需求： 拟合能够稳定输出一个最优结果；最终的拟合结果与PSF残差较小
 2. 设计： 更改拟合方式，或者加入时间限定，或者在固定数量里择取最优结果；按照底片位置选择3*3的9个PSF方块，测试其拟合残差
+
+#### 泰勒展开积分可靠性
+
+1. 需求： 泰勒展开积分与传统的数值积分残差足够小，小于1e-5量级。
+2. 设计： 改变不同的像素相位，测试泰勒展开积分与传统数值积分的残差。
 
 ### 底片可靠性
 
@@ -76,6 +148,20 @@ def test_chip_bk_pass():
         bk_all.append(bk)
     bk_all = np.concatenate(bk_all)
 ```
+
+#### qe可靠性
+
+1. 需求
+   1. 在有无目标光谱时都能正常运转
+   2. 在不同光谱数据（可能有缺失）可以自动处理差异（如补齐）并给出结果以及状态（如警告）
+2. 设计：
+   1. 对有无目标光谱的情况进行通过测试
+   2. 设计不同光谱数据，进行结果可靠性测试
+
+#### cti trail可靠性
+
+1. 需求： 能给出有效的cti trail map（仅包含trail曲线的参数），并可以直接与未trail前的图像做卷积（会根据trail曲线在不同像素格点上的值形成一系列trail后图组，然后相加），不出数值错误
+2. 设计： 检查cti trail map的数值是否合理，检查trail后叠图是否合理
 
 ### 遍历模块可靠性
 
@@ -110,7 +196,11 @@ def test_iterator_more():
 1. 需求： 所有产生的目标都能在该存档器中找到准确对应的图像
 2. 设计： 在目标参数空间随机采样1000次，并重新仿真，与存档器调取结果相减，检查其残差量级
 
+### utils工具模块可靠性
+
 ## 科学性
+
+主要指代码设计与实际观测情况的偏差。
 
 ### 目标模块科学性
 
@@ -126,6 +216,10 @@ def test_iterator_more():
 2. 设计
    1. 查询实际拍摄情况的范围，与代码产生的值进行对比
    2. 调研特殊的天光背景环境，设计更详细的天光背景仿真思路。
+
+#### shot noise科学性
+
+#### cti trial科学性
 
 ### 遍历模块科学性
 
