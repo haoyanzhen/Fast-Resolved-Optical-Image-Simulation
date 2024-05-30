@@ -59,40 +59,60 @@ class ObjectDB:
 '''
 
 class SimIterator():
-    def __init__(self) -> None:
+    def __init__(self, toptic=TelescopeOptics(), logger=None) -> None:
         self.loc0 = torch.tensor([4, 4])
         self.toptic = toptic
         self.logger = logger
+        self.objset = {}
 
-    def step(self, target_type_list, mode, objlist, maxmode):
+    def run(self, num_star, num_galaxy, mode='name'):
+        target_type_list = ['star'] * num_star + ['gal'] * num_galaxy
+        num_total = num_galaxy + num_star
+        self.objset[f'{num_total}'] = []
+        if mode == 'name':
+            self.objset[f'name_{num_total}'] = list()
+        self.step(target_type_list, 1, [], num_total, mode)
+        if mode == 'name':
+            return self.objset[f'name_{num_total}']
+        else:
+            return self.objset[f'{num_total}']
+
+    def step(self, target_type_list, numid, objlist, maxnum, mode='name'):
         # location delta list
         delta_list = list()
-        if mode == 1:
+        if numid == 1:
             delta_list.append([0, 0])
-        elif mode == 2:
+        elif numid == 2:
             for d in distance_setting:
                 delta_list.append([d, 0])
-        elif mode >= 3:
-            maxtheta = maxtheta_setting[int(mode-1)]
+        elif numid >= 3:
+            maxtheta = maxtheta_setting[int(numid-1)]
             for d in distance_setting:
                 for theta in torch.linspace(0, maxtheta, 6)[1:]:
                     delta_list.append([d,theta])
 
         # iteration    
-        if target_type_list[int(mode-1)] == 'star':
+        if target_type_list[int(numid-1)] == 'star':
             for delta in delta_list:
                 for mag in mag_setting:
                     objnew = Star(self.loc0, mag, d=delta[0], theta=delta[1])
                     objlist_new = objlist + [objnew]
-                    if mode == maxmode:
-                        yield objlist
+                    if numid == maxnum:
+                        self.objset[f'{maxnum}'].append(objlist_new)
                         filename = self.savename_parse(objlist_new)
-                        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
-                        self.painting(objlist_new, filepath)
+                        if mode == 'name':
+                            self.objset[f'name_{maxnum}'].append(filename)
+                        elif mode == 'paint':
+                            filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
+                            self.painting(objlist_new, filepath)
+                    elif numid < maxnum:
+                        self.step(target_type_list, numid+1, objlist_new, maxnum)
+                        continue
+                    elif numid > maxnum:
+                        self.logger.error('SimIterator.step: loop error: numid > maxnum')
                     else:
-                        mode += 1
-                        self.step(target_type_list, mode, objlist_new, maxmode)
-        elif target_type_list[int(mode-1)] == 'galaxy':
+                        self.logger.error(f'SimIterator.step: loop error: unknown error: numid:{numid}')
+        elif target_type_list[int(numid-1)] == 'galaxy':
             pass
 
     def savename_parse(self, objs):
@@ -138,7 +158,6 @@ class SimIterator():
             self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
         hdul.writeto(filepath,overwrite=True)
         self.logger.info(f'save stamp to path: {filepath}')
-
         
 
 class Simulation():

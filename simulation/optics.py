@@ -10,7 +10,7 @@ import os
 
 os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE"
 class TelescopeOptics:
-    def __init__(self):
+    def __init__(self, logger=None):
         # self.load_psf(self)
         pass
 
@@ -182,15 +182,25 @@ class TelescopeOptics:
         obj.load_stamp(stamp)
         return stamp
 
-    def pixel_taylor_integrator_trible(self, loc, stamp, opts=None):
+    def pixel_integrator_trible(self, obj, stamp, method='taylor', opts=None):
         if not opts:
             opts = self.goptsT
         a, mu1, mu2, sigma1, sigma2, \
         ap, mu1p, mu2p, sigma1p, sigma2p, \
         app, mu1pp, mu2pp, sigma1pp, sigma2pp = opts
-        return self.pixel_taylor_integrator(loc, stamp, *(a, mu1, mu2, sigma1, sigma2)) + \
-               self.pixel_taylor_integrator(loc, stamp, *(ap, mu1p, mu2p, sigma1p, sigma2p)) + \
-               self.pixel_taylor_integrator(loc, stamp, *(app, mu1pp, mu2pp, sigma1pp, sigma2pp))
+        if method == 'taylor':
+            integrator = self.pixel_taylor_integrator
+        elif method == 'scipy':
+            integrator = self.pixel_scipy_integrator
+        else:
+            if self.logger:
+                self.logger.error('method should be \'taylor\' or \'scipy\'.')
+            else:
+                print('ERROR: method should be \'taylor\' or \'scipy\'.')
+
+        return integrator(obj, stamp, *(a, mu1, mu2, sigma1, sigma2)) + \
+               integrator(obj, stamp, *(ap, mu1p, mu2p, sigma1p, sigma2p)) + \
+               integrator(obj, stamp, *(app, mu1pp, mu2pp, sigma1pp, sigma2pp))
 
     '''
     def interp_psf(self):

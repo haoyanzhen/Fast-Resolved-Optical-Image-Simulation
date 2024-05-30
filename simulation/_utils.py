@@ -8,7 +8,9 @@ from config import *
 # Stamp Class
 #############################
 class Stamp:
-    def __init__(self, data, x, y) -> None:
+    def __init__(self, data, x=0, y=0) -> None:
+        if type(data) is tuple or list and len(data) == 2:
+            data = np.empty(data)
         self.flush(data, x, y)
 
     def flush(self, data, x, y):
@@ -65,6 +67,9 @@ class Stamp:
     
     def __mul__(self, stamp):
         return self.overlaparea(self, stamp)
+    
+    def __len__(self):
+        return len(self.value)
 
 #############################
 # gaussian function
@@ -177,6 +182,7 @@ def checkdir(path):
 # 将任意数字编为易读的str格式
 def number2title(number):
     number = float(number)
+    number = round(number, 3)
     digit = int(np.log10(number)//1)
     number = str(number)
     if number.startswith('0'):

@@ -128,10 +128,49 @@ Date:   2024-05-28
 1. 需求： 拟合能够稳定输出一个最优结果；最终的拟合结果与PSF残差较小
 2. 设计： 更改拟合方式，或者加入时间限定，或者在固定数量里择取最优结果；按照底片位置选择3*3的9个PSF方块，测试其拟合残差
 
+```python
+def test_three_gaussian_fitting_res():
+    psfid = []
+    mse_list = list()
+    for id in psfid:
+        psf = load(id)
+        fit = optics.three_gaussian_fitting(psf)
+        mse = (np.sum((psf-fit)**2)/len(psf))**0.5
+        mse_list.append(mse)
+    plt.scatter(mse_list,'x')
+```
+
 #### 泰勒展开积分可靠性
 
 1. 需求： 泰勒展开积分与传统的数值积分残差足够小，小于1e-5量级。
 2. 设计： 改变不同的像素相位，测试泰勒展开积分与传统数值积分的残差。
+
+```python
+def test_taylor_integrator_res():
+    optics = TelescopeOptics()
+    res_list = list()
+    mse_list = list()
+    x, y = np.meshgrid(np.linspace(0, 1, 11), np.linspace(0, 1, 11))
+    x = x.reshape(-1) + 10
+    y = y.reshape(-1) + 10
+    optics.load_psf()
+    optics.fitting_gaussian_trible()
+    for i,_ in enumerate(x):
+        obj = Star((x[i],y[i]), 19, 0, 0)
+        stamp_taylor = optics.pixel_integrator_trible(obj, Stamp(np.empty(20,20),0,0),method='taylor')
+        stamp_scipy  = optics.pixel_integrator_trible(obj, Stamp(np.empty(20,20),0,0),method='scipy')
+        res_list.append(stamp_taylor.value-stamp_scipy.value)
+        mse = (np.sum((stamp_taylor.value-stamp_scipy.value)**2)/len(stamp_taylor))**0.5
+        mse_list.append(mse)
+    plt.scatter(mse_list)
+    plt.show()
+    fig, ((p1,p2,p3,p4,p5),(p6,p7,p8,p9,p10)) = plt.subplots(2,5)
+    subps = ((p1,p2,p3,p4,p5),(p6,p7,p8,p9,p10))
+    for i,subi in enumerate(subps):
+        imi = subi.imshow(res_list[i])
+        plt.colorbar(imi, ax=subi)
+    fig.show()
+```
 
 ### 底片可靠性
 
