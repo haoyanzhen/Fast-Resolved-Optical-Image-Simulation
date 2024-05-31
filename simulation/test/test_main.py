@@ -42,7 +42,5 @@ if __name__ == '__main__':
     neme = sim.run(2,0,'name')
     print(neme, len(neme))
     
-
-
     # test_iterator_more()
 

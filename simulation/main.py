@@ -20,6 +20,10 @@ distance_setting = [0.001, 0.002, 0.005, 0.0075,
                     0.1, 0.2, 0.5, 0.75, 
                     1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
+distance_grid_setting = np.array([0.001, 0.002, 0.005, 0.0075, 
+                                  0.01, 0.02, 0.05, 0.075, 
+                                  0.1, 0.2, 0.5, 0.75])
+
 maxtheta_setting = [0, 0, 60, 90, 108, 120]
 
 mag_setting = torch.linspace(18, 26, 11).sort(descending=True).values
