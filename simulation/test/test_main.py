@@ -39,8 +39,10 @@ def test_iterator_more():
 
 if __name__ == '__main__':
     sim = SimIterator()
-    neme = sim.run(2,0,'name')
+    neme = sim.run(3,0,'name')
     print(neme, len(neme))
+    with open('../temp/simiterator_3.txt', 'w') as f:
+        f.write("/n".join(neme))
     
     # test_iterator_more()
 
