@@ -10,19 +10,19 @@ from astropy.io import fits
 from os import path
 
 
+# set torch auto grad
+torch.set_grad_enabled(False)
+
 number_setting = {
     "star-star": [2, 3, 4, 5, 6],
     # "star-galaxy": [[i,j] for i,j in range(5)],
 }
 
-distance_setting = [0.001, 0.002, 0.005, 0.0075, 
-                    0.01, 0.02, 0.05, 0.075, 
-                    0.1, 0.2, 0.5, 0.75, 
-                    1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+distance_base_setting = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+distance_base = torch.cat([distance_base_setting, -distance_base_setting]).unique(sorted=True)
 
-distance_grid_setting = np.array([0.001, 0.002, 0.005, 0.0075, 
-                                  0.01, 0.02, 0.05, 0.075, 
-                                  0.1, 0.2, 0.5, 0.75])
+distance_cwd_setting = torch.tensor([0, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5])
+distance_cwd = torch.cat([distance_cwd_setting, -distance_cwd_setting]).unique(sorted=True)
 
 maxtheta_setting = [0, 0, 60, 90, 108, 120]
 
@@ -64,7 +64,7 @@ class ObjectDB:
 
 class SimIterator():
     def __init__(self, toptic=TelescopeOptics(), logger=None) -> None:
-        self.loc0 = torch.tensor([4, 4])
+        self.loc0 = torch.tensor(CHIP_SIM['start_loc'])
         self.toptic = toptic
         self.logger = logger
         self.objset = {}
@@ -75,32 +75,41 @@ class SimIterator():
         self.objset[f'{num_total}'] = []
         if mode == 'name':
             self.objset[f'name_{num_total}'] = list()
-        self.step(target_type_list, 1, [], num_total, mode)
+        self.step(target_type_list=target_type_list,
+                  objlist=[],
+                  numid=1,
+                  maxnum=num_total,
+                  loc_grid=self.loc0.unsqueeze(0),
+                  mode=mode)
         if mode == 'name':
             return self.objset[f'name_{num_total}']
         else:
             return self.objset[f'{num_total}']
 
-    def step(self, target_type_list, numid, objlist, maxnum, mode='name'):
-        # location delta list
-        delta_list = list()
-        if numid == 1:
-            delta_list.append([0, 0])
-        elif numid == 2:
-            for d in distance_setting:
-                delta_list.append([d, 0])
-        elif numid >= 3:
-            maxtheta = maxtheta_setting[int(numid-1)]
-            for d in distance_setting:
-                for theta in torch.linspace(0, maxtheta, 6)[1:]:
-                    delta_list.append([d,theta])
-
+    def step(self, target_type_list, objlist, numid, maxnum, loc_grid, mode='name'):
         # iteration    
         if target_type_list[int(numid-1)] == 'star':
-            for delta in delta_list:
+            for _loc in loc_grid:
                 for mag in mag_setting:
-                    objnew = Star(self.loc0, mag, d=delta[0], theta=delta[1])
+                    # new obj
+                    objnew = Star(_loc, mag)
                     objlist_new = objlist + [objnew]
+
+                    # update loc grid
+                    if numid == 1:
+                        base_grid = self.loc0 + torch.cat(torch.meshgrid([distance_base,distance_base_setting])).reshape(2,-1).T
+                        loc_grid = torch.cat([loc_grid, base_grid])
+                    cwd_grid = _loc + torch.cat(torch.meshgrid([distance_cwd,distance_cwd_setting])).reshape(2,-1).T
+                    loc_grid = torch.cat(loc_grid, cwd_grid)
+                    loc_grid = loc_grid[(loc_grid[:,0] > 0) & (loc_grid[:,1] > 0)]
+                    
+                    # angle restriction of loc grid
+                    maxtheta = maxtheta_setting[int(maxnum-1)]
+                    loc_grid = loc_grid[(-loc_grid[:,0]/loc_grid[:,1]) < torch.tan(torch.tensor(maxtheta-90)/180*torch.pi)]
+
+                    # no repeat restriction of loc grid
+                    loc_grid = loc_grid[(loc_grid[:,1] > _loc[1]) | ((loc_grid[:,1] == _loc[1]) & (loc_grid[:,0] > _loc[0]))]
+
                     if numid == maxnum:
                         self.objset[f'{maxnum}'].append(objlist_new)
                         filename = self.savename_parse(objlist_new)
@@ -110,7 +119,7 @@ class SimIterator():
                             filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
                             self.painting(objlist_new, filepath)
                     elif numid < maxnum:
-                        self.step(target_type_list, numid+1, objlist_new, maxnum)
+                        self.step(target_type_list, objlist_new, numid+1, maxnum, loc_grid, mode)
                         continue
                     elif numid > maxnum:
                         self.logger.error('SimIterator.step: loop error: numid > maxnum')

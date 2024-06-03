@@ -3,13 +3,12 @@ from config import *
 
 
 class Mockobject():
-    def __init__(self, pixloc, mag, d=0, theta=0) -> None:
+    def __init__(self, pixloc, mag=18) -> None:
         super().__init__()
         self.location = pixloc
-        self.x = pixloc[0] + d*torch.cos(torch.deg2rad(torch.tensor(theta)))
-        self.y = pixloc[1] + d*torch.sin(torch.deg2rad(torch.tensor(theta)))
-        self.d = d
-        self.theta = theta
+        self.x = pixloc[0]
+        self.y = pixloc[1]
+        self.loc = pixloc
         self.mag = mag
         self.flux = params['standard_flux'] / 10 ** (self.mag/2.5)
         self.id = 0

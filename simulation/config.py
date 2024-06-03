@@ -13,9 +13,10 @@ FILE_DIR = {
 # chip setting
 ################################
 
-pchip = {
+CHIP_SIM = {
   'chip_single_size':       (16, 16),
   'object_single_size':     (16, 16),  # length of side when simulating a single object.
+  'start_loc':              (3.1, 3.1)
 }
 
 ################################
