@@ -18,15 +18,18 @@ number_setting = {
     # "star-galaxy": [[i,j] for i,j in range(5)],
 }
 
-distance_base_setting = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+# distance_base_setting = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+distance_base_setting = torch.tensor([0, 1])
 distance_base = torch.cat([distance_base_setting, -distance_base_setting]).unique(sorted=True)
 
-distance_cwd_setting = torch.tensor([0, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5])
+# distance_cwd_setting = torch.tensor([0, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5])
+distance_cwd_setting = torch.tensor([0, 0.001])
 distance_cwd = torch.cat([distance_cwd_setting, -distance_cwd_setting]).unique(sorted=True)
 
 maxtheta_setting = [0, 0, 60, 90, 108, 120]
 
-mag_setting = torch.linspace(18, 26, 11).sort(descending=True).values
+# mag_setting = torch.linspace(18, 26, 11).sort(descending=True).values
+mag_setting = torch.linspace(18, 26, 2).sort(descending=True).values
 
 gal_sets = {
     'hlr'       : [0.5, 1, 2, 4, 6, 8, 10, 15, 20, 25, 30],
@@ -82,34 +85,23 @@ class SimIterator():
                   loc_grid=self.loc0.unsqueeze(0),
                   mode=mode)
         if mode == 'name':
+            print(len(self.objset[f'name_{num_total}']))
             return self.objset[f'name_{num_total}']
         else:
             return self.objset[f'{num_total}']
 
     def step(self, target_type_list, objlist, numid, maxnum, loc_grid, mode='name'):
+        if numid == 2:
+            loc_grid_use = loc_grid[loc_grid[:,1] == self.loc0[1]]
+        else:
+            loc_grid_use = loc_grid
         # iteration    
         if target_type_list[int(numid-1)] == 'star':
-            for _loc in loc_grid:
+            for _loc in loc_grid_use:
                 for mag in mag_setting:
                     # new obj
                     objnew = Star(_loc, mag)
                     objlist_new = objlist + [objnew]
-
-                    # update loc grid
-                    if numid == 1:
-                        base_grid = self.loc0 + torch.cat(torch.meshgrid([distance_base,distance_base_setting])).reshape(2,-1).T
-                        loc_grid = torch.cat([loc_grid, base_grid])
-                    cwd_grid = _loc + torch.cat(torch.meshgrid([distance_cwd,distance_cwd_setting])).reshape(2,-1).T
-                    loc_grid = torch.cat(loc_grid, cwd_grid)
-                    loc_grid = loc_grid[(loc_grid[:,0] > 0) & (loc_grid[:,1] > 0)]
-                    
-                    # angle restriction of loc grid
-                    maxtheta = maxtheta_setting[int(maxnum-1)]
-                    loc_grid = loc_grid[(-loc_grid[:,0]/loc_grid[:,1]) < torch.tan(torch.tensor(maxtheta-90)/180*torch.pi)]
-
-                    # no repeat restriction of loc grid
-                    loc_grid = loc_grid[(loc_grid[:,1] > _loc[1]) | ((loc_grid[:,1] == _loc[1]) & (loc_grid[:,0] > _loc[0]))]
-
                     if numid == maxnum:
                         self.objset[f'{maxnum}'].append(objlist_new)
                         filename = self.savename_parse(objlist_new)
@@ -119,8 +111,25 @@ class SimIterator():
                             filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
                             self.painting(objlist_new, filepath)
                     elif numid < maxnum:
-                        self.step(target_type_list, objlist_new, numid+1, maxnum, loc_grid, mode)
-                        continue
+                        # update loc grid
+                        if numid == 1:
+                            base_grid = self.loc0 + torch.cat(torch.meshgrid([distance_base,distance_base_setting])).reshape(2,-1).T
+                            loc_grid_new = torch.cat([loc_grid, base_grid])
+                        else:
+                            loc_grid_new = loc_grid.clone()
+                        cwd_grid = _loc + torch.cat(torch.meshgrid([distance_cwd,distance_cwd_setting])).reshape(2,-1).T
+                        loc_grid_new = torch.cat([loc_grid_new, cwd_grid])
+                        loc_grid_new = loc_grid_new[(loc_grid_new[:,0] > 0) & (loc_grid_new[:,1] > 0)]
+                        
+                        # angle restriction of loc grid
+                        maxtheta = maxtheta_setting[int(maxnum-1)]
+                        loc_grid_new = loc_grid_new[(-loc_grid_new[:,0]/(loc_grid_new[:,1]+1e-20)) <= torch.tan(torch.tensor(maxtheta-90)/180*torch.pi)]
+
+                        # no repeat restriction of loc grid
+                        loc_grid_new = loc_grid_new[(loc_grid_new[:,1] > _loc[1]) | ((loc_grid_new[:,1] == _loc[1]) & (loc_grid_new[:,0] > _loc[0]))]
+
+                        self.step(target_type_list, objlist_new, numid+1, maxnum, loc_grid_new, mode)
+                        # continue
                     elif numid > maxnum:
                         self.logger.error('SimIterator.step: loop error: numid > maxnum')
                     else:
@@ -140,11 +149,9 @@ class SimIterator():
             elif o.type == 'galaxy':
                 num_galaxy += 1
                 savename += f'_{id}{o.kind}'
+            savename += f'_{id}x{number2title(o.x)}'
+            savename += f'_{id}y{number2title(o.y)}'
             savename += f'_{id}m{number2title(o.mag)}'
-            if o.d != 0:
-                savename += f'_{id}d{number2title(o.d)}'
-            if o.theta != 0:
-                savename += f'_{id}d{number2title(o.theta)}'
         savename = savename[:len(prefix)] + f'_s{num_star}g{num_galaxy}' + savename[len(prefix):]
         return savename
 

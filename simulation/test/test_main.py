@@ -1,5 +1,6 @@
 from initial import *
 from main import *
+from matplotlib import pyplot as plt
 
 
 logger = Logger()
@@ -8,41 +9,39 @@ logger.t1("Simulation Test")
 # test iterator
 logger.t2("test iterator")
 logger.t3("old iterator")
-'''
-def test_iterator_two():
-    sim_old = Simulation()
-    objlist_old, infolist = sim_old.binary_painting()
-    sim_new = SimIterator()
-    objlist_new = []
-    for _list in sim_new.step(['star','star'], mode=1, objlist=[], maxmode=2):
-        objlist_new.append(_list)
-    print(objlist_old, objlist_new)
-    if objlist_old == objlist_new:
-        print('pass')
-    else:
-        print('error')
-'''
+
 
 def test_iterator_more():
-    stats = [0,0,0,0]
+    stats = [0,0,0,0,0]
+    objlist_num = list()
+    theory_appro_num = list()
     for i, num in enumerate([2,3,4,5,6]):
-        objnum = len(distance_setting) ** (num-1) * 6 ** (num-2)  * len(mag_setting) ** num
-        objlist = []
-        for ol in SimIterator().run(num, 0, True):
-            objlist.append(ol)
-        print(objlist)
-        with open(parent_dir + f'/temp/simiterator_{num}.txt','w') as f:
+        if num == 2:
+            locnum = len(distance_base_setting) + len(distance_cwd_setting)
+        else:
+            # base网格 + 第一点的cwd网格 + 只在前一点密集场里的cwd网格 + 在前n点密集场里的cwd网格
+            locnum = len(distance_base)*len(distance_base_setting)**2 * maxtheta_setting[int(num-1)]/90 + \
+                    len(distance_cwd)**2/2 * 0.5*maxtheta_setting[int(num-1)]/90 + \
+                    len(distance_cwd)**2/2 * (len(distance_base_setting) + len(distance_cwd_setting)) + \
+                    (len(distance_cwd)**2/2) ** num
+        magnum = len(mag_setting) ** num
+        objnum = locnum * magnum
+        sim = SimIterator(toptic=TelescopeOptics)
+        objlist = sim.run(num, 0, mode='name')
+        with open(parent_dir + f'/temp/simiteratorV2_{num}.txt','w') as f:
             f.write(str(objlist))
-        if objnum != len(objlist):
-            stats[id] = 1
+        objlist_num.append(len(objlist))
+        theory_appro_num.append(objnum)
+        if np.abs((len(objlist)-objnum)/len(objlist)) < 0.5:
+            stats[i] = 1
     print(f'state: {stats}')
+    print(objlist_num)
+    print(theory_appro_num)
+    return objlist_num, theory_appro_num
 
 if __name__ == '__main__':
-    sim = SimIterator()
-    neme = sim.run(3,0,'name')
-    print(neme, len(neme))
-    with open('../temp/simiterator_3.txt', 'w') as f:
-        f.write("/n".join(neme))
-    
-    # test_iterator_more()
-
+    simnum, theonum = test_iterator_more()
+    plt.plot(np.log10(np.array(simnum)+1e-20), 'ok', label='sim')
+    plt.plot(np.log10(theonum), '*b', label='theory')
+    plt.legend()
+    plt.show()

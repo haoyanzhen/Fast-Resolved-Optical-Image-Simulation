@@ -18,8 +18,8 @@ class Mockobject():
 
         
 class Star(Mockobject):
-    def __init__(self, pixloc, mag, d=None, theta=None, spec=None) -> None:
-        super().__init__(pixloc, mag, d, theta)
+    def __init__(self, pixloc, mag, spec=None) -> None:
+        super().__init__(pixloc, mag)
         self.type = 'star'
         self.spec = self.load_spec
     def load_spec(self):
@@ -27,8 +27,8 @@ class Star(Mockobject):
 
 
 class Galaxy(Mockobject):
-    def __init__(self, pixloc, mag, size, kind, hlr, d=None, theta=None, **args):
-        super().__init__(pixloc, mag, d, theta)
+    def __init__(self, pixloc, mag, size, kind, hlr, **args):
+        super().__init__(pixloc, mag)
         self.type = 'galaxy'
         self.size = size
         self.kind = kind
@@ -36,3 +36,4 @@ class Galaxy(Mockobject):
         self.spec = self.load_spec
     def load_spec(self):
         pass
+

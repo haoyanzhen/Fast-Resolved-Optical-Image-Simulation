@@ -19,6 +19,7 @@ Date:   2024-05-28
     <th>设计</th>
     <th>测试样例</th>
     <th>测试结果</th>
+    <th>备注</th>
   </tr>
   <tr>
     <th rowspan=1>object</td>
@@ -84,6 +85,7 @@ Date:   2024-05-28
     <td>二元新旧方法比较</td>
     <td>test_iterator_two</td>
     <td>K</td>
+    <td>由于迭代器版本更新，老方法失效，此测试作废</td>
   </tr>
   <tr>
     <td>多元方法与理论数量和排序比较</td>
