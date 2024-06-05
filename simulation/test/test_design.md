@@ -20,6 +20,7 @@ Date:   2024-05-28
     <th>测试样例</th>
     <th>测试结果</th>
     <th>备注</th>
+    <th>版本更新
   </tr>
   <tr>
     <th rowspan=1>object</td>
@@ -84,13 +85,15 @@ Date:   2024-05-28
     <td rowspan=2>稳定输出所有可能的情况</td>
     <td>二元新旧方法比较</td>
     <td>test_iterator_two</td>
-    <td>K</td>
+    <td>C</td>
     <td>由于迭代器版本更新，老方法失效，此测试作废</td>
   </tr>
   <tr>
     <td>多元方法与理论数量和排序比较</td>
     <td>test_iterator_more</td>
-    <td>K</td>
+    <td>P</td>
+    <td>通过，但由于数量无法准确预测，对比尚待改进</td>
+    <td>改进了数量预测，实验与计算符合很好</td>
   </tr>
   <tr>
     <td>图像记录存档器</td>
@@ -231,6 +234,8 @@ def test_iterator_more():
             stats[id] = 1
     print(f'state: {stats}')
 ```
+
+结果：理论与测试符合得很好，见图![num_objs-comparison-in-log10](../../media/num_objs-comparison-in-log10.png)
 
 #### 图像记录存档器可靠性
 

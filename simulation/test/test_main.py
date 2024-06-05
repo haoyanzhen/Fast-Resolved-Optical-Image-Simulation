@@ -1,6 +1,7 @@
 from initial import *
 from main import *
 from matplotlib import pyplot as plt
+import pandas as pd
 
 
 logger = Logger()
@@ -12,27 +13,38 @@ logger.t3("old iterator")
 
 
 def test_iterator_more():
-    stats = [0,0,0,0,0]
+    stats = [0,0,0,0,0,0]
     objlist_num = list()
     theory_appro_num = list()
-    for i, num in enumerate([2,3,4,5,6]):
+    for i, num in enumerate([2,3,4,5,6,7]):
         if num == 2:
-            locnum = len(distance_base_setting) + len(distance_cwd_setting)
+            locnum = len(distance_base_setting)-1 + len(distance_cwd_setting)-1
         else:
             # base网格 + 第一点的cwd网格 + 只在前一点密集场里的cwd网格 + 在前n点密集场里的cwd网格
-            locnum = len(distance_base)*len(distance_base_setting)**2 * maxtheta_setting[int(num-1)]/90 + \
-                    len(distance_cwd)**2/2 * 0.5*maxtheta_setting[int(num-1)]/90 + \
-                    len(distance_cwd)**2/2 * (len(distance_base_setting) + len(distance_cwd_setting)) + \
-                    (len(distance_cwd)**2/2) ** num
+            # locnum = len(distance_base)*len(distance_base_setting)**2 * maxtheta_setting[int(num-1)]/90 + \
+            #         len(distance_cwd)**2/2 * 0.5*maxtheta_setting[int(num-1)]/90 + \
+            #         len(distance_cwd)**2/2 * (len(distance_base_setting) + len(distance_cwd_setting)) + \
+            #         (len(distance_cwd)**2/2) ** num
+            locbase = len(distance_base)*len(distance_base_setting)
+            loccwd = len(distance_cwd)**2/2
+            locnum = locbase * 1.5**(-1) * loccwd * (1 - (1.5*loccwd)**(num-2)) / (1 - 1.5*loccwd)
         magnum = len(mag_setting) ** num
         objnum = locnum * magnum
         sim = SimIterator(toptic=TelescopeOptics)
         objlist = sim.run(num, 0, mode='name')
-        with open(parent_dir + f'/temp/simiteratorV2_{num}.txt','w') as f:
-            f.write(str(objlist))
+
+        objlist_np = objlist.numpy()
+        fmt = '%.03f,'*int(objlist_np.shape[1]*2/3)+'%.01f,'*int(objlist_np.shape[1]/3)
+        fmt = fmt.split(',')[:-1]
+        # np.savetxt(parent_dir + f'/temp/simiteratorV2_{num}.txt', objlist_np, fmt=fmt)
+        # objlist_pd = pd.DataFrame(objlist_np)
+        # objlist_pd.to_csv(parent_dir + f'/temp/simiteratorV2_{num}.csv', index=False)
+        # with open(parent_dir + f'/temp/simiteratorV2_{num}.txt','w') as f:
+        #     f.write(str(objlist))
+
         objlist_num.append(len(objlist))
         theory_appro_num.append(objnum)
-        if np.abs((len(objlist)-objnum)/len(objlist)) < 0.5:
+        if np.abs((len(objlist)-objnum)/len(objlist)) < 0.2:
             stats[i] = 1
     print(f'state: {stats}')
     print(objlist_num)

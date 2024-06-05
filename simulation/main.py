@@ -26,7 +26,8 @@ distance_base = torch.cat([distance_base_setting, -distance_base_setting]).uniqu
 distance_cwd_setting = torch.tensor([0, 0.001])
 distance_cwd = torch.cat([distance_cwd_setting, -distance_cwd_setting]).unique(sorted=True)
 
-maxtheta_setting = [0, 0, 60, 90, 108, 120]
+maxtheta_setting = 180 - 360 / (torch.arange(10)+1)
+maxtheta_setting = maxtheta_setting.clamp(0)
 
 # mag_setting = torch.linspace(18, 26, 11).sort(descending=True).values
 mag_setting = torch.linspace(18, 26, 2).sort(descending=True).values
@@ -73,69 +74,77 @@ class SimIterator():
         self.objset = {}
 
     def run(self, num_star, num_galaxy, mode='name'):
-        target_type_list = ['star'] * num_star + ['gal'] * num_galaxy
+        star_galaxy_num = [num_star, num_galaxy]
         num_total = num_galaxy + num_star
-        self.objset[f'{num_total}'] = []
-        if mode == 'name':
-            self.objset[f'name_{num_total}'] = list()
-        self.step(target_type_list=target_type_list,
-                  objlist=[],
+        self.objset[f's{num_star}g{num_galaxy}'] = torch.Tensor()
+        self.step(star_galaxy_num=star_galaxy_num,
+                  objloclist=torch.empty(0),
                   numid=1,
                   maxnum=num_total,
                   loc_grid=self.loc0.unsqueeze(0),
                   mode=mode)
-        if mode == 'name':
-            print(len(self.objset[f'name_{num_total}']))
-            return self.objset[f'name_{num_total}']
-        else:
-            return self.objset[f'{num_total}']
+        print(len(self.objset[f's{num_star}g{num_galaxy}']))
+        return self.objset[f's{num_star}g{num_galaxy}']
 
-    def step(self, target_type_list, objlist, numid, maxnum, loc_grid, mode='name'):
+    def step(self, star_galaxy_num, objloclist, numid, maxnum, loc_grid, mode='name'):
+        if star_galaxy_num:
+            pass
+
+        # loc grid selection for obj0 and obj1
         if numid == 2:
             loc_grid_use = loc_grid[loc_grid[:,1] == self.loc0[1]]
         else:
             loc_grid_use = loc_grid
+        # mag grid generation at maxnum
+        if numid == maxnum:
+            setname = f's{star_galaxy_num[0]}g{star_galaxy_num[1]}'
+            mag_grid = torch.stack(torch.meshgrid([mag_setting]*maxnum)).reshape(maxnum,-1).T
+
         # iteration    
-        if target_type_list[int(numid-1)] == 'star':
-            for _loc in loc_grid_use:
-                for mag in mag_setting:
-                    # new obj
-                    objnew = Star(_loc, mag)
-                    objlist_new = objlist + [objnew]
-                    if numid == maxnum:
-                        self.objset[f'{maxnum}'].append(objlist_new)
-                        filename = self.savename_parse(objlist_new)
-                        if mode == 'name':
-                            self.objset[f'name_{maxnum}'].append(filename)
-                        elif mode == 'paint':
-                            filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
-                            self.painting(objlist_new, filepath)
-                    elif numid < maxnum:
-                        # update loc grid
-                        if numid == 1:
-                            base_grid = self.loc0 + torch.cat(torch.meshgrid([distance_base,distance_base_setting])).reshape(2,-1).T
-                            loc_grid_new = torch.cat([loc_grid, base_grid])
-                        else:
-                            loc_grid_new = loc_grid.clone()
-                        cwd_grid = _loc + torch.cat(torch.meshgrid([distance_cwd,distance_cwd_setting])).reshape(2,-1).T
-                        loc_grid_new = torch.cat([loc_grid_new, cwd_grid])
-                        loc_grid_new = loc_grid_new[(loc_grid_new[:,0] > 0) & (loc_grid_new[:,1] > 0)]
-                        
-                        # angle restriction of loc grid
-                        maxtheta = maxtheta_setting[int(maxnum-1)]
-                        loc_grid_new = loc_grid_new[(-loc_grid_new[:,0]/(loc_grid_new[:,1]+1e-20)) <= torch.tan(torch.tensor(maxtheta-90)/180*torch.pi)]
+        for _loc in loc_grid_use:
+            # update obj loc list
+            objloclist_new = torch.cat([objloclist, _loc])
+            if numid == maxnum:
+                # add mag grid and generate obj params list
+                objparamslist = torch.cat([objloclist_new.repeat(mag_grid.size(0),1), mag_grid], dim=1)
+                self.objset[setname] = torch.cat([self.objset[setname], objparamslist])
+                if mode == 'name':
+                    pass
+                elif mode == 'paint':
+                    for objps in objparamslist:
+                        objlist = list()
+                        for obji in range(int(len(objps)/3)):
+                            objlist.append(Star(objps[int(obji*2), int((obji+1)*2)], objps[int(obji-len(objps)/3)]))
+                        filename = self.savename_parse(objlist)
+                        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
+                        self.painting(objlist, filepath)
+            elif numid < maxnum:
+                # update loc grid
+                if numid == 1:
+                    base_grid = self.loc0 + torch.cat(torch.meshgrid([distance_base,distance_base_setting])).reshape(2,-1).T
+                    loc_grid_new = torch.cat([loc_grid, base_grid])
+                else:
+                    loc_grid_new = loc_grid.clone()
+                cwd_grid = _loc + torch.cat(torch.meshgrid([distance_cwd,distance_cwd_setting])).reshape(2,-1).T
+                loc_grid_new = torch.cat([loc_grid_new, cwd_grid])
+                loc_grid_new = loc_grid_new[(loc_grid_new[:,0] > 0) & (loc_grid_new[:,1] > 0)]
+                
+                # angle restriction of loc grid
+                maxtheta = maxtheta_setting[int(maxnum-1)]
+                loc_grid_new = loc_grid_new[(-loc_grid_new[:,0]/(loc_grid_new[:,1]+1e-20)) <= torch.tan(torch.tensor(maxtheta-90)/180*torch.pi)]
 
-                        # no repeat restriction of loc grid
-                        loc_grid_new = loc_grid_new[(loc_grid_new[:,1] > _loc[1]) | ((loc_grid_new[:,1] == _loc[1]) & (loc_grid_new[:,0] > _loc[0]))]
+                # no repeat restriction of loc grid
+                loc_grid_new = loc_grid_new[(loc_grid_new[:,1] > _loc[1]) | ((loc_grid_new[:,1] == _loc[1]) & (loc_grid_new[:,0] > _loc[0]))]
 
-                        self.step(target_type_list, objlist_new, numid+1, maxnum, loc_grid_new, mode)
-                        # continue
-                    elif numid > maxnum:
-                        self.logger.error('SimIterator.step: loop error: numid > maxnum')
-                    else:
-                        self.logger.error(f'SimIterator.step: loop error: unknown error: numid:{numid}')
-        elif target_type_list[int(numid-1)] == 'galaxy':
-            pass
+                # unique restriction of loc grid
+                loc_grid_new = loc_grid_new.unique(sorted=True, dim=0)
+
+                self.step(star_galaxy_num, objloclist_new, numid+1, maxnum, loc_grid_new, mode)
+            elif numid > maxnum:
+                self.logger.error('SimIterator.step: loop error: numid > maxnum')
+            else:
+                self.logger.error(f'SimIterator.step: loop error: unknown error: numid:{numid}')
+
 
     def savename_parse(self, objs):
         prefix = 'SINGLE'
