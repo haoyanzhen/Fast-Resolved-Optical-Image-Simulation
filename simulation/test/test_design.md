@@ -24,60 +24,77 @@ Date:   2024-05-28
   </tr>
   <tr>
     <th rowspan=1>object</td>
-    <td rowspan=1></td>
-    <td></td>
-    <td></td>
-    <td></td>
+    <td rowspan=1>目标属性设计</td>
+    <td>属性包含所需的内容</td>
+    <td>若光学和底片部分顺利则自动通过
+    <td>-
+    <td>auto
+    <td>-
+    <td>-
   </tr>
   <tr>
     <th rowspan=4>optics</th>
     <td rowspan=1>香农重构</td>
     <td bgcolor='#3cb3e6'>添加PSF非正方矩阵的容错率</td>
-    <td></td>
-    <td></td>
-    <td></td>
+    <td>添加相应的扩展算法
+    <td>test_shannon_nocubic
+    <td>pause
+    <td>-
+    <td>-
   </tr>
   <tr>
     <td rowspan=2>三高斯拟合</td>
     <td>稳定输出一个最优结果</td>
-    <td></td>
-    <td></td>
-    <td></td>
+    <td>加入时间限定，且在固定初值数量里选择最优结果
+    <td>test_three_gaussian_return_best_result
+    <td>W
+    <td>-
+    <td>-
   </tr>
   <tr>
     <td>拟合结果与PSF残差小于1e-2</td>
-    <td></td>
-    <td></td>
-    <td></td>
+    <td>按照底片位置选取3*3的9个方块进行残差测试
+    <td>test_three_gaussian_res
+    <td>W
+    <td>-
+    <td>-
   </tr>
   <tr>
     <td rowspan=1>泰勒展开积分</td>
     <td>与传统数值积分残差低于1e-5</td>
     <td>改变像素相位测试残差</td>
-    <td></td>
-    <td></td>
+    <td>test_taylor_integrator_res
+    <td>W
+    <td>-
+    <td>-
   </tr>
   <tr>
     <th rowspan=3>chip</th>
     <td rowspan=1>天光背景</td>
-    <td >不因数学问题报错，且输出值合理</td>
+    <td>不因数学问题报错，且输出值合理</td>
     <td>随机跑一万次图像，做数值分布</td>
-    <td>test_chip_bk_pass</td>
-    <td>K</td>
+    <td>test_chip_bg_pass</td>
+    <td>W</td>
+    <td>-
+    <td>-
   </tr>
   <tr>
     <td rowspan=1>qe</td>
-    <td ></td>
-    <td></td>
-    <td></td>
-    <td></td>
+    <td>有无光谱时都可正常跑通，兼容不同光谱数据</td>
+    <td>给定不同输入，测试输出结果</td>
+    <td>test_qe_pass
+    <td>pause
+    <td>-
+    <td>-
   </tr>
   <tr>
     <td rowspan=1>cti trail</td>
-    <td ></td>
-    <td></td>
-    <td></td>
-    <td></td>
+    <td>给出有效的cti trail map</td>
+    <td>检查cti trail map是否合理，输出是否通过
+    <td>test_cti_trail_pass
+    <td>pause
+    <td>-
+    <td>-
   </tr>
   <tr>
     <th rowspan=3>main</th>
@@ -85,21 +102,25 @@ Date:   2024-05-28
     <td rowspan=2>稳定输出所有可能的情况</td>
     <td>二元新旧方法比较</td>
     <td>test_iterator_two</td>
-    <td>C</td>
+    <td>cancel</td>
     <td>由于迭代器版本更新，老方法失效，此测试作废</td>
+    <td>-
   </tr>
   <tr>
     <td>多元方法与理论数量和排序比较</td>
     <td>test_iterator_more</td>
-    <td>P</td>
+    <td>pass</td>
     <td>通过，但由于数量无法准确预测，对比尚待改进</td>
     <td>改进了数量预测，实验与计算符合很好</td>
   </tr>
   <tr>
     <td>图像记录存档器</td>
-    <td></td>
-    <td></td>
-    <td></td>
+    <td>所有目标都能在存档器中快速找到正确对应的图像
+    <td>在目标参数空间随机采样1000次，将重新仿真和存档器调取结果相减，检查其残差
+    <td>test_image_archiver_correct
+    <td>W
+    <td>-
+    <td>-
   </tr>
   <tr>
     <th rowspan=1></th>

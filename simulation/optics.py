@@ -6,6 +6,7 @@ from scipy.optimize import curve_fit
 from scipy.integrate import quad, dblquad
 from _utils import *
 import os
+import h5py
 
 
 os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE"
@@ -23,9 +24,14 @@ class TelescopeOptics:
             psf *= shape.calculate_impact(r)
         return psf
 
-    def load_psf(self, psf_path='./psf8_1_1.csv'):
-        self.psf = pd.read_csv(psf_path, index_col=0)
-        self.psf = self.psf.to_numpy()
+    def load_psf(self, psfinfo='./psf8_1_1.csv'):
+        if psfinfo == './psf8_1_1.csv':
+            self.psf = pd.read_csv(psfinfo, index_col=0)
+            self.psf = self.psf.to_numpy()
+        elif type(psfinfo) == list:
+            psf_file, psf_key = psfinfo
+            with h5py.File(psf_file, 'r') as f:
+                self.psf = f[psf_key][:]
         return self.psf
 
     def shannon_rebuild_psf(self):
@@ -202,6 +208,12 @@ class TelescopeOptics:
                integrator(obj, stamp, *(ap, mu1p, mu2p, sigma1p, sigma2p)) + \
                integrator(obj, stamp, *(app, mu1pp, mu2pp, sigma1pp, sigma2pp))
 
+    def paint_with_mag(self, obj):
+        flux_ratio = standard_flux / (10 ** (obj.mag/2.5))
+        obj.stamp.value = obj.stamp.value * flux_ratio
+        return obj.stamp
+        
+        
     '''
     def interp_psf(self):
         self.psf = RegularGridInterpolator((torch.linspace(-64,64,257),torch.linspace(-64,64,257)), self.psf, method='cubic')  # rescale

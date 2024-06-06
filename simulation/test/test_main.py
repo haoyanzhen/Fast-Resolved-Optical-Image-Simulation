@@ -51,6 +51,9 @@ def test_iterator_more():
     print(theory_appro_num)
     return objlist_num, theory_appro_num
 
+def test_image_archiver_correct():
+    pass
+
 if __name__ == '__main__':
     simnum, theonum = test_iterator_more()
     plt.plot(np.log10(np.array(simnum)+1e-20), 'ok', label='sim')

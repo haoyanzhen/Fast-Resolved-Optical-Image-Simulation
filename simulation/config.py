@@ -16,7 +16,8 @@ FILE_DIR = {
 CHIP_SIM = {
   'chip_single_size':       (16, 16),
   'object_single_size':     (16, 16),  # length of side when simulating a single object.
-  'start_loc':              (3.1, 3.1)
+  'start_loc':              (3.1, 3.1),
+  'psf':                    ['./data/psf/psfCube_ccd8.h5', '/w_1/psf_1/psfMat']
 }
 
 ################################

@@ -4,7 +4,10 @@ from matplotlib import pyplot as plt
 
 
 # test optics
-def test_three_gaussian_fitting_res():
+def test_three_gaussian_return_best_result():
+    pass
+
+def test_three_gaussian_res():
     top = TelescopeOptics()
     psf_chip = [6,7,8,9,10]
     psfid = ['psf8']

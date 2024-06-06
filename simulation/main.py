@@ -65,6 +65,40 @@ class ObjectDB:
     def find_object(self, param):
         return self.ol[pd.find_index(params=self.info)]
 '''
+class Image_Archiver:
+    def __init__(self, auto_archive=False):
+        self.optic = TelescopeOptics()
+        if auto_archive:
+            self.archive()
+        pass
+
+    def __getitem__(self, index):
+        return (self.loc_table[index], self.img_archive[index])
+
+    def archive(self):
+        # optic psf load
+        self.optic.load_psf(CHIP_SIM['psf'])
+        self.fitting_gaussian_trible()
+
+        # loc
+        x = torch.linspace(0,1,1001)[:-1]
+        loc = torch.stack(torch.meshgrid([x,x])).reshape(2,-1).T
+        self.loc_table = torch.round(loc*1000)  # avoid numerical offset
+
+        # paint and save
+        self.img_archive = []
+        for _loc in loc:
+            _star = Star(torch.tensor(CHIP_SIM['chip_single_size'])+_loc, mag=26)
+            _stamp = self.optic.pixel_integrator_trible(_star, Stamp(np.empty(tuple(np.array(CHIP_SIM['chip_single_size'])*2)),0,0), method='taylor')
+            _img = _stamp.value
+            self.img_archive.append(_img)
+
+    def read_image(self, obj):
+        loc = obj.loc
+        loc = torch.round(loc*1000)  # avoid numerical offset in compare
+        match = torch.all(loc = self.loc_table, dim=1)
+        idx = torch.where(match)
+        return self.img_archive[idx]
 
 class SimIterator():
     def __init__(self, toptic=TelescopeOptics(), logger=None) -> None:
@@ -242,8 +276,6 @@ class Simulation():
                         chipid += 1
         return objlist, infolist
 
-def ternary_distribution():
-    pass
 
 def save_stamp(self, stamp, filepath):
     hdu0 = fits.PrimaryHDU()
