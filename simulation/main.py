@@ -85,7 +85,6 @@ class Image_Archiver:
             self.img_archive = torch.load(save_path)
             return
 
-
         # optic psf load
         self.optic.load_psf(CHIP_SIM['psf'])
         self.optic.fitting_gaussian_trible()
