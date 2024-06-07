@@ -1,12 +1,15 @@
+import os
 ################################
 # file directory
 ################################
 FILE_DIR = {
   'psf_dir':          r'D:\work\new\crowdedfield\simulation\data\psf',
-  'qe_file':          '',
+  'psf_fit_dir':      r'D:\work\new\crowdedfield\simulation\data\gaussian_fitting',
+  'image_archive':    r'D:\work\new\crowdedfield\simulation\data\image_archive',
   'output_root':      r'D:\work\new\crowdedfield\simulation\data\output',
   'output_series':    r'DEV16_000',
   'temp_root':        r'D:\work\new\crowdedfield\simulation\data\temp',
+  'qe_file':          '',
 }
 
 ################################
@@ -17,7 +20,7 @@ CHIP_SIM = {
   'chip_single_size':       (16, 16),
   'object_single_size':     (16, 16),  # length of side when simulating a single object.
   'start_loc':              (3.1, 3.1),
-  'psf':                    ['./data/psf/psfCube_ccd8.h5', '/w_1/psf_1/psfMat']
+  'psf':                    [os.path.join(FILE_DIR['psf_dir'], 'psfCube_ccd8.h5'), '/w_1/psf_1/psfMat']
 }
 
 ################################

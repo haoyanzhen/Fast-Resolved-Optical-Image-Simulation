@@ -8,6 +8,7 @@ from optics import TelescopeOptics
 from chip import CCDchip
 from astropy.io import fits
 from os import path
+import re
 
 
 # set torch auto grad
@@ -66,19 +67,28 @@ class ObjectDB:
         return self.ol[pd.find_index(params=self.info)]
 '''
 class Image_Archiver:
-    def __init__(self, auto_archive=False):
+    def __init__(self, auto_archive=False, auto_save=False, save_path=None):
         self.optic = TelescopeOptics()
         if auto_archive:
-            self.archive()
+            self.archive(auto_save, save_path)
         pass
 
     def __getitem__(self, index):
         return (self.loc_table[index], self.img_archive[index])
 
-    def archive(self):
+    def archive(self, auto_save=False, save_path=None):
+        # load if exists
+        if not save_path:
+            save_path = 'psf' + '_'.join(re.findall(r'\d+', '_'.join(CHIP_SIM['psf']))) + f'_imgArchv_s3.pt'
+            save_path = os.path.join(FILE_DIR['image_archive'], save_path)
+        if os.path.exists(save_path) and save_path.endswith('.pt'):
+            self.img_archive = torch.load(save_path)
+            return
+
+
         # optic psf load
         self.optic.load_psf(CHIP_SIM['psf'])
-        self.fitting_gaussian_trible()
+        self.optic.fitting_gaussian_trible()
 
         # loc
         x = torch.linspace(0,1,1001)[:-1]
@@ -92,12 +102,22 @@ class Image_Archiver:
             _stamp = self.optic.pixel_integrator_trible(_star, Stamp(np.empty(tuple(np.array(CHIP_SIM['chip_single_size'])*2)),0,0), method='taylor')
             _img = _stamp.value
             self.img_archive.append(_img)
+        
+        # auto save
+        if auto_save:
+            img_archive_data = torch.tensor(self.img_archive)
+            torch.save(img_archive_data, save_path)
 
     def read_image(self, obj):
         loc = obj.loc
-        loc = torch.round(loc*1000)  # avoid numerical offset in compare
-        match = torch.all(loc = self.loc_table, dim=1)
-        idx = torch.where(match)
+        loc = torch.frac(loc)
+        # loc = torch.round(loc*1000)  # avoid numerical offset in compare
+        # match = torch.all(loc == self.loc_table, dim=1)
+        # idx = torch.where(match)
+        loc = torch.round(loc*1000)
+        idx = torch.floor(loc[0]*1000 + loc[1])
+        idx = idx.int()
+
         return self.img_archive[idx]
 
 class SimIterator():

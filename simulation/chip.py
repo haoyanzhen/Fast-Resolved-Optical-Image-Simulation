@@ -88,7 +88,7 @@ class CCDchip(object):
         return gain
     
     def _end(self):
-        self.stamp.clamp(max=65535)
+        self.stamp.clamp(min=0, max=65535)
         self.Stamp.flush(self.stamp, x=self.Stamp.x, y=self.Stamp.y)
         self.Stamp.to(torch.int32)
         return

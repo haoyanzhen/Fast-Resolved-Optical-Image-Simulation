@@ -52,11 +52,33 @@ def test_iterator_more():
     return objlist_num, theory_appro_num
 
 def test_image_archiver_correct():
-    pass
+    # optic sim
+    optic = TelescopeOptics()
+    optic.initial_psf()
+    
+    # archive read
+    img_archv = Image_Archiver(auto_archive=True, auto_save=True)
+
+    loc_list = torch.rand(1000,2)
+    loc_list = torch.round(loc_list*1000)/1000 + 16
+    for loc in loc_list:
+        obj = Star(loc, 26)
+        stamp = Stamp(torch.empty(32,32), 0,0)
+        stamp = optic.pixel_integrator_trible(obj, stamp, method='taylor')
+        read_stamp = img_archv.read_image(obj)
+        fig, (ax1, ax2, ax3) = plt.subplots(1,3)
+        fig.set_size_inches(18,6)
+        ax1.imshow(stamp.value)
+        ax2.imshow(read_stamp.value)
+        im3 = ax3.imshow(stamp.value-read_stamp.value)
+        plt.colorbar(im3, ax=ax3)
+        plt.show()
+        break
 
 if __name__ == '__main__':
-    simnum, theonum = test_iterator_more()
-    plt.plot(np.log10(np.array(simnum)+1e-20), 'ok', label='sim')
-    plt.plot(np.log10(theonum), '*b', label='theory')
-    plt.legend()
-    plt.show()
+    # simnum, theonum = test_iterator_more()
+    # plt.plot(np.log10(np.array(simnum)+1e-20), 'ok', label='sim')
+    # plt.plot(np.log10(theonum), '*b', label='theory')
+    # plt.legend()
+    # plt.show()
+    test_image_archiver_correct()

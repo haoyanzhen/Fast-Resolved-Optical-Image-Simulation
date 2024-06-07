@@ -3,6 +3,8 @@ simulation/data/psf/
 .gitignore
 simulation/data/temp/
 simulation/data/output/
+simulation/data/image_archive/
+simulation/data/gaussian_fitting/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

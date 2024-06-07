@@ -7,6 +7,7 @@ from scipy.integrate import quad, dblquad
 from _utils import *
 import os
 import h5py
+import re
 
 
 os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE"
@@ -88,7 +89,7 @@ class TelescopeOptics:
                     best_mse = _mse
                     best_opts = _opts
                     best_fit = _fit
-                    if best_mse < 1.1e-4:
+                    if best_mse < 1.5e-4:
                         break
             except Exception:
                 continue
@@ -103,6 +104,31 @@ class TelescopeOptics:
         best_opts[13], best_opts[14] = best_opts[13] * 2/3, best_opts[14] * 2/3
         self.goptsT = best_opts  # gaussian opts Trible
         return best_opts, cov
+    
+    def initial_psf(self, psf=CHIP_SIM['psf'], opts_file=None, auto_save=True, shannon_rebuild=True, trible_gaussian=True):
+        if not opts_file:
+            shannon_stat = ('s' if shannon_rebuild else '')
+            gaussian_num = (3 if trible_gaussian else 1)
+            opts_file = 'psf' + '_'.join(re.findall(r'\d+', '_'.join(CHIP_SIM['psf']))) + f'_fit_{shannon_stat}{gaussian_num}.npy'
+            opts_file = os.path.join(FILE_DIR['psf_fit_dir'], opts_file)
+        if os.path.exists(opts_file) and opts_file.endswith('npy'):
+            opts = np.load(opts_file)
+            if trible_gaussian:
+                self.goptsT = opts
+            else:
+                self.goptsS = opts
+            return opts
+    
+        self.load_psf(psf)
+        if shannon_rebuild:
+            self.shannon_rebuild_psf()
+        if trible_gaussian:
+            opts, _ = self.fitting_gaussian_trible()
+        else:
+            opts, _ = self.fitting_gaussian()
+        if auto_save:
+            np.save(opts_file, opts)
+        return opts
     
     def pixel_scipy_integrator(self, obj, stamp, opts=None):
         if not opts:
