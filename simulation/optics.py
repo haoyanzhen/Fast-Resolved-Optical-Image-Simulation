@@ -8,13 +8,15 @@ from _utils import *
 import os
 import h5py
 import re
+import sys
 
 
 os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE"
 class TelescopeOptics:
     def __init__(self, logger=None):
         # self.load_psf(self)
-        pass
+        if not logger:
+            self.logger = Logger()
 
     def _calculate_psf(self, x, y):
         r = torch.sqrt(x**2 + y**2)
@@ -61,6 +63,7 @@ class TelescopeOptics:
         return popts, pcov
     
     def fitting_gaussian_trible(self):
+        self.logger.t4('fitting gaussian trible')
         psf = self.psf
         opts, cov = self.fitting_gaussian()
 
@@ -93,7 +96,7 @@ class TelescopeOptics:
                         break
             except Exception:
                 continue
-        print(f"INFO:: fitting_gaussian_trible:: \n_p0: {_p0}\nmse: {best_mse}\nbest opts: {best_opts}")
+        self.logger.info(f"fitting_gaussian_trible:: \n_p0: {_p0}\nmse: {best_mse}\nbest opts: {best_opts}")
         # pixel center location correction
         best_opts[1], best_opts[2] = best_opts[1] + 0.5, best_opts[2] + 0.5
         best_opts[6], best_opts[7] = best_opts[6] + 0.5, best_opts[7] + 0.5
@@ -106,19 +109,23 @@ class TelescopeOptics:
         return best_opts, cov
     
     def initial_psf(self, psf=CHIP_SIM['psf'], opts_file=None, auto_save=True, shannon_rebuild=True, trible_gaussian=True):
+        self.logger.t4('initial psf')
         if not opts_file:
             shannon_stat = ('s' if shannon_rebuild else '')
             gaussian_num = (3 if trible_gaussian else 1)
             opts_file = 'psf' + '_'.join(re.findall(r'\d+', '_'.join(CHIP_SIM['psf']))) + f'_fit_{shannon_stat}{gaussian_num}.npy'
             opts_file = os.path.join(FILE_DIR['psf_fit_dir'], opts_file)
+            self.logger.info(f'opt file path: {opts_file}')
         if os.path.exists(opts_file) and opts_file.endswith('npy'):
+            self.logger.info('load psf fitting params from old file...')
             opts = np.load(opts_file)
             if trible_gaussian:
                 self.goptsT = opts
             else:
                 self.goptsS = opts
             return opts
-    
+
+        print('sss')
         self.load_psf(psf)
         if shannon_rebuild:
             self.shannon_rebuild_psf()
@@ -159,8 +166,8 @@ class TelescopeOptics:
 
         a, mu1, mu2, sigma1, sigma2 = opts
         # psf center location correction
-        mu1 = obj.x - 128 + mu1
-        mu2 = obj.y - 128 + mu2
+        mu1 = np.array(obj.x) - 128 + mu1
+        mu2 = np.array(obj.y) - 128 + mu2
         f = gaussian2D_s2x(x_array, y_array, *(a, mu1, mu2, sigma1, sigma2))
         partial_f_x_1 = f * (-(x_array - mu1)/sigma1**2)
         partial_f_y_1 = f * (-(y_array - mu2)/sigma2**2)
@@ -215,6 +222,7 @@ class TelescopeOptics:
         return stamp
 
     def pixel_integrator_trible(self, obj, stamp, method='taylor', opts=None):
+        self.logger.t4('pixel integrator trible')
         if not opts:
             opts = self.goptsT
         a, mu1, mu2, sigma1, sigma2, \
@@ -230,9 +238,9 @@ class TelescopeOptics:
             else:
                 print('ERROR: method should be \'taylor\' or \'scipy\'.')
 
-        return integrator(obj, stamp, *(a, mu1, mu2, sigma1, sigma2)) + \
-               integrator(obj, stamp, *(ap, mu1p, mu2p, sigma1p, sigma2p)) + \
-               integrator(obj, stamp, *(app, mu1pp, mu2pp, sigma1pp, sigma2pp))
+        return integrator(obj, stamp, opts=(a, mu1, mu2, sigma1, sigma2)) + \
+               integrator(obj, stamp, opts=(ap, mu1p, mu2p, sigma1p, sigma2p)) + \
+               integrator(obj, stamp, opts=(app, mu1pp, mu2pp, sigma1pp, sigma2pp))
 
     def paint_with_mag(self, obj):
         flux_ratio = standard_flux / (10 ** (obj.mag/2.5))

@@ -86,8 +86,7 @@ class Image_Archiver:
             return
 
         # optic psf load
-        self.optic.load_psf(CHIP_SIM['psf'])
-        self.optic.fitting_gaussian_trible()
+        self.optic.initial_psf()
 
         # loc
         x = torch.linspace(0,1,1001)[:-1]
