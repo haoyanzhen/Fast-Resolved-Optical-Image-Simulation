@@ -74,9 +74,9 @@ Date:   2024-05-28
     <td>不因数学问题报错，且输出值合理</td>
     <td>随机跑一万次图像，做数值分布</td>
     <td>test_chip_bg_pass</td>
-    <td>W</td>
-    <td>-
-    <td>-
+    <td>P</td>
+    <td>基本满足中间凸出，低值偏大的分布
+    <td>新版本chip的bg加了至少为2个像素的辉光
   </tr>
   <tr>
     <td rowspan=1>qe</td>
@@ -213,6 +213,9 @@ def test_chip_bk_pass():
         bk_all.append(bk)
     bk_all = np.concatenate(bk_all)
 ```
+
+测试结果：天光背景的像素值按照下图分布
+![background_value_distribution](../../media/background_value_distribution.png)
 
 #### qe可靠性
 

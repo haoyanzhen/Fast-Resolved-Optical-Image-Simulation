@@ -4,8 +4,8 @@ from _utils import Stamp
 
 
 class CCDchip(object):
-    def __init__(self, oloc):
-        self.shape = params['chip_single_size']
+    def __init__(self, oloc=[0,0]):
+        self.shape = CHIP_SIM['chip_single_size']
         self.Stamp = Stamp(torch.zeros(self.shape), oloc[0], oloc[1])
         self.stamp = self.Stamp.value
 
@@ -19,18 +19,22 @@ class CCDchip(object):
         x = torch.arange(self.shape[0])
         y = torch.arange(self.shape[1])
         xgrid, ygrid = torch.meshgrid(x, y)
-        k1, k2, b1, b2 = torch.rand(4) * params['bg_slope_max']*2 - params['bg_slope_max']
+        k1, k2, b1, b2 = torch.randn(4) / params['bg_slope_max']
+        b1, b2 = torch.abs(b1) * 10, torch.abs(b2) * 10
         bg = (k1 * xgrid + b1) * (k2 * ygrid + b2)
-        bg = bg - bg.min()
-        bg = bg / bg.max() * params['bg_max']
-        self.stamp += bg
+        bg = bg - bg.min() + torch.abs(bg.min()) * torch.rand(1)
+        bg = bg / (bg.max() * (torch.abs(torch.randn(1))*0.1+0.9)) * params['bg_max']
+        bg += torch.abs(torch.randn(1) * 2) + 2
+        # bg = bg - bg.min()
+        # bg = bg / bg.max() * params['bg_max']
+        self.stamp += torch.poisson(bg)
         return bg
 
-    def shot_noise(self):
-        stamp = torch.poisson(self.stamp)
-        noise = stamp - self.stamp
-        self.stamp = stamp
-        return noise
+    def shot_noise(self, stamp=None):
+        if not stamp:
+            stamp = self.stamp
+        stamp = torch.poisson(stamp)
+        return stamp
         
     def qe(self, objs):
         
@@ -54,7 +58,6 @@ class CCDchip(object):
         dark = time * dark_rate
         dark = torch.poisson(dark)
         self.stamp += dark
-        print(self.stamp)
         return dark
     
     def cti(self):
@@ -70,17 +73,16 @@ class CCDchip(object):
             row_cti = cti_array[0:x, y].prod()
             cti.append(column_cti*row_cti)
         cti = torch.tensor(cti).reshape(self.shape)
-        self.stamp *= cti
+        self.stamp *= torch.poisson(cti)
         return cti
 
     def cti_trail(self):
         pass
     
     def readout_noise(self):
-        stamp = torch.poisson(self.stamp)
-        noise = stamp - self.stamp
-        self.stamp = stamp
-        return noise
+        readout = torch.abs(torch.randn(self.shape) * params['readout_noise_sigma']) + params['readout_noise_min']
+        self.stamp += readout
+        return readout
     
     def gain(self):
         gain = params['gain']
@@ -95,15 +97,20 @@ class CCDchip(object):
 
     def run(self, objs):
         stamps = list()
+        # handle with objs
         for obj in objs:
+            if eff_options['shot_noise']:
+                obj.stamp.value = self.shot_noise(obj.stamp.value)
+            if eff_options['qe']:
+                self.qe()
             stamps.append(obj.stamp)
+        # handle with bg
         if eff_options['background']:
             self.background()
-        if eff_options['shot_noise']:
-            self.shot_noise()
-        if eff_options['qe']:
-            self.qe()
+        # combine all objs and bg to one chip
         self.to_one_chip(stamps)
+
+        # other effects
         if eff_options['flat']:
             self.flat()
         if eff_options['bias']:

@@ -20,7 +20,8 @@ CHIP_SIM = {
   'chip_single_size':       (16, 16),
   'object_single_size':     (16, 16),  # length of side when simulating a single object.
   'start_loc':              (3.1, 3.1),
-  'psf':                    [os.path.join(FILE_DIR['psf_dir'], 'psfCube_ccd8.h5'), '/w_1/psf_1/psfMat']
+  'psf':                    [os.path.join(FILE_DIR['psf_dir'], 'psfCube_ccd8.h5'), '/w_1/psf_1/psfMat'],
+  'time_restrict':          5,
 }
 
 ################################
@@ -30,12 +31,14 @@ CHIP_SIM = {
 params = {
   'standard_flux':          14715482031934.375,
   'bg_slope_max':           2,
-  'bg_max':                 20,
+  'bg_max':                 50,
   'flat_range':             (0.9, 1),
   'bias':                   30,
   'dark_temp_A':            2e-2,
   'dark_temp_slope':        0.001,
   'cti_range':              (0.99990, 0.99995),
+  'readout_noise_min':      2,
+  'readout_noise_sigma':    5,
   'gain':                   1.1,
 }
 

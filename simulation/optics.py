@@ -9,6 +9,8 @@ import os
 import h5py
 import re
 import sys
+import time
+from matplotlib import pyplot as plt
 
 
 os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE"
@@ -54,13 +56,17 @@ class TelescopeOptics:
         bounds = ([0, 120, 120, 0.5, 0.5], [1, 136, 136, 2, 2])
         p0 = (0.5, 128, 128, 1, 1)
         popts, pcov = curve_fit(gaussian2D_s2, loc, psf, bounds=bounds, p0=p0)
+        _fit = gaussian2D_s2(loc, *popts).reshape(256,256)
+        _mse = (self.psf-_fit) ** 2
+        _mse = _mse[118:138,118:138]
+        _mse = _mse.mean() ** 0.5
         # pixel center location correction
         popts[1], popts[2] = popts[1] + 0.5, popts[2] + 0.5
         # variance correction
         popts[3], popts[4] = popts[3] * 2/3, popts[4] * 2/3
 
         self.goptsS = popts  # gaussian opts Single
-        return popts, pcov
+        return popts, _mse
     
     def fitting_gaussian_trible(self):
         self.logger.t4('fitting gaussian trible')
@@ -79,11 +85,13 @@ class TelescopeOptics:
         p0_list = np.array(p0_list)
         p0_list_index = np.arange(p0_list.shape[0])
         best_mse = 1
+        best_opts = np.zeros(15)
         for i in range(100):
             _p0 = np.random.choice(p0_list_index, 3, replace=True)
             _p0 = p0_list[_p0]
             try:
-                _opts, cov = curve_fit(gaussian2D_trible, loc, psf.reshape(-1), p0=_p0.reshape(-1))
+                _opts, cov = curve_fit_time_limited(gaussian2D_trible, loc, psf.reshape(-1), p0=_p0.reshape(-1))
+                # _opts, cov = curve_fit(gaussian2D_trible, loc, psf.reshape(-1), p0=_p0.reshape(-1))
                 _fit = gaussian2D_trible(loc, *_opts).reshape(256,256)
                 _mse = (psf-_fit) ** 2
                 _mse = _mse[118:138,118:138]
@@ -91,10 +99,12 @@ class TelescopeOptics:
                 if _mse < best_mse:
                     best_mse = _mse
                     best_opts = _opts
-                    best_fit = _fit
+                    # best_fit = _fit
                     if best_mse < 1.5e-4:
                         break
-            except Exception:
+                elif best_mse < 2e-4 and np.abs(best_mse - _mse) < 1e-5:
+                    break
+            except Exception or TimelongException:
                 continue
         self.logger.info(f"fitting_gaussian_trible:: \n_p0: {_p0}\nmse: {best_mse}\nbest opts: {best_opts}")
         # pixel center location correction
@@ -106,14 +116,16 @@ class TelescopeOptics:
         best_opts[8], best_opts[9] = best_opts[8] * 2/3, best_opts[9] * 2/3
         best_opts[13], best_opts[14] = best_opts[13] * 2/3, best_opts[14] * 2/3
         self.goptsT = best_opts  # gaussian opts Trible
-        return best_opts, cov
+        return best_opts, best_mse
     
     def initial_psf(self, psf=CHIP_SIM['psf'], opts_file=None, auto_save=True, shannon_rebuild=True, trible_gaussian=True):
         self.logger.t4('initial psf')
         if not opts_file:
             shannon_stat = ('s' if shannon_rebuild else '')
             gaussian_num = (3 if trible_gaussian else 1)
-            opts_file = 'psf' + '_'.join(re.findall(r'\d+', '_'.join(CHIP_SIM['psf']))) + f'_fit_{shannon_stat}{gaussian_num}.npy'
+            psf_id = re.findall(r'\d+', '_'.join(psf))
+            psf_id.pop(1)
+            opts_file = 'psf' + '_'.join(psf_id) + f'_fit_{shannon_stat}{gaussian_num}.npy'
             opts_file = os.path.join(FILE_DIR['psf_fit_dir'], opts_file)
             self.logger.info(f'opt file path: {opts_file}')
         if os.path.exists(opts_file) and opts_file.endswith('npy'):
@@ -125,15 +137,14 @@ class TelescopeOptics:
                 self.goptsS = opts
             return opts
 
-        print('sss')
         self.load_psf(psf)
         if shannon_rebuild:
             self.shannon_rebuild_psf()
         if trible_gaussian:
-            opts, _ = self.fitting_gaussian_trible()
+            opts, _mse = self.fitting_gaussian_trible()
         else:
-            opts, _ = self.fitting_gaussian()
-        if auto_save:
+            opts, _mse = self.fitting_gaussian()
+        if auto_save and _mse < 2e-4:
             np.save(opts_file, opts)
         return opts
     
@@ -166,8 +177,8 @@ class TelescopeOptics:
 
         a, mu1, mu2, sigma1, sigma2 = opts
         # psf center location correction
-        mu1 = np.array(obj.x) - 128 + mu1
-        mu2 = np.array(obj.y) - 128 + mu2
+        mu1 = np.array(obj.x) - 128 + mu1  # tensor -> numpy
+        mu2 = np.array(obj.y) - 128 + mu2  # tensor -> numpy
         f = gaussian2D_s2x(x_array, y_array, *(a, mu1, mu2, sigma1, sigma2))
         partial_f_x_1 = f * (-(x_array - mu1)/sigma1**2)
         partial_f_y_1 = f * (-(y_array - mu2)/sigma2**2)
@@ -180,8 +191,8 @@ class TelescopeOptics:
             partial_f_x_2 = np.zeros_like(partial_f_x_1)
             partial_f_y_2 = np.zeros_like(partial_f_y_1)
             # get center index
-            x_obj_nearest_idx = np.round((obj.x - (stamp.x+0.1)) / 0.2).astype(np.int32)
-            y_obj_nearest_idx = np.round((obj.y - (stamp.y+0.1)) / 0.2).astype(np.int32)
+            x_obj_nearest_idx = np.round((np.array(obj.x) - (stamp.x+0.1)) / 0.2).astype(np.int32)  # tensor -> numpy
+            y_obj_nearest_idx = np.round((np.array(obj.y) - (stamp.y+0.1)) / 0.2).astype(np.int32)  # tensor -> numpy
             cblock_idx = stamp.w * 5 * y_obj_nearest_idx + x_obj_nearest_idx
             cblock_idx = np.arange(cblock_idx - min(center_mask*5, x_obj_nearest_idx), cblock_idx + min(center_mask*5, stamp.w*5-x_obj_nearest_idx), 1)
             cblock_idx = np.concatenate([cblock_idx + i for i in np.arange(-min(center_mask*5, y_obj_nearest_idx), min(center_mask*5, stamp.h*5-y_obj_nearest_idx), 1) * stamp.w*5])

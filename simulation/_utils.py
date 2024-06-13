@@ -226,3 +226,54 @@ def range_HLR():
     HLR_pixel_list = np.array(HLR_pixel_list)
     HLR_pixel_list.sort()
     return HLR_pixel_list
+
+
+#############################
+# time limit decorator for functions
+#############################
+import threading
+from functools import wraps
+from queue import Queue, Empty
+from scipy.optimize import curve_fit
+
+
+class TimelongException(BaseException):
+    def __init__(self, message=None) -> None:
+        self.message = message
+        super().__init__(self.message)
+    
+    def __str__(self) -> str:
+        return f'TimelongException: Time out of setting in config: {CHIP_SIM["time_restrict"]}'
+
+def time_limit(seconds):
+    def decorator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            def worker(q, *args, **kwargs):
+                try:
+                    result = func(*args, **kwargs)
+                    q.put((True, result))
+                except Exception as e:
+                    q.put((False, e))
+
+            q = Queue()
+            t = threading.Thread(target=worker, args=(q,) + args, kwargs=kwargs)
+            t.start()
+            t.join(seconds)
+            # two judgement ways
+            if t.is_alive():
+                return "Function execution exceeded the time limit"
+            try:
+                success, result = q.get_nowait()
+                if success:
+                    return result
+                else:
+                    raise result
+            except Empty:
+                raise TimelongException()
+        return wrapper
+    return decorator
+
+@time_limit(CHIP_SIM['time_restrict'])
+def curve_fit_time_limited(*args, **kwargs):
+    return curve_fit(*args, **kwargs)
