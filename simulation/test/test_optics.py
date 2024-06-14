@@ -20,7 +20,9 @@ def test_three_gaussian_return_best_result():
     for i, _ in enumerate(_chip):
         psfconfig = [os.path.join(FILE_DIR['psf_dir'], f'psfCube_ccd{_chip[i]}.h5'), f'/w_{_band[i]}/psf_{_psfc[i]}/psfMat']
         optic.initial_psf(psf=psfconfig, auto_save=True)
-        if optic.psf is None:
+        try:
+            optic.psf
+        except AttributeError:
             optic.load_psf(psfconfig)
         fit = optic.pixel_integrator_trible(Star((128,128),20), Stamp(np.empty((256,256)),0,0))
         mse = (np.sum((optic.psf-fit.value.detach().numpy())**2)/np.prod(optic.psf.shape))**0.5
@@ -42,7 +44,9 @@ def test_three_gaussian_res():
     for i, _ in enumerate(_chip):
         psfconfig = [os.path.join(FILE_DIR['psf_dir'], f'psfCube_ccd{_chip[i]}.h5'), f'/w_{_band[i]}/psf_{_psfc[i]}/psfMat']
         optic.initial_psf(psf=psfconfig, auto_save=True)
-        if optic.psf is None:
+        try:
+            optic.psf
+        except AttributeError:
             optic.load_psf(psfconfig)
         fit = optic.pixel_integrator_trible(Star((128,128),20), Stamp(np.empty((256,256)),0,0))
         mse = (np.sum((optic.psf-fit.value.detach().numpy())**2)/np.prod(optic.psf.shape))**0.5
@@ -76,6 +80,6 @@ def test_taylor_integrator_res():
     fig.show()
     
 if __name__ == '__main__':
-    test_three_gaussian_return_best_result()
+    # test_three_gaussian_return_best_result()
     test_three_gaussian_res()
     # test_taylor_integrator_res

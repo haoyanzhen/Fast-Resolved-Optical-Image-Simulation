@@ -90,8 +90,8 @@ class TelescopeOptics:
             _p0 = np.random.choice(p0_list_index, 3, replace=True)
             _p0 = p0_list[_p0]
             try:
-                _opts, cov = curve_fit_time_limited(gaussian2D_trible, loc, psf.reshape(-1), p0=_p0.reshape(-1))
-                # _opts, cov = curve_fit(gaussian2D_trible, loc, psf.reshape(-1), p0=_p0.reshape(-1))
+                # _opts, cov = curve_fit_time_limited(gaussian2D_trible, loc, psf.reshape(-1), p0=_p0.reshape(-1))
+                _opts, cov = curve_fit(gaussian2D_trible, loc, psf.reshape(-1), p0=_p0.reshape(-1))
                 _fit = gaussian2D_trible(loc, *_opts).reshape(256,256)
                 _mse = (psf-_fit) ** 2
                 _mse = _mse[118:138,118:138]
@@ -140,11 +140,13 @@ class TelescopeOptics:
         self.load_psf(psf)
         if shannon_rebuild:
             self.shannon_rebuild_psf()
-        if trible_gaussian:
-            opts, _mse = self.fitting_gaussian_trible()
-        else:
-            opts, _mse = self.fitting_gaussian()
-        if auto_save and _mse < 2e-4:
+        _mse = 1
+        while _mse > 2e-3:
+            if trible_gaussian:
+                opts, _mse = self.fitting_gaussian_trible()
+            else:
+                opts, _mse = self.fitting_gaussian()
+        if auto_save and _mse < 7e-4:
             np.save(opts_file, opts)
         return opts
     
@@ -233,7 +235,7 @@ class TelescopeOptics:
         return stamp
 
     def pixel_integrator_trible(self, obj, stamp, method='taylor', opts=None):
-        self.logger.t4('pixel integrator trible')
+        # self.logger.t4('pixel integrator trible')
         if not opts:
             opts = self.goptsT
         a, mu1, mu2, sigma1, sigma2, \

@@ -139,33 +139,39 @@ class Logger():
     def __init__(self) -> None:
         pass
 
-    def t1(self, title):
-        return print(LOG_TITLE['1'] + '\n' + title + '\n' + LOG_TITLE['1'])
+    def t1(self, title, **kwargs):
+        return self.output(LOG_TITLE['1'] + '\n' + title + '\n' + LOG_TITLE['1'], **kwargs)
 
-    def t2(self, title):
-        return print(LOG_TITLE['2'] + '\n' + title + '\n' + LOG_TITLE['2'])
+    def t2(self, title, **kwargs):
+        return self.output(LOG_TITLE['2'] + '\n' + title + '\n' + LOG_TITLE['2'], **kwargs)
 
-    def t3(self, title):
+    def t3(self, title, **kwargs):
         len_title = len(LOG_TITLE['3'])
         split_idx = len_title // 2
-        return print(LOG_TITLE['3'][:split_idx] + title + LOG_TITLE['3'][split_idx:])
+        return self.output(LOG_TITLE['3'][:split_idx] + title + LOG_TITLE['3'][split_idx:], **kwargs)
 
-    def t4(self, title):
+    def t4(self, title, **kwargs):
         len_title = len(LOG_TITLE['4'])
         split_idx = len_title // 2
-        return print(LOG_TITLE['4'][:split_idx] + title + LOG_TITLE['4'][split_idx:])
+        return self.output(LOG_TITLE['4'][:split_idx] + title + LOG_TITLE['4'][split_idx:], **kwargs)
 
-    def error(self, msg):
-        return print("ERROR:: " + msg)
+    def error(self, msg, **kwargs):
+        return self.output("ERROR:: " + msg, **kwargs)
     
-    def warning(self, msg):
-        return print("WARNING:: " + msg)
+    def warning(self, msg, **kwargs):
+        return self.output("WARNING:: " + msg, **kwargs)
     
-    def data(self, msg):
-        return print("DATA:: " + msg)
+    def data(self, msg, **kwargs):
+        return self.output("DATA:: " + msg, **kwargs)
     
-    def info(self, msg):
-        return print("INFO:: " + msg)
+    def info(self, msg, **kwargs):
+        return self.output("INFO:: " + msg, **kwargs)
+    
+    def progressbar(self, msg, **kwargs):
+        return self.output("\rprogressbar:: " + msg, **kwargs)
+    
+    def output(self, msg, **kwargs):
+        return print(msg, **kwargs)
     
 
 #############################
@@ -276,4 +282,24 @@ def time_limit(seconds):
 
 @time_limit(CHIP_SIM['time_restrict'])
 def curve_fit_time_limited(*args, **kwargs):
+    return curve_fit(*args, **kwargs)
+
+import concurrent.futures
+
+
+def time_limit_concurrent(seconds):
+    def decorator(func):
+        def wrapper(*args, **kwargs):
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                future = executor.submit(func, *args, **kwargs)
+                try:
+                    result = future.result(timeout=seconds)
+                except concurrent.futures.TimeoutError:
+                    raise TimelongException("Function execution exceeded the time limit")
+                return result
+        return wrapper
+    return decorator
+
+@time_limit_concurrent(CHIP_SIM['time_restrict'])
+def curve_fit_time_limited2(*args, **kwargs):
     return curve_fit(*args, **kwargs)

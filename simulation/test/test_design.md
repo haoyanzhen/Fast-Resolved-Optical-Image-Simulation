@@ -47,7 +47,7 @@ Date:   2024-05-28
     <td>稳定输出一个最优结果</td>
     <td>加入时间限定，且在固定初值数量里选择最优结果
     <td>test_three_gaussian_return_best_result
-    <td>W
+    <td>P
     <td>-
     <td>-
   </tr>
@@ -165,6 +165,9 @@ def test_three_gaussian_fitting_res():
         mse_list.append(mse)
     plt.scatter(mse_list,'x')
 ```
+
+加入时间限制的三高斯拟合结果：
+![test_three_gaussian_return_best_result](../../media/test_three_gaussian_return_best_result.png)
 
 #### 泰勒展开积分可靠性
 

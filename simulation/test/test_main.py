@@ -72,13 +72,17 @@ def test_image_archiver_correct():
         ax2.imshow(read_stamp.value)
         im3 = ax3.imshow(stamp.value-read_stamp.value)
         plt.colorbar(im3, ax=ax3)
+        plt.savefig(r"D:\work\new\crowdedfield\media\test_image_archiver_correct.png")
         plt.show()
         break
 
 if __name__ == '__main__':
+    # test iterator more
     # simnum, theonum = test_iterator_more()
     # plt.plot(np.log10(np.array(simnum)+1e-20), 'ok', label='sim')
     # plt.plot(np.log10(theonum), '*b', label='theory')
     # plt.legend()
     # plt.show()
+
+    # test image archiver
     test_image_archiver_correct()

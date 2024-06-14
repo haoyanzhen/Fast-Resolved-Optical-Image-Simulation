@@ -9,6 +9,7 @@ from chip import CCDchip
 from astropy.io import fits
 from os import path
 import re
+import time
 
 
 # set torch auto grad
@@ -51,23 +52,11 @@ gal_sets = {
     'mirror'    : [0, 1]
 }
 
-'''一个目标预存数据库，可以避免每次重新绘制浪费的时间
-不同目标的绘制，最大的影响是星等和在像素的位置
-简单的想法是： 把所有可能的情况全部绘制出来，然后根据参数选择目标
-进阶的想法是： 把所有已绘制过的目标保存，每次重新绘制时先查询是否有已存目标
-class ObjectDB:
-    def __init__(self) -> None:
-        self.ol = [Star, ..., Galaxy, ...]
-        self.info = pd.DataFrame(mag, shape, ...)
-    
-    def __getitem__(self, index):
-        return
-    
-    def find_object(self, param):
-        return self.ol[pd.find_index(params=self.info)]
-'''
+
 class Image_Archiver:
-    def __init__(self, auto_archive=False, auto_save=False, save_path=None):
+    def __init__(self, auto_archive=False, auto_save=False, save_path=None, logger=Logger()):
+        self.logger = logger
+        self.logger.t2('Image Archiver')
         self.optic = TelescopeOptics()
         if auto_archive:
             self.archive(auto_save, save_path)
@@ -77,6 +66,7 @@ class Image_Archiver:
         return (self.loc_table[index], self.img_archive[index])
 
     def archive(self, auto_save=False, save_path=None):
+        self.logger.t3('image archiver: archive running')
         # load if exists
         if not save_path:
             save_path = 'psf' + '_'.join(re.findall(r'\d+', '_'.join(CHIP_SIM['psf']))) + f'_imgArchv_s3.pt'
@@ -90,20 +80,25 @@ class Image_Archiver:
 
         # loc
         x = torch.linspace(0,1,1001)[:-1]
+        # x = torch.linspace(0,1,6)[:-1]  # for test
         loc = torch.stack(torch.meshgrid([x,x])).reshape(2,-1).T
         self.loc_table = torch.round(loc*1000)  # avoid numerical offset
 
         # paint and save
         self.img_archive = []
-        for _loc in loc:
+        time_start = time.time()
+        for i, _loc in enumerate(loc):
             _star = Star(torch.tensor(CHIP_SIM['chip_single_size'])+_loc, mag=26)
             _stamp = self.optic.pixel_integrator_trible(_star, Stamp(np.empty(tuple(np.array(CHIP_SIM['chip_single_size'])*2)),0,0), method='taylor')
-            _img = _stamp.value
+            _img = torch.tensor(_stamp.value)
             self.img_archive.append(_img)
+            if i % 10 == 0:
+                self.logger.progressbar('%d/%d, %.02f' %(i, len(loc), i/len(loc)*100) + \
+                                        'time cost: %dmin%ds'.ljust(35) %((time.time()-time_start)//60, (time.time()-time_start)%60), end='')
         
         # auto save
         if auto_save:
-            img_archive_data = torch.tensor(self.img_archive)
+            img_archive_data = torch.stack(self.img_archive)
             torch.save(img_archive_data, save_path)
 
     def read_image(self, obj):
@@ -117,6 +112,7 @@ class Image_Archiver:
         idx = idx.int()
 
         return self.img_archive[idx]
+
 
 class SimIterator():
     def __init__(self, toptic=TelescopeOptics(), logger=None) -> None:
@@ -197,7 +193,6 @@ class SimIterator():
             else:
                 self.logger.error(f'SimIterator.step: loop error: unknown error: numid:{numid}')
 
-
     def savename_parse(self, objs):
         prefix = 'SINGLE'
         savename = prefix
@@ -240,7 +235,7 @@ class SimIterator():
         hdul.writeto(filepath,overwrite=True)
         self.logger.info(f'save stamp to path: {filepath}')
         
-
+'''
 class Simulation():
     def __init__(self, toptic=None, logger=None) -> None:
         self.toptic = toptic
@@ -303,22 +298,21 @@ def save_stamp(self, stamp, filepath):
         self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
     hdul.writeto(filepath,overwrite=True)
     self.logger.info(f'save stamp to path: {filepath}')
-
+'''
 
 if __name__ == "__main__":
-    logger = Logger()
-    logger.t1("Simulation v0.0")
-    logger.t2("TelescopeOptics")
-    toptic = TelescopeOptics()
-    logger.t3("load psf")
-    toptic.load_psf()
-    logger.t3("fit gauss")
-    toptic.fitting_gaussian()
-    sim = Simulation(toptic, logger)
-    for number in number_setting['star-star']:
-        stamplist = list()
-        if number == 2:
-            logger.t2("MockObject")
-            objlist, infolist = sim.binary_painting(toptic, distance_setting, mag_setting, logger=logger)
-
-                
+    # logger = Logger()
+    # logger.t1("Simulation v0.0")
+    # logger.t2("TelescopeOptics")
+    # toptic = TelescopeOptics()
+    # logger.t3("load psf")
+    # toptic.load_psf()
+    # logger.t3("fit gauss")
+    # toptic.fitting_gaussian()
+    # sim = Simulation(toptic, logger)
+    # for number in number_setting['star-star']:
+    #     stamplist = list()
+    #     if number == 2:
+    #         logger.t2("MockObject")
+    #         objlist, infolist = sim.binary_painting(toptic, distance_setting, mag_setting, logger=logger)
+    pass
