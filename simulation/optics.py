@@ -118,12 +118,12 @@ class TelescopeOptics:
         self.goptsT = best_opts  # gaussian opts Trible
         return best_opts, best_mse
     
-    def initial_psf(self, psf=CHIP_SIM['psf'], opts_file=None, auto_save=True, shannon_rebuild=True, trible_gaussian=True):
+    def initial_psf(self, psfinfo=CHIP_SIM['psf'], opts_file=None, auto_save=False, shannon_rebuild=True, trible_gaussian=True, require_mse=False):
         self.logger.t4('initial psf')
         if not opts_file:
             shannon_stat = ('s' if shannon_rebuild else '')
             gaussian_num = (3 if trible_gaussian else 1)
-            psf_id = re.findall(r'\d+', '_'.join(psf))
+            psf_id = re.findall(r'\d+', '_'.join(psfinfo))
             psf_id.pop(1)
             opts_file = 'psf' + '_'.join(psf_id) + f'_fit_{shannon_stat}{gaussian_num}.npy'
             opts_file = os.path.join(FILE_DIR['psf_fit_dir'], opts_file)
@@ -135,9 +135,38 @@ class TelescopeOptics:
                 self.goptsT = opts
             else:
                 self.goptsS = opts
-            return opts
+            if require_mse:
+                self.load_psf(psfinfo)
+                self.shannon_rebuild_psf()
+                x,y = np.meshgrid(np.arange(self.psf.shape[0]), np.arange(self.psf.shape[1]))
+                loc = np.concatenate([x.reshape(1,-1),y.reshape(1,-1)], axis=0)
+                opts_s = opts
+                if len(opts) == 5:
+                    # pixel center location anti-correction
+                    opts_s[1], opts_s[2] = opts_s[1] - 0.5, opts_s[2] - 0.5
+                    # variance anti-correction
+                    opts_s[3], opts_s[4] = opts_s[3] * 3/2, opts_s[4] * 3/2
+                    # fit value
+                    _fit = gaussian2D_s2(loc, *opts).reshape(256,256)
+                elif len(opts) == 15:
+                    # pixel center location anti-correction
+                    opts_s[1], opts_s[2] = opts_s[1] - 0.5, opts_s[2] - 0.5
+                    opts_s[6], opts_s[7] = opts_s[6] - 0.5, opts_s[7] - 0.5
+                    opts_s[11], opts_s[12] = opts_s[11] - 0.5, opts_s[12] - 0.5
+                    # variance anti-correction
+                    opts_s[3], opts_s[4] = opts_s[3] * 3/2, opts_s[4] * 3/2
+                    opts_s[8], opts_s[9] = opts_s[8] * 3/2, opts_s[9] * 3/2
+                    opts_s[13], opts_s[14] = opts_s[13] * 3/2, opts_s[14] * 3/2
+                    # fit value
+                    _fit = gaussian2D_trible(loc, *opts).reshape(256,256)
+                _mse = (self.psf-_fit) ** 2
+                _mse = _mse[118:138,118:138]
+                _mse = _mse.mean() ** 0.5
+                return opts, _mse
+            else:
+                return opts
 
-        self.load_psf(psf)
+        self.load_psf(psfinfo)
         if shannon_rebuild:
             self.shannon_rebuild_psf()
         _mse = 1
@@ -148,7 +177,10 @@ class TelescopeOptics:
                 opts, _mse = self.fitting_gaussian()
         if auto_save and _mse < 7e-4:
             np.save(opts_file, opts)
-        return opts
+        if require_mse:
+            return opts, _mse
+        else:
+            return opts
     
     def pixel_scipy_integrator(self, obj, stamp, opts=None):
         if not opts:

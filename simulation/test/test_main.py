@@ -61,21 +61,28 @@ def test_image_archiver_correct():
 
     loc_list = torch.rand(1000,2)
     loc_list = torch.round(loc_list*1000)/1000 + 16
+    diff_mean = torch.empty((0))
+    diff_mse = torch.empty((0))
     for loc in loc_list:
         obj = Star(loc, 26)
         stamp = Stamp(torch.empty(32,32), 0,0)
         stamp = optic.pixel_integrator_trible(obj, stamp, method='taylor')
         stamp = torch.tensor(stamp.value)
         read_stamp = img_archv.read_image(obj)
-        fig, (ax1, ax2, ax3) = plt.subplots(1,3)
-        fig.set_size_inches(18,6)
-        ax1.imshow(stamp)
-        ax2.imshow(read_stamp)
-        im3 = ax3.imshow(stamp-read_stamp)
-        plt.colorbar(im3, ax=ax3)
-        plt.savefig(r"D:\work\new\crowdedfield\media\test_image_archiver_correct.png")
-        plt.show()
-        break
+        _diff = stamp - read_stamp
+        diff_mean = torch.cat([diff_mean, _diff.mean().unsqueeze(0)],dim=0)
+        diff_mse = torch.cat([diff_mse, torch.mean(_diff**2).unsqueeze(0)], dim=0)
+    fig, (ax1, ax2) = plt.subplots(1,2)
+    fig.set_size_inches(12,6)
+    ax1.set_title('diff mean')
+    im1 = ax1.scatter(loc_list[:,0].numpy(), loc_list[:,1].numpy(), c=diff_mean)
+    plt.colorbar(im1, ax=ax1)
+    ax2.set_title('diff mse')
+    im2 = ax2.scatter(loc_list[:,0].numpy(), loc_list[:,1].numpy(), c=diff_mse)
+    plt.colorbar(im2, ax=ax2)
+    plt.savefig(r"D:\work\new\crowdedfield\media\test_image_archiver_correct.png")
+    plt.show()
+
 
 if __name__ == '__main__':
     # test iterator more

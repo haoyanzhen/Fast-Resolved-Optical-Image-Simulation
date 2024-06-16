@@ -19,7 +19,7 @@ def test_three_gaussian_return_best_result():
     mse_list = list()
     for i, _ in enumerate(_chip):
         psfconfig = [os.path.join(FILE_DIR['psf_dir'], f'psfCube_ccd{_chip[i]}.h5'), f'/w_{_band[i]}/psf_{_psfc[i]}/psfMat']
-        optic.initial_psf(psf=psfconfig, auto_save=True)
+        optic.initial_psf(psfinfo=psfconfig, auto_save=True)
         try:
             optic.psf
         except AttributeError:
@@ -43,19 +43,47 @@ def test_three_gaussian_res():
     mse_list = list()
     for i, _ in enumerate(_chip):
         psfconfig = [os.path.join(FILE_DIR['psf_dir'], f'psfCube_ccd{_chip[i]}.h5'), f'/w_{_band[i]}/psf_{_psfc[i]}/psfMat']
-        optic.initial_psf(psf=psfconfig, auto_save=True)
+        opts, _mse = optic.initial_psf(psfinfo=psfconfig, auto_save=True, require_mse=True)
+        mse_list.append(_mse)
+    print(mse_list)
+    idx = np.where(np.array(mse_list)>7e-4)[0]
+    print(idx)
+
+    for i in idx:
+        i = int(i)
+        print(f'name: {_chip[i]}_{_band[i]}_{_psfc[i]}, mse: {mse_list[i]}')
+    plt.plot(mse_list, 'bx')
+    plt.title('test_three_gaussian_res')
+    plt.savefig(r"D:\work\new\crowdedfield\media\test_three_gaussian_res.png")
+    plt.show()
+
+def test_taylor_integrator_res():
+    optic = TelescopeOptics()
+    chipid = [6,7,8,9,11,12,13,14,15,16,17,18,19,20,22,23,24,25]
+    band = [1,2,3,4]
+    psfcp = np.array([5,15,25])
+    x,y = np.meshgrid(psfcp,psfcp)
+    psfcid = (y-1)*30 + x
+    psfcid = psfcid.reshape(-1)
+    _chip, _band, _psfc = np.array(np.meshgrid(chipid, band, psfcid)).reshape(3,-1)
+    mse_list = list()
+    for i, _ in enumerate(_chip):
+        psfconfig = [os.path.join(FILE_DIR['psf_dir'], f'psfCube_ccd{_chip[i]}.h5'), f'/w_{_band[i]}/psf_{_psfc[i]}/psfMat']
+        optic.initial_psf(psfinfo=psfconfig, auto_save=True)
         try:
             optic.psf
         except AttributeError:
             optic.load_psf(psfconfig)
-        fit = optic.pixel_integrator_trible(Star((128,128),20), Stamp(np.empty((256,256)),0,0))
-        mse = (np.sum((optic.psf-fit.value.detach().numpy())**2)/np.prod(optic.psf.shape))**0.5
+        reint = optic.pixel_integrator_trible(Star((128,128),20), Stamp(np.empty((256,256)),0,0))
+        mse = (np.sum((optic.psf-reint.value.detach().numpy())**2)/np.prod(optic.psf.shape))**0.5
         mse_list.append(mse)
     print(mse_list)
-    plt.plot(mse_list,'x')
-    plt.savefig(r"D:\work\new\crowdedfield\media\test_three_gaussian_res.png")
+    plt.plot(mse_list,'cx')
+    plt.title('test_taylor_integrator_res')
+    plt.savefig(r"D:\work\new\crowdedfield\media\test_taylor_integrator_res.png")
+    plt.show()
 
-def test_taylor_integrator_res():
+def test_integrators_diff():
     optics = TelescopeOptics()
     res_list = list()
     mse_list = list()
@@ -82,4 +110,5 @@ def test_taylor_integrator_res():
 if __name__ == '__main__':
     # test_three_gaussian_return_best_result()
     test_three_gaussian_res()
-    # test_taylor_integrator_res
+    # test_taylor_integrator_res()
+    # test_integrators_diff()

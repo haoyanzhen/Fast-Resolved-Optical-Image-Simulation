@@ -55,7 +55,7 @@ Date:   2024-05-28
     <td>拟合结果与PSF残差小于1e-2</td>
     <td>按照底片位置选取3*3的9个方块进行残差测试
     <td>test_three_gaussian_res
-    <td>W
+    <td>P
     <td>-
     <td>-
   </tr>
@@ -109,7 +109,7 @@ Date:   2024-05-28
   <tr>
     <td>多元方法与理论数量和排序比较</td>
     <td>test_iterator_more</td>
-    <td>pass</td>
+    <td>P</td>
     <td>通过，但由于数量无法准确预测，对比尚待改进</td>
     <td>改进了数量预测，实验与计算符合很好</td>
   </tr>
@@ -118,8 +118,8 @@ Date:   2024-05-28
     <td>所有目标都能在存档器中快速找到正确对应的图像
     <td>在目标参数空间随机采样1000次，将重新仿真和存档器调取结果相减，检查其残差
     <td>test_image_archiver_correct
-    <td>W
-    <td>-
+    <td>P
+    <td>速度很快
     <td>-
   </tr>
   <tr>
@@ -220,6 +220,8 @@ def test_chip_bk_pass():
 测试结果：天光背景的像素值按照下图分布
 ![background_value_distribution](../../media/background_value_distribution.png)
 
+修改：将天光背景的基值设置为由深空的25mag按照150s曝光时间得到的流量值。
+
 #### qe可靠性
 
 1. 需求
@@ -268,6 +270,9 @@ def test_iterator_more():
 
 1. 需求： 所有产生的目标都能在该存档器中找到准确对应的图像
 2. 设计： 在目标参数空间随机采样1000次，并重新仿真，与存档器调取结果相减，检查其残差量级
+
+结果：图像记录存档器的调取精度非常高，只有重复计算的数值误差，小于1e-11。调取结果与重新仿真的差异见图。
+![test_image_archiver_correct](../../media/test_image_archiver_correct.png)
 
 ### utils工具模块可靠性
 
