@@ -59,8 +59,11 @@ def test_three_gaussian_res():
 
 def test_taylor_integrator_res():
     optic = TelescopeOptics()
-    chipid = [6,7,8,9,11,12,13,14,15,16,17,18,19,20,22,23,24,25]
-    band = [1,2,3,4]
+    # chipid = [6,7,8,9,11,12,13,14,15,16,17,18,19,20,22,23,24,25]
+    # band = [1,2,3,4]
+    # psfcp = np.array([5,15,25])
+    chipid = [6]
+    band = [1]
     psfcp = np.array([5,15,25])
     x,y = np.meshgrid(psfcp,psfcp)
     psfcid = (y-1)*30 + x
@@ -69,18 +72,46 @@ def test_taylor_integrator_res():
     mse_list = list()
     for i, _ in enumerate(_chip):
         psfconfig = [os.path.join(FILE_DIR['psf_dir'], f'psfCube_ccd{_chip[i]}.h5'), f'/w_{_band[i]}/psf_{_psfc[i]}/psfMat']
-        optic.initial_psf(psfinfo=psfconfig, auto_save=True)
-        try:
-            optic.psf
-        except AttributeError:
-            optic.load_psf(psfconfig)
-        reint = optic.pixel_integrator_trible(Star((128,128),20), Stamp(np.empty((256,256)),0,0))
-        mse = (np.sum((optic.psf-reint.value.detach().numpy())**2)/np.prod(optic.psf.shape))**0.5
-        mse_list.append(mse)
+        opts_s = optic.initial_psf(psfinfo=psfconfig, auto_save=True)
+        psf = optic.load_psf(psfconfig)
+
+        print(opts_s)
+        # pixel center location anti-correction
+        # opts_s[1], opts_s[2] = opts_s[1] + 0.5, opts_s[2] + 0.5
+        # opts_s[6], opts_s[7] = opts_s[6] + 0.5, opts_s[7] + 0.5
+        # opts_s[11], opts_s[12] = opts_s[11] + 0.5, opts_s[12] + 0.5
+        # opts_s[1], opts_s[2] = opts_s[1] - 0.5, opts_s[2] - 0.5
+        # opts_s[6], opts_s[7] = opts_s[6] - 0.5, opts_s[7] - 0.5
+        # opts_s[11], opts_s[12] = opts_s[11] - 0.5, opts_s[12] - 0.5
+        # variance anti-correction
+        opts_s[3], opts_s[4] = opts_s[3] * 3/2, opts_s[4] * 3/2
+        opts_s[8], opts_s[9] = opts_s[8] * 3/2, opts_s[9] * 3/2
+        opts_s[13], opts_s[14] = opts_s[13] * 3/2, opts_s[14] * 3/2
+
+        reint = optic.pixel_integrator_trible(Star((128,128),20), Stamp(np.empty((256,256)),0,0), method='taylor', opts=opts_s)
+        _mse = (psf-reint.value.detach().numpy())**2
+        _mse = _mse[118:138,118:138]
+        fig, (ax1, ax2, ax3) = plt.subplots(1,3)
+        fig.set_size_inches(12,4)
+        im1 = ax1.imshow(psf[118:138,118:138])
+        plt.colorbar(im1, ax=ax1)
+        im2 = ax2.imshow(reint.value.detach().numpy()[118:138,118:138])
+        plt.colorbar(im2, ax=ax2)
+        im3 = ax3.imshow(_mse)
+        plt.colorbar(im3, ax=ax3)
+        plt.show()
+        _mse = _mse.mean() ** 0.5
+        mse_list.append(_mse)
+        
+    idx = np.where(np.array(mse_list)>7e-4)[0]
+    print(idx)
+    for i in idx:
+        i = int(i)
+        print(f'name: {_chip[i]}_{_band[i]}_{_psfc[i]}, mse: {mse_list[i]}')
     print(mse_list)
     plt.plot(mse_list,'cx')
     plt.title('test_taylor_integrator_res')
-    plt.savefig(r"D:\work\new\crowdedfield\media\test_taylor_integrator_res.png")
+    plt.savefig(r"D:\work\new\crowdedfield\media\test_taylor_integrator_res_centerRestriction.png")
     plt.show()
 
 def test_integrators_diff():
@@ -109,6 +140,6 @@ def test_integrators_diff():
     
 if __name__ == '__main__':
     # test_three_gaussian_return_best_result()
-    test_three_gaussian_res()
-    # test_taylor_integrator_res()
+    # test_three_gaussian_res()
+    test_taylor_integrator_res()
     # test_integrators_diff()

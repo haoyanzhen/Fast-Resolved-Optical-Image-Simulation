@@ -114,6 +114,16 @@ class Image_Archiver:
         return self.img_archive[idx]
 
 
+class SimRandGenerator():
+    def __init__(self) -> None:
+        pass
+        
+    def rand_star(self):
+        pass
+
+    def rand_list(self):
+        pass
+
 class SimIterator():
     def __init__(self, toptic=TelescopeOptics(), logger=None) -> None:
         self.loc0 = torch.tensor(CHIP_SIM['start_loc'])

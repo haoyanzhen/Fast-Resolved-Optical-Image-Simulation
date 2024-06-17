@@ -33,7 +33,7 @@ Date:   2024-05-28
     <td>-
   </tr>
   <tr>
-    <th rowspan=4>optics</th>
+    <th rowspan=5>optics</th>
     <td rowspan=1>香农重构</td>
     <td bgcolor='#3cb3e6'>添加PSF非正方矩阵的容错率</td>
     <td>添加相应的扩展算法
@@ -53,17 +53,25 @@ Date:   2024-05-28
   </tr>
   <tr>
     <td>拟合结果与PSF残差小于1e-2</td>
-    <td>按照底片位置选取3*3的9个方块进行残差测试
+    <td>按照底片位置选取3*3的9个方块进行拟合结果与香农重构后的离散序列的残差测试
     <td>test_three_gaussian_res
     <td>P
     <td>-
     <td>-
   </tr>
   <tr>
-    <td rowspan=1>泰勒展开积分</td>
-    <td>与传统数值积分残差低于1e-5</td>
-    <td>改变像素相位测试残差</td>
+    <td rowspan=2>泰勒展开积分</td>
+    <td>与psf残差低于1e-3</td>
+    <td>按照底片位置选取3*3的9个方块进行重积分与香农重构前PSF的残差测试</td>
     <td>test_taylor_integrator_res
+    <td>W
+    <td>-
+    <td>-
+  </tr>
+  <tr>
+    <td>与传统数值积分残差低于1e-5</td>
+    <td>改变像素相位测试两种积分的残差</td>
+    <td>test_integrators_diff
     <td>W
     <td>-
     <td>-

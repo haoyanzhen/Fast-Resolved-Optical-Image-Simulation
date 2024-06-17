@@ -201,7 +201,7 @@ class TelescopeOptics:
         return stamp
     
     def pixel_taylor_integrator(self, obj, stamp, opts=None, center_mask=6, nomask=True, integral_order=2):
-        if not opts:
+        if opts is None:
             opts = self.goptsS
         x_array = np.linspace(stamp.x + 0.1, stamp.x + stamp.w - 0.1, stamp.w * 5)
         y_array = np.linspace(stamp.y + 0.1, stamp.y + stamp.h - 0.1, stamp.h * 5)
@@ -268,7 +268,7 @@ class TelescopeOptics:
 
     def pixel_integrator_trible(self, obj, stamp, method='taylor', opts=None):
         # self.logger.t4('pixel integrator trible')
-        if not opts:
+        if opts is None:
             opts = self.goptsT
         a, mu1, mu2, sigma1, sigma2, \
         ap, mu1p, mu2p, sigma1p, sigma2p, \
