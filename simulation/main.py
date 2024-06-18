@@ -101,17 +101,25 @@ class Image_Archiver:
             img_archive_data = torch.stack(self.img_archive)
             torch.save(img_archive_data, save_path)
 
-    def read_image(self, obj):
-        loc = obj.loc
-        loc = torch.frac(loc)
+    def read_image(self, obj, replace=False):
+        loc = torch.tensor(obj.loc)
+        loc_frac = torch.frac(loc)
         # loc = torch.round(loc*1000)  # avoid numerical offset in compare
         # match = torch.all(loc == self.loc_table, dim=1)
         # idx = torch.where(match)
-        loc = torch.round(loc*1000)
-        idx = torch.floor(loc[0]*1000 + loc[1])
+        loc_frac = torch.round(loc_frac*1000)
+        idx = torch.floor(loc_frac[0]*1000 + loc_frac[1])
         idx = idx.int()
+        img = self.img_archive[idx]
+        if replace:
+            loc_floor = torch.floor(loc)
+            left = 16 - loc_floor[0]
+            right = left + 16
+            bottom = 16 - loc_floor[1]
+            top = bottom + 16
+            obj.load_stamp(Stamp(img[left:right, bottom:top], 0, 0))
 
-        return self.img_archive[idx]
+        return img
 
 
 class SimRandGenerator():
@@ -129,6 +137,7 @@ class SimIterator():
         self.loc0 = torch.tensor(CHIP_SIM['start_loc'])
         self.toptic = toptic
         self.logger = logger
+        self.Archive = Image_Archiver(auto_archive=True, auto_save=True)
         self.objset = {}
 
     def run(self, num_star, num_galaxy, mode='name'):
@@ -175,7 +184,7 @@ class SimIterator():
                             objlist.append(Star(objps[int(obji*2), int((obji+1)*2)], objps[int(obji-len(objps)/3)]))
                         filename = self.savename_parse(objlist)
                         filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
-                        self.painting(objlist, filepath)
+                        self.painting(objlist, filepath, archive = self.Archive)
             elif numid < maxnum:
                 # update loc grid
                 if numid == 1:
@@ -221,10 +230,14 @@ class SimIterator():
         savename = savename[:len(prefix)] + f'_s{num_star}g{num_galaxy}' + savename[len(prefix):]
         return savename
 
-    def painting(self, objs, savepath=None):
+    def painting(self, objs, savepath=None, archive=None):
         self.logger.t3("gaussian pixel integral")
-        for obj in objs:
-            self.toptic.gauss_pixint(obj)
+        if archive is not None:
+            for obj in objs:
+                self.Archive.read_image(obj, replace=True)
+        else:
+            for obj in objs:
+                self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['chip_single_size']), 0, 0), method='taylor', replace=True)
 
         self.logger.t3("CCD chip effect adding")
         chip = CCDchip([0,0])

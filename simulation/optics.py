@@ -182,25 +182,29 @@ class TelescopeOptics:
         else:
             return opts
     
-    def pixel_scipy_integrator(self, obj, stamp, opts=None):
-        if not opts:
+    def pixel_scipy_integrator(self, obj, stamp, opts=None, replace=False):
+        if opts is None:
             opts = self.goptsS
         x, y = np.meshgrid(np.arange(stamp.x, stamp.x+stamp.w), np.arange(stamp.y, stamp.y+stamp.h))
         x = x.reshape(-1)
         y = y.reshape(-1)
         # psf center location correction
-        opts[1] = obj.x - 128 + opts[1]
-        opts[2] = obj.y - 128 + opts[2]
+        a, mu1, mu2, sigma1, sigma2 = opts
+        mu1 = obj.x - 128 + mu1
+        mu2 = obj.y - 128 + mu2
         pix = []
         for idx in range(len(x)):
-            integral, error = dblquad(gaussian2D_s2x, y[idx], y[idx]+1, x[idx], x[idx]+1, args=params)
+            integral, error = dblquad(gaussian2D_s2x, y[idx], y[idx]+1, x[idx], x[idx]+1, args=(a, mu1, mu2, sigma1, sigma2))
             pix.append(integral)
         pix = np.array(pix).reshape(stamp.h, stamp.w)
-        stamp.flush(pix, stamp.x, stamp.y)
-        obj.load_stamp(stamp)
+        if replace:
+            stamp.flush(pix, stamp.x, stamp.y)
+            obj.load_stamp(stamp)
+        else:
+            stamp = Stamp(pix, stamp.x, stamp.y)
         return stamp
     
-    def pixel_taylor_integrator(self, obj, stamp, opts=None, center_mask=6, nomask=True, integral_order=2):
+    def pixel_taylor_integrator(self, obj, stamp, opts=None, replace=False, center_mask=6, nomask=True, integral_order=2):
         if opts is None:
             opts = self.goptsS
         x_array = np.linspace(stamp.x + 0.1, stamp.x + stamp.w - 0.1, stamp.w * 5)
@@ -262,11 +266,14 @@ class TelescopeOptics:
         
         grid_integral = grid_integral.reshape(stamp.h * 5, stamp.w * 5)
         pixel_integral = np.add.reduceat(np.add.reduceat(grid_integral, np.arange(0, stamp.h * 5, 5), axis=0), np.arange(0, stamp.w * 5, 5), axis=1)
-        stamp.flush(pixel_integral, stamp.x, stamp.y)
-        obj.load_stamp(stamp)
+        if replace:
+            stamp.flush(pixel_integral, stamp.x, stamp.y)
+            obj.load_stamp(stamp)
+        else:
+            stamp = Stamp(pixel_integral, stamp.x, stamp.y)
         return stamp
 
-    def pixel_integrator_trible(self, obj, stamp, method='taylor', opts=None):
+    def pixel_integrator_trible(self, obj, stamp, method='taylor', opts=None, replace=False):
         # self.logger.t4('pixel integrator trible')
         if opts is None:
             opts = self.goptsT
@@ -283,9 +290,14 @@ class TelescopeOptics:
             else:
                 print('ERROR: method should be \'taylor\' or \'scipy\'.')
 
-        return integrator(obj, stamp, opts=(a, mu1, mu2, sigma1, sigma2)) + \
-               integrator(obj, stamp, opts=(ap, mu1p, mu2p, sigma1p, sigma2p)) + \
-               integrator(obj, stamp, opts=(app, mu1pp, mu2pp, sigma1pp, sigma2pp))
+        integrate_stamp = integrator(obj, stamp, opts=(a, mu1, mu2, sigma1, sigma2))
+        integrate_stamp = integrate_stamp + integrator(obj, stamp, opts=(ap, mu1p, mu2p, sigma1p, sigma2p))
+        integrate_stamp = integrate_stamp + integrator(obj, stamp, opts=(app, mu1pp, mu2pp, sigma1pp, sigma2pp))
+
+        if replace:
+            obj.load_stamp(integrate_stamp)
+
+        return integrate_stamp
 
     def paint_with_mag(self, obj):
         flux_ratio = standard_flux / (10 ** (obj.mag/2.5))

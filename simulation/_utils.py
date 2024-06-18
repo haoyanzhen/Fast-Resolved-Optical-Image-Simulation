@@ -61,6 +61,9 @@ class Stamp:
     def to(self, dtype):
         self.value = self.value.to(dtype)
         return self.value
+    
+    def copy(self):
+        return Stamp(self.value, self.x, self.y)
 
     def __add__(self, stamp):  #TODO
         return self.add(stamp)

@@ -39,7 +39,7 @@ Date:   2024-01-18
 6. `initial_psf`: 初始化ps ，将此条之上所有函数进行了封装，新增了从文件中读取psf拟合参数以及将psf拟合参数保存至文件中的功能。
 7. `pixel_scipy_integrator`: 通过目标的底片位置确定高斯积分的数值节点，根据选用的高斯函数的积分形式，在整块底片上或一块固定大小的底片（尺寸可以通过输入变量调节）上进行积分，返回 `Stamp` 类。计算得到的stamp将通过`MockObject`的`load_stamp`方法载入为目标的类属性。
 8. `pixel_taylor_integrator`: 泰勒展开积分，将比`gauss_pixint`快一百倍，可以开启边缘阶数截断模式，详见[实验报告](./experiment.md#泰勒展开积分)
-9. `pixel_taylor_integrator_trible`: 三高斯函数的泰勒展开积分，是三次`pixel_taylor_integrator`的叠加
+9. `pixel_taylor_integrator_trible`: 三高斯函数的泰勒展开积分，是三次`pixel_taylor_integrator`的叠加。 ==关于其变量继承的bug解决，详见[测试设计文档](./test/test_design.md#泰勒展开积分与psf残差过大的问题debug)==
 
 其他需注意的问题：
 

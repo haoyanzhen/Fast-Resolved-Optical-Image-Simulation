@@ -33,7 +33,7 @@ Date:   2024-05-28
     <td>-
   </tr>
   <tr>
-    <th rowspan=5>optics</th>
+    <th rowspan=6>optics</th>
     <td rowspan=1>香农重构</td>
     <td bgcolor='#3cb3e6'>添加PSF非正方矩阵的容错率</td>
     <td>添加相应的扩展算法
@@ -60,8 +60,15 @@ Date:   2024-05-28
     <td>-
   </tr>
   <tr>
-    <td rowspan=2>泰勒展开积分</td>
-    <td>与psf残差低于1e-3</td>
+    <td rowspan=3>泰勒展开积分</td>
+    <td rowspan=2>与psf残差低于1e-3</td>
+    <td>残差过大的debug</td>
+    <td>test_taylor_integrator_res_debug
+    <td>P
+    <td>详细记录见<a href='#泰勒展开积分与psf残差过大的问题debug'>下文链接</a>
+    <td>-
+  </tr>
+  <tr>
     <td>按照底片位置选取3*3的9个方块进行重积分与香农重构前PSF的残差测试</td>
     <td>test_taylor_integrator_res
     <td>W
@@ -181,6 +188,22 @@ def test_three_gaussian_fitting_res():
 
 1. 需求： 泰勒展开积分与传统的数值积分残差足够小，小于1e-5量级。
 2. 设计： 改变不同的像素相位，测试泰勒展开积分与传统数值积分的残差。
+
+##### 泰勒展开积分与PSF残差过大的问题debug
+
+测试中发现泰勒展开积分结果与PSF残差过大，其表现有如下几种：
+
+- 部分残差较小，符合预期
+- 部分积分约为PSF的两倍
+- 部分积分非常小，且有明显的奇怪结构
+
+粗略判断原因，是由于三高斯的积分中部分积分重复，而部分积分消失所导致的。于是用debug窗口拉取stamp的值一行一行检查，发现问题如下：
+
+由于原本光学部分的`TelescopeOptics.pixel_integrator_trible`，其传入参数为一个`Stamp`类，并且该变量将传入三高斯的积分中。在积分函数中，计算得到的积分将会用以更改该变量，并将其重新作为输出。因此在`pixel_integrator_trible`中，所有的积分都是对该变量进行处理，后续的处理会覆盖前面的处理，并且在`pixel_integrator_trible`中叠加。
+
+解决方案可以是简单的对传入的`Stamp`类进行一个复制，建立不同内存地址的stamp示例。但考虑到这类内存继承在积分函数中不是很有必要，因此将其改为选择性继承：
+在该函数中加入`replace`参数，并默认其等于`False`，即返回一个新的内存地址的复制对象。在恒星团仿真中，可以将其设置为`True`，即直接返回输入后更改的stamp，且调用目标的`load_stamp`方法，将该stamp载入恒星属性中。
+同时对main中迭代器的`painting`函数和图像记录存档器的`read_image`函数做了对应修改。
 
 ```python
 def test_taylor_integrator_res():
