@@ -1,10 +1,12 @@
 import torch
 from config import *
-from _utils import Stamp
+from _utils import Stamp, Logger
 
 
 class CCDchip(object):
-    def __init__(self, oloc=[0,0]):
+    def __init__(self, oloc=[0,0], logger=None):
+        if logger is None:
+            logger = Logger()
         self.shape = CHIP_SIM['chip_single_size']
         self.Stamp = Stamp(torch.zeros(self.shape), oloc[0], oloc[1])
         self.stamp = self.Stamp.value

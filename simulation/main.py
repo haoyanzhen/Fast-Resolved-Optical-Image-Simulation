@@ -133,14 +133,33 @@ class SimRandGenerator():
         pass
 
 class SimIterator():
-    def __init__(self, toptic=TelescopeOptics(), logger=None) -> None:
+    def __init__(self, toptic=TelescopeOptics(), archiver=Image_Archiver(auto_archive=True, auto_save=True), logger=Logger()) -> None:
         self.loc0 = torch.tensor(CHIP_SIM['start_loc'])
         self.toptic = toptic
+        self.archiver = archiver
         self.logger = logger
-        self.Archive = Image_Archiver(auto_archive=True, auto_save=True)
         self.objset = {}
+        self.logger.t2("Simulation Iterator initial")
+        self.num_prediction()
+
+    def num_prediction(self):
+        num_pred = []
+        for i, num in enumerate([2,3,4,5,6,7]):
+            if num == 2:
+                locnum = len(distance_base_setting)-1 + len(distance_cwd_setting)-1
+            else:
+                locbase = len(distance_base)*len(distance_base_setting)
+                loccwd = len(distance_cwd)**2/2
+                locnum = locbase * 1.5**(-1) * loccwd * (1 - (1.5*loccwd)**(num-2)) / (1 - 1.5*loccwd)
+            magnum = len(mag_setting) ** num
+            objnum = locnum * magnum
+            num_pred.append(objnum)
+        self.num_pred = num_pred
+        return num_pred
 
     def run(self, num_star, num_galaxy, mode='name'):
+        self.time_start = time.time()
+        self.logger.t3('Simulation Iterator running. TIME: ' + time.strftime('%Y.%m.%d %H:%M:%S', time.localtime(self.time_start)))
         star_galaxy_num = [num_star, num_galaxy]
         num_total = num_galaxy + num_star
         self.objset[f's{num_star}g{num_galaxy}'] = torch.Tensor()
@@ -184,7 +203,8 @@ class SimIterator():
                             objlist.append(Star(objps[int(obji*2), int((obji+1)*2)], objps[int(obji-len(objps)/3)]))
                         filename = self.savename_parse(objlist)
                         filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
-                        self.painting(objlist, filepath, archive = self.Archive)
+                        self.painting(objlist, filepath, from_archive=True)
+                        self.logger.progressbar(f"{len(self.objset[setname])}/{self.num_pred[len(star_galaxy_num[0])]}  " + "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start))
             elif numid < maxnum:
                 # update loc grid
                 if numid == 1:
@@ -230,112 +250,41 @@ class SimIterator():
         savename = savename[:len(prefix)] + f'_s{num_star}g{num_galaxy}' + savename[len(prefix):]
         return savename
 
-    def painting(self, objs, savepath=None, archive=None):
-        self.logger.t3("gaussian pixel integral")
-        if archive is not None:
+    def painting(self, objs, savepath=None, from_archive=False):
+        self.logger.t4("gaussian pixel integral")
+        if from_archive:
             for obj in objs:
-                self.Archive.read_image(obj, replace=True)
+                self.archiver.read_image(obj, replace=True)
         else:
             for obj in objs:
                 self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['chip_single_size']), 0, 0), method='taylor', replace=True)
 
-        self.logger.t3("CCD chip effect adding")
+        self.logger.t4("CCD chip effect adding")
         chip = CCDchip([0,0])
         stamp = chip.run(objs)
 
-        if savepath:
+        if savepath is not None:
             self.logger.t3("save stamp")
             checkdir(savepath)
             self.save_stamp(stamp, savepath)
         return stamp
     
     def save_stamp(self, stamp, filepath):
+        self.logger.t4(f"saveing stamp: {filepath}")
         hdu0 = fits.PrimaryHDU()
         hdu1 = fits.ImageHDU(data=stamp.value)
         hdul = fits.HDUList([hdu0, hdu1])
         if os.path.exists(filepath):
             self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
         hdul.writeto(filepath,overwrite=True)
-        self.logger.info(f'save stamp to path: {filepath}')
+        self.logger.info(f'saved stamp to path: {filepath}')
         
-'''
-class Simulation():
-    def __init__(self, toptic=None, logger=None) -> None:
-        self.toptic = toptic
-        self.logger = logger
-    
-    def binary_painting(self, distance_setting, mag_setting, number_star_galaxy=None, galaxyShape_setting=None):
-        """_summary_
-
-        Args:
-            distance_setting (_type_): _description_
-            flux_setting (_type_): _description_
-            number_star_galaxy (_type_, optional): _description_. Defaults to None.
-            galaxyShape_setting (_type_, optional): _description_. Defaults to None.
-            set_galaxy_type (str, optional): "ellipse" or "spiral". Defaults to None.
-        """
-        # if len(distance_setting) != len(mag_setting):
-        #     raise CheckInputError('Input distance_setting and flux_setting have different length')
-        loc0 = torch.tensor([4, 4])
-        objid = 0
-        chipid = 0
-        objlist = list()
-        infolist = list()
-        if not number_star_galaxy:
-            for d in distance_setting:
-                for ma_idx, ma in enumerate(mag_setting):
-                    for mb in mag_setting[:ma_idx+1]:
-                        self.logger.t3("parameter determine")
-                        star1 = Star(pixloc=loc0, mag=ma)
-                        star1.id = objid
-                        objid += 1
-                        star2 = Star(loc0 + torch.tensor([0, d]), mb)
-                        star2.id = objid
-                        objid += 1
-                        objlist.append([star1, star2])
-                        infolist.append([d,ma,mb])
-
-                        if self.toptic:
-                            self.logger.t3("gaussian pixel integral")
-                            self.toptic.gauss_pixint(star1)
-                            self.toptic.gauss_pixint(star2)
-
-                            self.logger.t3("CCD chip effect adding")
-                            chip = CCDchip([0,0])
-                            stamp = chip.run([star1, star2])
-
-                            self.logger.t3("save stamp")
-                            filename = f'SINGLE_s2g0_d{number2title(d)}_ma{number2title(ma)}_mb{number2title(mb)}.fits'
-                            filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
-                            checkdir(filepath)
-                            save_stamp(stamp, filepath)
-                        chipid += 1
-        return objlist, infolist
-
-
-def save_stamp(self, stamp, filepath):
-    hdu0 = fits.PrimaryHDU()
-    hdu1 = fits.ImageHDU(data=stamp.value)
-    hdul = fits.HDUList([hdu0, hdu1])
-    if os.path.exists(filepath):
-        self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
-    hdul.writeto(filepath,overwrite=True)
-    self.logger.info(f'save stamp to path: {filepath}')
-'''
 
 if __name__ == "__main__":
-    # logger = Logger()
-    # logger.t1("Simulation v0.0")
-    # logger.t2("TelescopeOptics")
-    # toptic = TelescopeOptics()
-    # logger.t3("load psf")
-    # toptic.load_psf()
-    # logger.t3("fit gauss")
-    # toptic.fitting_gaussian()
-    # sim = Simulation(toptic, logger)
-    # for number in number_setting['star-star']:
-    #     stamplist = list()
-    #     if number == 2:
-    #         logger.t2("MockObject")
-    #         objlist, infolist = sim.binary_painting(toptic, distance_setting, mag_setting, logger=logger)
-    pass
+    logger = Logger()
+    logger.t1("Simulation v0.0")
+    toptic = TelescopeOptics(logger=logger)
+    toptic.initial_psf()
+    archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
+    simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
+    simite.run(num_star=5, num_galaxy=0, mode='paint')

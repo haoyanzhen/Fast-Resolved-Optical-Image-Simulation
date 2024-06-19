@@ -17,8 +17,11 @@ os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE"
 class TelescopeOptics:
     def __init__(self, logger=None):
         # self.load_psf(self)
-        if not logger:
+        if logger is None:
             self.logger = Logger()
+        else:
+            self.logger = logger
+        self.logger.t2("Telescope Optic Class creation")
 
     def _calculate_psf(self, x, y):
         r = torch.sqrt(x**2 + y**2)
@@ -121,7 +124,7 @@ class TelescopeOptics:
         return best_opts, best_mse
     
     def initial_psf(self, psfinfo=CHIP_SIM['psf'], opts_file=None, auto_save=False, shannon_rebuild=True, trible_gaussian=True, require_mse=False):
-        self.logger.t4('initial psf')
+        self.logger.t3('initial psf')
         if not opts_file:
             shannon_stat = ('s' if shannon_rebuild else '')
             gaussian_num = (3 if trible_gaussian else 1)

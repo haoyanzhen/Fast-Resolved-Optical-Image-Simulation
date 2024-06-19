@@ -204,6 +204,12 @@ def number2title(number):
     numerical_value = int(numerical_value)
     return "%dP%d" % (numerical_value, digit)
 
+# 将秒数转化为时分秒的格式
+def s2hms(second):
+    h = second // 3600
+    m = (second - h*3600) // 60
+    s = second % 60
+    return (h, m, s)
 
 #############################
 # calibration function
