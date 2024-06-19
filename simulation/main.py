@@ -129,7 +129,16 @@ class SimRandGenerator():
     def rand_star(self):
         pass
 
-    def rand_list(self):
+    def rand_objs(self):
+        pass
+
+    def rand_objlist(self):
+        pass
+
+    def paint(self):
+        pass
+
+    def save_stamp(self):
         pass
 
 class SimIterator():
