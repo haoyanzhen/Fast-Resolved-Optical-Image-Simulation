@@ -75,6 +75,8 @@ class TelescopeOptics:
 
         x,y = np.meshgrid(np.arange(psf.shape[0]), np.arange(psf.shape[1]))
         loc = np.concatenate([x.reshape(1,-1),y.reshape(1,-1)], axis=0)
+        bounds = ([-1, 120, 120, 0.5, 0.5, -1, 120, 120, 0.5, 0.5, -1, 120, 120, 0.5, 0.5],
+                  [1, 135, 135, 10, 10, 1, 135, 135, 10, 10, 1, 135, 135, 10, 10])
         p0_A, _, _, p0_sigma, _ = opts
         p0_A *= np.linspace(-2,2,21)
         p0_sigma *= np.linspace(0,2,11)[1:]
@@ -91,7 +93,7 @@ class TelescopeOptics:
             _p0 = p0_list[_p0]
             try:
                 # _opts, cov = curve_fit_time_limited(gaussian2D_trible, loc, psf.reshape(-1), p0=_p0.reshape(-1))
-                _opts, cov = curve_fit(gaussian2D_trible, loc, psf.reshape(-1), p0=_p0.reshape(-1))
+                _opts, cov = curve_fit(gaussian2D_trible, loc, psf.reshape(-1), p0=_p0.reshape(-1), bounds=bounds)
                 _fit = gaussian2D_trible(loc, *_opts).reshape(256,256)
                 _mse = (psf-_fit) ** 2
                 _mse = _mse[118:138,118:138]
@@ -300,10 +302,22 @@ class TelescopeOptics:
         return integrate_stamp
 
     def paint_with_mag(self, obj):
-        flux_ratio = standard_flux / (10 ** (obj.mag/2.5))
+        flux_ratio = params['standard_flux'] / (10 ** (obj.mag/2.5))
         obj.stamp.value = obj.stamp.value * flux_ratio
         return obj.stamp
         
+    def delete_psf_file(self, psfinfo=None, psffile=None, shannon_rebuild=True, trible_gaussian=True):
+        if psffile is not None:
+            os.system(f'del {psffile}')
+        elif type(psfinfo) is list:
+            shannon_stat = ('s' if shannon_rebuild else '')
+            gaussian_num = (3 if trible_gaussian else 1)
+            psf_id = re.findall(r'\d+', '_'.join(psfinfo))
+            psf_id.pop(1)
+            opts_file = 'psf' + '_'.join(psf_id) + f'_fit_{shannon_stat}{gaussian_num}.npy'
+            opts_file = os.path.join(FILE_DIR['psf_fit_dir'], opts_file)
+            self.logger.info(f'DEL: opt file path: {opts_file}')
+            os.system(f'del {opts_file}')
         
     '''
     def interp_psf(self):

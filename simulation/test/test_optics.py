@@ -59,21 +59,31 @@ def test_three_gaussian_res():
 
 def test_taylor_integrator_res_debug():
     optic = TelescopeOptics()
-    # chipid = [6,7,8,9,11,12,13,14,15,16,17,18,19,20,22,23,24,25]
-    # band = [1,2,3,4]
-    # psfcp = np.array([5,15,25])
-    chipid = [6,7,8]
-    band = [1]
-    # psfcp = np.array([5,15,25])
-    # x,y = np.meshgrid(psfcp,psfcp)
-    # psfcid = (y-1)*30 + x
-    # psfcid = psfcid.reshape(-1)
-    psfcid = [1,435,135]
-    # _chip, _band, _psfc = np.array(np.meshgrid(chipid, band, psfcid)).reshape(3,-1)
-    _chip, _band, _psfc = [6,7], [1,1], [135,135]
+    # oral
+    chipid = [6,7,8,9,11,12,13,14,15,16,17,18,19,20,22,23,24,25]
+    band = [1,2,3,4]
+    psfcp = np.array([5,15,25])
+    psfcp = np.array([5,15,25])
+    x,y = np.meshgrid(psfcp,psfcp)
+    psfcid = (y-1)*30 + x
+    psfcid = psfcid.reshape(-1)
+    _chip, _band, _psfc = np.array(np.meshgrid(chipid, band, psfcid)).reshape(3,-1)
+    # bug test
+    # chipid = [6,7,8]
+    # band = [1]
+    # psfcid = [1,435,135]
+    # single test
+    # _chip, _band, _psfc = [6,7], [1,1], [135,135]
+    # _chip, _band, _psfc = [20], [2], [435]
+    # bad test
+    bad_id = [117, 137, 160, 183, 283, 309, 347, 398, 406, 455, 456, 481, 596, 636]
+    _chip, _band, _psfc = _chip[bad_id], _band[bad_id], _psfc[bad_id]
+    _chip
     mse_list = list()
     for i, _ in enumerate(_chip):
         psfconfig = [os.path.join(FILE_DIR['psf_dir'], f'psfCube_ccd{_chip[i]}.h5'), f'/w_{_band[i]}/psf_{_psfc[i]}/psfMat']
+        # optic.delete_psf_file(psfconfig)
+        
         opts_s = optic.initial_psf(psfinfo=psfconfig, auto_save=True)
         psf = optic.load_psf(psfconfig)
 
@@ -116,7 +126,7 @@ def test_taylor_integrator_res_debug():
         _mse_reint_fit = _mse_reint - _mse_fit
 
         fig, ((ax1, ax2, ax3),(ax4,ax5,ax6)) = plt.subplots(2,3)
-        fig.set_size_inches(12,8)
+        fig.set_size_inches(9,6)
         im1 = ax1.imshow(psf[118:138,118:138])
         plt.colorbar(im1, ax=ax1)
         im2 = ax2.imshow(_fit[118:138,118:138])
@@ -190,29 +200,31 @@ def test_integrators_diff():
     optics = TelescopeOptics()
     res_list = list()
     mse_list = list()
-    x, y = np.random.rand(2,10)
+    x, y = np.random.rand(2,1000)
     x = x.reshape(-1) + 10
     y = y.reshape(-1) + 10
     optics.initial_psf()
     for i,_ in enumerate(x):
-        obj = Star((x[i],y[i]), 19, 0, 0)
-        stamp_taylor = optics.pixel_integrator_trible(obj, Stamp(np.empty(20,20),0,0),method='taylor')
-        stamp_scipy  = optics.pixel_integrator_trible(obj, Stamp(np.empty(20,20),0,0),method='scipy')
+        obj = Star((x[i],y[i]), 19)
+        stamp_taylor = optics.pixel_integrator_trible(obj, Stamp(np.empty((20,20)),0,0), method='taylor')
+        stamp_scipy  = optics.pixel_integrator_trible(obj, Stamp(np.empty((20,20)),0,0), method='scipy')
         res_list.append(stamp_taylor.value-stamp_scipy.value)
-        mse = (np.sum((stamp_taylor.value-stamp_scipy.value)**2)/np.prod(stamp_taylor))**0.5
+        mse = (torch.mean((stamp_taylor.value-stamp_scipy.value)**2))**0.5
         mse_list.append(mse)
-    plt.scatter(mse_list)
+    print(mse_list)
+    plt.plot(mse_list, 'cx')
+    plt.savefig(r"D:\work\new\crowdedfield\media\test_integrators_diff.png")
     plt.show()
-    fig, ((p1,p2,p3,p4,p5),(p6,p7,p8,p9,p10)) = plt.subplots(2,5)
-    subps = ((p1,p2,p3,p4,p5),(p6,p7,p8,p9,p10))
-    for i,subi in enumerate(subps):
-        imi = subi.imshow(res_list[i])
-        plt.colorbar(imi, ax=subi)
-    fig.show()
+    # fig, ((p1,p2,p3,p4,p5),(p6,p7,p8,p9,p10)) = plt.subplots(2,5)
+    # subps = (p1,p2,p3,p4,p5,p6,p7,p8,p9,p10)
+    # for i,subi in enumerate(subps):
+    #     imi = subi.imshow(res_list[i])
+    #     plt.colorbar(imi, ax=subi)
+    # plt.show()
     
 if __name__ == '__main__':
     # test_three_gaussian_return_best_result()
     # test_three_gaussian_res()
     # test_taylor_integrator_res_debug()
-    test_taylor_integrator_res()
-    # test_integrators_diff()
+    # test_taylor_integrator_res()
+    test_integrators_diff()

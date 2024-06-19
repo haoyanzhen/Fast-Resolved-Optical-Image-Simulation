@@ -19,14 +19,10 @@ class CCDchip(object):
         x = torch.arange(self.shape[0])
         y = torch.arange(self.shape[1])
         xgrid, ygrid = torch.meshgrid(x, y)
-        k1, k2, b1, b2 = torch.randn(4) / params['bg_slope_max']
-        b1, b2 = torch.abs(b1) * 10, torch.abs(b2) * 10
-        bg = (k1 * xgrid + b1) * (k2 * ygrid + b2)
-        bg = bg - bg.min() + torch.abs(bg.min()) * torch.rand(1)
-        bg = bg / (bg.max() * (torch.abs(torch.randn(1))*0.1+0.9)) * params['bg_max']
-        bg += torch.abs(torch.randn(1) * 2) + 2
-        # bg = bg - bg.min()
-        # bg = bg / bg.max() * params['bg_max']
+        k1, k2 = torch.randn(2) * params['bg_slope_max']
+        b = (0.9 + 0.1 * torch.randn(1)) * 0.074 * params['standard_flux'] / (10 ** (params['bg_mag']/2.5))
+        bg = (k1 * xgrid + k2 * ygrid + b)
+        # print(k1, k2, b)
         self.stamp += torch.poisson(bg)
         return bg
 
@@ -80,7 +76,7 @@ class CCDchip(object):
         pass
     
     def readout_noise(self):
-        readout = torch.abs(torch.randn(self.shape) * params['readout_noise_sigma']) + params['readout_noise_min']
+        readout = torch.randn(self.shape) * params['readout_noise_sigma']
         self.stamp += readout
         return readout
     

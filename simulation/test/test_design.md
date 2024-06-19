@@ -7,9 +7,27 @@ Date:   2024-05-28
 
 ## 一览表
 
+<style>
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+ 
+table, th, td {
+  border: 1px solid black;
+}
+ 
+/* 使得表格内容自动换行 */
+td {
+  max-width: 150px; /* 设置一个最大宽度，防止内容过宽 */
+}
+</style>
+
 <table border='1'>
   <thead>
-    <caption>功能可靠性</caption>
+    <caption>
+      <font size=6>功能可靠性</font>
+    </caption>
   </thead>
   <tbody>
   <tr>
@@ -71,15 +89,15 @@ Date:   2024-05-28
   <tr>
     <td>按照底片位置选取3*3的9个方块进行重积分与香农重构前PSF的残差测试</td>
     <td>test_taylor_integrator_res
-    <td>W
-    <td>-
+    <td>P
+    <td>详细记录见<a href='#高斯拟合中sigma过小导致的拟合问题'>下文链接</a>
     <td>-
   </tr>
   <tr>
     <td>与传统数值积分残差低于1e-5</td>
     <td>改变像素相位测试两种积分的残差</td>
     <td>test_integrators_diff
-    <td>W
+    <td>P
     <td>-
     <td>-
   </tr>
@@ -90,8 +108,8 @@ Date:   2024-05-28
     <td>随机跑一万次图像，做数值分布</td>
     <td>test_chip_bg_pass</td>
     <td>P</td>
-    <td>基本满足中间凸出，低值偏大的分布
-    <td>新版本chip的bg加了至少为2个像素的辉光
+    <td>基本满足中间凸出，低值偏大的分布。新版本chip的bg加了至少为2个像素的辉光。
+    <td>更新版本后背景的生成以g波段26星等为基底，添加了随机斜率和背景波动。
   </tr>
   <tr>
     <td rowspan=1>qe</td>
@@ -137,13 +155,111 @@ Date:   2024-05-28
     <td>速度很快
     <td>-
   </tr>
+  </tbody>
+</table>
+
+<table border='1'>
+  <thead>
+    <caption>
+      <font size=6>科学性</font>
+    </caption>
+  </thead>
+  <tbody>
   <tr>
-    <th rowspan=1></th>
-    <td rowspan=1></td>
-    <td ></td>
-    <td></td>
-    <td></td>
-    <td></td>
+    <th>模块
+    <th>功能
+    <th>需求
+    <th>当前状态
+  </tr>
+  <tr>
+    <td rowspan=2>目标
+    <td rowspan=2>目标光谱
+    <td>光谱曲线是否符合实际
+    <td>暂不考虑
+  </tr>
+  <tr>
+    <td>光谱类型分布是否符合实际
+    <td>暂不考虑
+  </tr>
+  <tr>
+    <td rowspan=5>光学
+    <td rowspan=2>PSF
+    <td>PSF是否符合实际
+    <td>可以考虑更新PSF
+  </tr>
+  <tr>
+    <td>是否考虑出现故障的PSF情况，如脏点和失焦
+    <td>在特定需求下，可以考虑做一定程度的仿真
+  </tr>
+  <tr>
+    <td rowspan=3>PSF拟合
+    <td>PSF拟合是否符合PSF性质
+    <td>可以考虑
+  </tr>
+  <tr>
+    <td>是否需要插值
+    <td>暂不考虑
+  </tr>
+  <tr>
+    <td>密集场的PSF变化是否较大
+    <td>暂不考虑
+  </tr>
+  <tr>
+    <td rowspan=9>底片
+    <td rowspan=2>天光背景
+    <td>天光背景亮度是否符合实际
+    <td>可以调研
+  </tr>
+  <tr>
+    <td>特殊的天光背景
+    <td>可以考虑星团的特殊天光背景
+  </tr>
+  <tr>
+    <td>qe
+    <td>qe是否符合实际
+    <td>暂不考虑
+  </tr>
+  <tr>
+    <td>flat
+    <td>flat是否符合实际
+    <td>可以调研
+  </tr>
+  <tr>
+    <td rowspan=2>dark
+    <td>dark随温度的变化
+    <td>可以调研
+  </tr>
+  <tr>
+    <td>dark是否需要泊松采样
+    <td>可以调研
+  </tr>
+  <tr>
+    <td rowspan=2>cti trial
+    <td>形状是否符合实际
+    <td>暂不考虑
+  </tr>
+  <tr>
+    <td>分布强度是否符合实际
+    <td>暂不考虑
+  </tr>
+  <tr>
+    <td>readout
+    <td>readout是否符合实际
+    <td>暂不考虑
+  </tr>
+  <tr>
+    <td rowspan=3>遍历
+    <td rowspan=3>仿真目标参数设计
+    <td>参数是否满足实际
+    <td>可以优化
+  </tr>
+  <tr>
+    <td>参数是否符合CSST的观测能力
+    <td>可以调研
+  </tr>
+  <tr>
+    <td>遍历的参数设计是否能覆盖大多数情况
+    <td>可以调研
   </tr>
   </tbody>
 </table>
@@ -164,7 +280,7 @@ Date:   2024-05-28
 1. 需求： 目前的香农重构只有在输入psf矩阵满足方形时成立，其他形状会报错
 2. 设计： 添加相应的扩展算法，提高容错率
 
-#### 三高斯拟合可靠性
+#### ==三高斯拟合可靠性==
 
 1. 需求： 拟合能够稳定输出一个最优结果；最终的拟合结果与PSF残差较小
 2. 设计： 更改拟合方式，或者加入时间限定，或者在固定数量里择取最优结果；按照底片位置选择3*3的9个PSF方块，测试其拟合残差
@@ -184,10 +300,21 @@ def test_three_gaussian_fitting_res():
 加入时间限制的三高斯拟合结果：
 ![test_three_gaussian_return_best_result](../../media/test_three_gaussian_return_best_result.png)
 
-#### 泰勒展开积分可靠性
+对三高斯拟合进行限制，限制其精度必须达到一定精度后方可输出与保存。
+
+三高斯拟合残差结果：
+![test_three_gaussian_res](../../media/test_three_gaussian_res.png)
+
+#### ==泰勒展开积分可靠性==
 
 1. 需求： 泰勒展开积分与传统的数值积分残差足够小，小于1e-5量级。
 2. 设计： 改变不同的像素相位，测试泰勒展开积分与传统数值积分的残差。
+
+Taylor展开积分残差：
+![test_taylor_integrator_res](../../media/test_taylor_integrator_res.png)
+
+Taylor与scipy积分残差：
+![test_integrators_diff](../../media/test_integrators_diff.png)
 
 ##### 泰勒展开积分与PSF残差过大的问题debug
 
@@ -204,6 +331,18 @@ def test_three_gaussian_fitting_res():
 解决方案可以是简单的对传入的`Stamp`类进行一个复制，建立不同内存地址的stamp示例。但考虑到这类内存继承在积分函数中不是很有必要，因此将其改为选择性继承：
 在该函数中加入`replace`参数，并默认其等于`False`，即返回一个新的内存地址的复制对象。在恒星团仿真中，可以将其设置为`True`，即直接返回输入后更改的stamp，且调用目标的`load_stamp`方法，将该stamp载入恒星属性中。
 同时对main中迭代器的`painting`函数和图像记录存档器的`read_image`函数做了对应修改。
+
+##### 高斯拟合中sigma过小导致的拟合问题
+
+测试发现拟合与重积分存在部分明显差异，见图.
+![gaussian_fit_problem_in_plot_array](../../media/gaussian_fit_problem_in_plot_array.png)
+
+此差异是由于高斯拟合的散点采样造成的。当高斯拟合的 $\sigma$ 值足够小时，如小于0.5，那么当对应的 $\mu$ 值偏离整数格点时，高斯函数值会急速下降。而由于高斯拟合是基于整数格点进行的，所以所有的格点值都会远比该狭窄的高斯要小。但是重积分是对整个格子内进行积分，当然会将其偏离格点上的峰值也计入积分，因此高斯拟合的散点函数值要和积分值发生很大的偏离。
+
+解决这个问题的办法可以有如下几种：
+
+1. 在三高斯拟合中加入积分残差判断，如果其重积分与psf的残差要明显大于正常值，就令其重新进行拟合。
+2. 在拟合时加入参数限制，限制其 $sigma$ 值不得低于0.5
 
 ```python
 def test_taylor_integrator_res():
@@ -251,7 +390,9 @@ def test_chip_bk_pass():
 测试结果：天光背景的像素值按照下图分布
 ![background_value_distribution](../../media/background_value_distribution.png)
 
-修改：将天光背景的基值设置为由深空的25mag按照150s曝光时间得到的流量值。
+==修改：将天光背景的基值设置为由深空的25mag按照150s曝光时间得到的流量值。==
+测试结果：天光背景的像素值按照下图分布
+![background_value_distribution2](../../media/test_background_value_distribution2.png)
 
 #### qe可靠性
 
@@ -313,34 +454,48 @@ def test_iterator_more():
 
 ### 目标模块科学性
 
+#### 目标光谱科学性
+
+目标光谱是否符合实际；光谱类型分布是否符合实际；
+
 ### 光学模块科学性
+
+#### PSF科学性
+
+PSF是否符合实际；是否考虑出现故障的PSF情况，如脏点和失焦等
+
+#### PSF拟合科学性
+
+PSF拟合是否符合PSF性质；是否需要因地制宜进行插值；对密集场的PSF是否会变化较大
 
 ### 底片模块科学性
 
 #### 天光背景科学性
 
-1. 需求
-   1. 测试天光背景的亮度是否符合实际拍摄的普遍情况
-   2. 测试特殊的天光背景是否能够产生
-2. 设计
-   1. 查询实际拍摄情况的范围，与代码产生的值进行对比
-   2. 调研特殊的天光背景环境，设计更详细的天光背景仿真思路。
+天光背景的亮度是否符合实际拍摄的普遍情况；特殊的天光背景
 
-#### shot noise科学性
+#### qe科学性
+
+qe是否符合实际
+
+#### flat科学性
+
+flat是否符合实际
+
+#### dark科学性
+
+dark随温度变化的情况； dark是否需要泊松采样
 
 #### cti trial科学性
+
+cti trial的形状是否符合实际； cti trial的分布是否符合实际
+
+#### readout科学性
+
+readout是否符合实际
 
 ### 遍历模块科学性
 
 #### 仿真目标参数设计科学性
 
-1. 需求
-   1. 确保遍历的目标的参数设计能够满足天文CCD观测的客观规律，并尽量贴合CSST的观测能力
-   2. 确保遍历的目标组合的参数设计能够覆盖密集场的大多数情况
-2. 设计：
-   1. 仔细推敲各种参数，调研CSST的各项参数
-   2. 考虑不同的设计，评估其覆盖情况和计算代价
-
-#### 迭代器科学性
-
-#### 目标图像记录存档器科学性
+遍历的目标的参数设计能够满足天文CCD观测的客观规律； 尽量贴合CSST的观测能力； 确保遍历的目标组合的参数设计能够覆盖密集场的大多数情况

@@ -30,15 +30,15 @@ CHIP_SIM = {
 
 params = {
   'standard_flux':          14715482031934.375,
-  'bg_slope_max':           2,
-  'bg_max':                 50,
-  'flat_range':             (0.9, 1),
+  'bg_slope_max':           0.01,
+  'bg_mag':                 26,
+  'flat_range':             (0.95, 1),
   'bias':                   30,
   'dark_temp_A':            2e-2,
   'dark_temp_slope':        0.001,
   'cti_range':              (0.99990, 0.99995),
-  'readout_noise_min':      2,
-  'readout_noise_sigma':    5,
+  'readout_noise_mean':     2,
+  'readout_noise_sigma':    0.5,
   'gain':                   1.1,
 }
 
@@ -49,7 +49,7 @@ params = {
 
 obs_options = {
   'exp_time':               150,
-  'chip_full_size':         (9232,9216),
+  'chip_full_size':         (9232, 9216),
   'exp_T':                  50,
 }
 

@@ -17,10 +17,11 @@ def test_chip_bk_pass():
     stats = [0,0]
     if bk_all.min() > 0:
         stats[0] = 1
-    if bk_all.max() <= params['bg_max']:
+    if bk_all.max() <= 200:
         stats[1] = 1
     print(stats)
     plt.hist(bk_all.flatten(), bins=50)
+    plt.savefig(r"D:\work\new\crowdedfield\media\test_background_value_distribution2.png")
     plt.show()
 
 
