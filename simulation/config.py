@@ -7,7 +7,7 @@ FILE_DIR = {
   'psf_fit_dir':      r'D:\work\new\crowdedfield\simulation\data\gaussian_fitting',
   'image_archive':    r'D:\work\new\crowdedfield\simulation\data\image_archive',
   'output_root':      r'D:\work\new\crowdedfield\simulation\data\output',
-  'output_series':    r'DEV16_000',
+  'output_series':    r'DEV16_V1p0_000',
   'temp_root':        r'D:\work\new\crowdedfield\simulation\data\temp',
   'qe_file':          '',
 }

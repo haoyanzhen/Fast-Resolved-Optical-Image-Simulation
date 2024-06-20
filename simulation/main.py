@@ -69,9 +69,12 @@ class Image_Archiver:
         self.logger.t3('image archiver: archive running')
         # load if exists
         if not save_path:
-            save_path = 'psf' + '_'.join(re.findall(r'\d+', '_'.join(CHIP_SIM['psf']))) + f'_imgArchv_s3.pt'
+            psf_id = re.findall(r'\d+', '_'.join(CHIP_SIM['psf']))
+            psf_id.pop(1)
+            save_path = 'psf' + '_'.join(psf_id) + f'_imgArchv_s3.pt'
             save_path = os.path.join(FILE_DIR['image_archive'], save_path)
         if os.path.exists(save_path) and save_path.endswith('.pt'):
+            self.logger.info(f"load archive from file: {save_path}")
             self.img_archive = torch.load(save_path)
             return
 
@@ -123,23 +126,152 @@ class Image_Archiver:
 
 
 class SimRandGenerator():
-    def __init__(self) -> None:
-        pass
+    def __init__(self, toptic=TelescopeOptics(), archiver=Image_Archiver(auto_archive=True, auto_save=True), logger=Logger()) -> None:
+        self.rand_base_num = 100000
+        self.base_d = torch.rand(self.rand_base_num) * 5
+        self.base_mag = torch.rand(self.rand_base_num) * 8 + 18
+
+        self.toptic = toptic
+        self.archiver = archiver
+        self.logger = logger
         
+        self._create_data_dir()
+
+    def _create_data_dir(self):
+        data_dir = os.path.join(FILE_DIR['output_root'], FILE_DIR['output_series'])
+        if not os.path.exists(data_dir):
+            os.mkdir(data_dir)
+
+    @staticmethod
+    def p_sample(base, probability, num):
+        return base[torch.multinomial(probability(base), num)]
+    
+    def mag_p(self, mag):
+        mag_num = 75 * 10 ** (6/16 * mag)
+        totle_num = 1e3 * (1-10**(6/16*(params['bg_mag']-2))) / (1-10**(6/16))
+        return  mag_num/totle_num
+    
+    def distance_p(self, distance):
+        return -1 * (torch.log10(distance) - 1)
+
     def rand_star(self):
-        pass
+        theta = torch.rand(1) * 360
+        d = self.p_sample(self.base_d, self.distance_p, 1)
+        mag = self.p_sample(self.base_mag, self.mag_p, 1)
+        y = d * torch.sin(torch.deg2rad(theta))
+        x = d * torch.cos(torch.deg2rad(theta))
+        loc = torch.cat([x,y])
+        return Star(loc, mag)
 
-    def rand_objs(self):
-        pass
+    def rand_objs(self, num, listmode=False):
+        theta = torch.rand(num) * 360
+        d = self.p_sample(self.base_d, self.distance_p, num)
+        mag = self.p_sample(self.base_mag, self.mag_p, num)
+        y = d * torch.sin(torch.deg2rad(theta))
+        x = d * torch.cos(torch.deg2rad(theta))
+        loc = torch.cat([x.unsqueeze(1),y.unsqueeze(1)],dim=1)
+        if listmode:
+            return torch.cat([loc, mag], dim=1)
+        else:
+            star_list = []
+            for i,loci in enumerate(loc):
+                star_list.append(Star(loci,mag[i]))
+            return star_list
 
-    def rand_objlist(self):
-        pass
+    def rand_objlist(self, starnum, stampnum, listmode=False):
+        theta = torch.rand((stampnum, starnum)) * 360
+        d = self.p_sample(self.base_d, self.distance_p, stampnum*starnum).reshape(stampnum, starnum)
+        mag = self.p_sample(self.base_mag, self.mag_p, stampnum*starnum).reshape(stampnum, starnum)
+        y = d * torch.sin(torch.deg2rad(theta))
+        x = d * torch.cos(torch.deg2rad(theta))
+        # star_params = torch.empty((stampnum, starnum*3))
+        # star_params[:, 0::3] = x
+        # star_params[:, 1::3] = y
+        # star_params[:, 2::3] = mag
+        star_params = torch.stack([x.T,y.T,mag.T],dim=1).reshape(-1, stampnum).T
+        if listmode:
+            return star_params
+        else:
+            objs_list = []
+            for objs in star_params:
+                _objs = []
+                for i in objs.reshape(-1, 3):
+                    _objs.append(Star(i[:2], i[2]))
+                objs_list.append(_objs)
+            return objs_list
 
-    def paint(self):
-        pass
+    def run(self, starnum, stampnum, mode='params'):
+        star_params = self.rand_objlist(starnum, stampnum)
+        if mode == 'params':
+            return star_params
+        else:
+            self.id = 0
+            for line in star_params:
+                self.id += 1
+                filename = self.name_parse(line)
+                
+                objs = []
+                for i in line.reshape(-1, 3):
+                    objs.append(Star(i[:2], i[2]))
+                filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
+                self.paint(objs, savepath=filepath, from_archive=True)
 
-    def save_stamp(self):
-        pass
+    def name_parse(self, objs_params):
+        objs_params = objs_params.reshape(-1, 3)
+        num_star = objs_params.shape[0]
+        num_gal = 0
+        clump_mag = torch.std(objs_params[:,2])
+        if clump_mag > 2:
+            clump_index_mag = 'A'
+        elif clump_mag > 1:
+            clump_index_mag = 'B'
+        elif clump_mag > 0.5:
+            clump_index_mag = 'C'
+        elif clump_mag <= 0.5:
+            clump_index_mag = 'D'
+        clump_loc = torch.std(torch.log10(objs_params[:,0])-1) ** 2 + \
+                    torch.std(torch.log10(objs_params[:,1])-1) ** 2
+        if clump_loc > 1:
+            clump_index_loc = 'A'
+        elif clump_loc > 0.5:
+            clump_index_loc = 'B'
+        elif clump_loc > 0.2:
+            clump_index_loc = 'C'
+        elif clump_loc <= 0.2:
+            clump_index_loc = 'D'
+        filename = "Random_S%02dG%02d_%06d_M%s_L%s" % \
+                    (num_star, num_gal, self.id, clump_index_mag, clump_index_loc)
+        return filename
+
+    def paint(self, objs, savepath=None, from_archive=False):
+        self.logger.t4("gaussian pixel integral")
+        if from_archive:
+            for obj in objs:
+                self.archiver.read_image(obj, replace=True)
+        else:
+            for obj in objs:
+                self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['chip_single_size']), 0, 0), method='taylor', replace=True)
+
+        self.logger.t4("CCD chip effect adding")
+        chip = CCDchip([0,0])
+        stamp = chip.run(objs)
+
+        if savepath is not None:
+            self.logger.t3("save stamp")
+            checkdir(savepath)
+            self.save_stamp(stamp, savepath)
+        return stamp
+
+    def save_stamp(self, stamp, filepath):
+        self.logger.t4(f"saveing stamp: {filepath}")
+        hdu0 = fits.PrimaryHDU()
+        hdu1 = fits.ImageHDU(data=stamp.value)
+        hdul = fits.HDUList([hdu0, hdu1])
+        if os.path.exists(filepath):
+            self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
+        hdul.writeto(filepath,overwrite=True)
+        self.logger.info(f'saved stamp to path: {filepath}')
+
 
 class SimIterator():
     def __init__(self, toptic=TelescopeOptics(), archiver=Image_Archiver(auto_archive=True, auto_save=True), logger=Logger()) -> None:
@@ -150,6 +282,12 @@ class SimIterator():
         self.objset = {}
         self.logger.t2("Simulation Iterator initial")
         self.num_prediction()
+        self._create_data_dir()
+    
+    def _create_data_dir(self):
+        data_dir = os.path.join(FILE_DIR['output_root'], FILE_DIR['output_series'])
+        if not os.path.exists(data_dir):
+            os.mkdir(data_dir)
 
     def num_prediction(self):
         num_pred = []
@@ -242,7 +380,7 @@ class SimIterator():
                 self.logger.error(f'SimIterator.step: loop error: unknown error: numid:{numid}')
 
     def savename_parse(self, objs):
-        prefix = 'SINGLE'
+        prefix = 'Iterate'
         savename = prefix
         num_star, num_galaxy = 0,0
         id = 0
