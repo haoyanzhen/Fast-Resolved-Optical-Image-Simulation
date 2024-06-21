@@ -130,7 +130,7 @@ td {
     <td>-
   </tr>
   <tr>
-    <th rowspan=3>main</th>
+    <th rowspan=4>main</th>
     <td rowspan=2>迭代器</td>
     <td rowspan=2>稳定输出所有可能的情况</td>
     <td>二元新旧方法比较</td>
@@ -153,6 +153,15 @@ td {
     <td>test_image_archiver_correct
     <td>P
     <td>速度很快
+    <td>-
+  </tr>
+  <tr>
+    <td>随机生成器</td>
+    <td>检测随机生成器的参数分布
+    <td>随机采样5000颗星，测试其分布
+    <td>test_randgenerator_params_distribution
+    <td>P
+    <td>mag分布需要根据Gaia重新拟合一版
     <td>-
   </tr>
   </tbody>
@@ -445,6 +454,12 @@ def test_iterator_more():
 
 结果：图像记录存档器的调取精度非常高，只有重复计算的数值误差，小于1e-11。调取结果与重新仿真的差异见图。
 ![test_image_archiver_correct](../../media/test_image_archiver_correct.png)
+
+#### 随机生成器可靠性
+
+检测随机生成器的参数分布
+
+![test_randgenerator_params_distribution](../../media/test_randgenerator_params_distribution.png)
 
 ### utils工具模块可靠性
 

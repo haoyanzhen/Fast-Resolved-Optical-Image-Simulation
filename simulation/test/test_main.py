@@ -83,6 +83,20 @@ def test_image_archiver_correct():
     plt.savefig(r"D:\work\new\crowdedfield\media\test_image_archiver_correct.png")
     plt.show()
 
+def test_randgenerator_params_distribution():
+    simrand = SimRandGenerator()
+    params = simrand.rand_objlist(5, 1000, listmode=True)
+    params = params.reshape(-1, 3)
+    fig, (ax1, ax2) = plt.subplots(1, 2)
+    fig.set_size_inches(8,4)
+    ax1.hist(params.T[:2], bins=50, alpha=0.5, label=['x','y'])
+    ax1.set_title('x,y')
+    ax1.legend()
+    ax2.hist(params.T[2], bins=50, label='mag')
+    ax2.set_title('mag')
+    ax2.legend()
+    plt.savefig(r"D:\work\new\crowdedfield\media\test_randgenerator_params_distribution.png")
+
 
 if __name__ == '__main__':
     # test iterator more
@@ -93,4 +107,6 @@ if __name__ == '__main__':
     # plt.show()
 
     # test image archiver
-    test_image_archiver_correct()
+    # test_image_archiver_correct()
+
+    test_randgenerator_params_distribution()

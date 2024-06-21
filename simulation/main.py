@@ -127,6 +127,7 @@ class Image_Archiver:
 
 class SimRandGenerator():
     def __init__(self, toptic=TelescopeOptics(), archiver=Image_Archiver(auto_archive=True, auto_save=True), logger=Logger()) -> None:
+        self.loc0 = torch.tensor(CHIP_SIM['chip_single_size']) / 2
         self.rand_base_num = 100000
         self.base_d = torch.rand(self.rand_base_num) * 5
         self.base_mag = torch.rand(self.rand_base_num) * 8 + 18
@@ -134,8 +135,6 @@ class SimRandGenerator():
         self.toptic = toptic
         self.archiver = archiver
         self.logger = logger
-        
-        self._create_data_dir()
 
     def _create_data_dir(self):
         data_dir = os.path.join(FILE_DIR['output_root'], FILE_DIR['output_series'])
@@ -158,8 +157,8 @@ class SimRandGenerator():
         theta = torch.rand(1) * 360
         d = self.p_sample(self.base_d, self.distance_p, 1)
         mag = self.p_sample(self.base_mag, self.mag_p, 1)
-        y = d * torch.sin(torch.deg2rad(theta))
-        x = d * torch.cos(torch.deg2rad(theta))
+        y = d * torch.sin(torch.deg2rad(theta)) + self.loc0[1]
+        x = d * torch.cos(torch.deg2rad(theta)) + self.loc0[0]
         loc = torch.cat([x,y])
         return Star(loc, mag)
 
@@ -169,9 +168,9 @@ class SimRandGenerator():
         mag = self.p_sample(self.base_mag, self.mag_p, num)
         y = d * torch.sin(torch.deg2rad(theta))
         x = d * torch.cos(torch.deg2rad(theta))
-        loc = torch.cat([x.unsqueeze(1),y.unsqueeze(1)],dim=1)
+        loc = torch.cat([x.unsqueeze(1),y.unsqueeze(1)],dim=1) + self.loc0.repeat(num, 1)
         if listmode:
-            return torch.cat([loc, mag], dim=1)
+            return torch.cat([loc, mag.unsqueeze(1)], dim=1)
         else:
             star_list = []
             for i,loci in enumerate(loc):
@@ -182,8 +181,8 @@ class SimRandGenerator():
         theta = torch.rand((stampnum, starnum)) * 360
         d = self.p_sample(self.base_d, self.distance_p, stampnum*starnum).reshape(stampnum, starnum)
         mag = self.p_sample(self.base_mag, self.mag_p, stampnum*starnum).reshape(stampnum, starnum)
-        y = d * torch.sin(torch.deg2rad(theta))
-        x = d * torch.cos(torch.deg2rad(theta))
+        y = d * torch.sin(torch.deg2rad(theta)) + self.loc0[1]
+        x = d * torch.cos(torch.deg2rad(theta)) + self.loc0[0]
         # star_params = torch.empty((stampnum, starnum*3))
         # star_params[:, 0::3] = x
         # star_params[:, 1::3] = y
@@ -201,10 +200,11 @@ class SimRandGenerator():
             return objs_list
 
     def run(self, starnum, stampnum, mode='params'):
-        star_params = self.rand_objlist(starnum, stampnum)
+        star_params = self.rand_objlist(starnum, stampnum, listmode=True)
         if mode == 'params':
             return star_params
         else:
+            self._create_data_dir()
             self.id = 0
             for line in star_params:
                 self.id += 1
@@ -281,8 +281,6 @@ class SimIterator():
         self.logger = logger
         self.objset = {}
         self.logger.t2("Simulation Iterator initial")
-        self.num_prediction()
-        self._create_data_dir()
     
     def _create_data_dir(self):
         data_dir = os.path.join(FILE_DIR['output_root'], FILE_DIR['output_series'])
@@ -305,6 +303,9 @@ class SimIterator():
         return num_pred
 
     def run(self, num_star, num_galaxy, mode='name'):
+        if mode == 'paint':
+            self.num_prediction()
+            self._create_data_dir()
         self.time_start = time.time()
         self.logger.t3('Simulation Iterator running. TIME: ' + time.strftime('%Y.%m.%d %H:%M:%S', time.localtime(self.time_start)))
         star_galaxy_num = [num_star, num_galaxy]
@@ -428,10 +429,11 @@ class SimIterator():
         
 
 if __name__ == "__main__":
-    logger = Logger()
-    logger.t1("Simulation v0.0")
-    toptic = TelescopeOptics(logger=logger)
-    toptic.initial_psf()
-    archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
-    simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
-    simite.run(num_star=5, num_galaxy=0, mode='paint')
+    # logger = Logger()
+    # logger.t1("Simulation v0.0")
+    # toptic = TelescopeOptics(logger=logger)
+    # toptic.initial_psf()
+    # archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
+    # simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
+    # simite.run(num_star=5, num_galaxy=0, mode='paint')
+    pass
