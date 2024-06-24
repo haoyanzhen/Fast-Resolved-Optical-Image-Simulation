@@ -57,13 +57,18 @@ class Image_Archiver:
     def __init__(self, auto_archive=False, auto_save=False, save_path=None, logger=Logger()):
         self.logger = logger
         self.logger.t2('Image Archiver')
-        self.optic = TelescopeOptics()
         if auto_archive:
             self.archive(auto_save, save_path)
-        pass
+        
+        x = torch.linspace(0,1,1001)[:-1]
+        loc = torch.stack(torch.meshgrid([x,x])).reshape(2,-1).T
+        self.loc_table = torch.round(loc*1000)
 
     def __getitem__(self, index):
         return (self.loc_table[index], self.img_archive[index])
+
+    def __len__(self):
+        return len(self.loc_table)
 
     def archive(self, auto_save=False, save_path=None):
         self.logger.t3('image archiver: archive running')
@@ -79,6 +84,7 @@ class Image_Archiver:
             return
 
         # optic psf load
+        self.optic = TelescopeOptics()
         self.optic.initial_psf()
 
         # loc
@@ -115,18 +121,22 @@ class Image_Archiver:
         idx = idx.int()
         img = self.img_archive[idx]
         if replace:
-            loc_floor = torch.floor(loc)
+            loc_floor = torch.floor(loc).int()
             left = 16 - loc_floor[0]
             right = left + 16
             bottom = 16 - loc_floor[1]
             top = bottom + 16
+            img = params['standard_flux'] / (10 ** (obj.mag/2.5)) * img.float()
             obj.load_stamp(Stamp(img[left:right, bottom:top], 0, 0))
 
         return img
 
 
 class SimRandGenerator():
-    def __init__(self, toptic=TelescopeOptics(), archiver=Image_Archiver(auto_archive=True, auto_save=True), logger=Logger()) -> None:
+    def __init__(self, toptic=None, archiver=None, logger=None) -> None:
+        self.toptic = (toptic if toptic is not None else TelescopeOptics())
+        self.archiver = (archiver if archiver is not None else Image_Archiver(auto_archive=True, auto_save=True))
+        self.logger = (logger if logger is not None else Logger())
         self.loc0 = torch.tensor(CHIP_SIM['chip_single_size']) / 2
         self.rand_base_num = 100000
         self.base_d = torch.rand(self.rand_base_num) * 5
@@ -199,7 +209,7 @@ class SimRandGenerator():
                 objs_list.append(_objs)
             return objs_list
 
-    def run(self, starnum, stampnum, mode='params'):
+    def run(self, starnum, stampnum, mode='params', from_archive=True):
         star_params = self.rand_objlist(starnum, stampnum, listmode=True)
         if mode == 'params':
             return star_params
@@ -214,7 +224,7 @@ class SimRandGenerator():
                 for i in line.reshape(-1, 3):
                     objs.append(Star(i[:2], i[2]))
                 filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
-                self.paint(objs, savepath=filepath, from_archive=True)
+                self.paint(objs, savepath=filepath, from_archive=from_archive)
 
     def name_parse(self, objs_params):
         objs_params = objs_params.reshape(-1, 3)
@@ -269,17 +279,18 @@ class SimRandGenerator():
         hdul = fits.HDUList([hdu0, hdu1])
         if os.path.exists(filepath):
             self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
-        hdul.writeto(filepath,overwrite=True)
+        hdul.writeto(filepath)
         self.logger.info(f'saved stamp to path: {filepath}')
 
 
 class SimIterator():
-    def __init__(self, toptic=TelescopeOptics(), archiver=Image_Archiver(auto_archive=True, auto_save=True), logger=Logger()) -> None:
+    def __init__(self, toptic=None, archiver=None, logger=None) -> None:
         self.loc0 = torch.tensor(CHIP_SIM['start_loc'])
-        self.toptic = toptic
-        self.archiver = archiver
-        self.logger = logger
+        self.toptic = (toptic if toptic is not None else TelescopeOptics())
+        self.archiver = (archiver if archiver is not None else Image_Archiver(auto_archive=True, auto_save=True))
+        self.logger = (logger if logger is not None else Logger())
         self.objset = {}
+        self.id = 0
         self.logger.t2("Simulation Iterator initial")
     
     def _create_data_dir(self):
@@ -290,6 +301,8 @@ class SimIterator():
     def num_prediction(self):
         num_pred = []
         for i, num in enumerate([2,3,4,5,6,7]):
+            if num < 2:
+                locnum = 0
             if num == 2:
                 locnum = len(distance_base_setting)-1 + len(distance_cwd_setting)-1
             else:
@@ -348,11 +361,14 @@ class SimIterator():
                     for objps in objparamslist:
                         objlist = list()
                         for obji in range(int(len(objps)/3)):
-                            objlist.append(Star(objps[int(obji*2), int((obji+1)*2)], objps[int(obji-len(objps)/3)]))
+                            objlist.append(Star(objps[int(obji*2):int((obji+1)*2)], objps[int(obji-len(objps)/3)]))
                         filename = self.savename_parse(objlist)
-                        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename)
+                        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename+'.fits')
                         self.painting(objlist, filepath, from_archive=True)
-                        self.logger.progressbar(f"{len(self.objset[setname])}/{self.num_pred[len(star_galaxy_num[0])]}  " + "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start))
+                        if len(self.id) % 100 == 0:
+                            self.logger.progressbar(f"{len(self.id)}/{self.num_pred[star_galaxy_num[0]]}  %.02f%  " 
+                                                      % (len(self.id)/self.num_pred[star_galaxy_num[0]]) + 
+                                                    "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start))
             elif numid < maxnum:
                 # update loc grid
                 if numid == 1:
@@ -399,7 +415,7 @@ class SimIterator():
         return savename
 
     def painting(self, objs, savepath=None, from_archive=False):
-        self.logger.t4("gaussian pixel integral")
+        # self.logger.t4("gaussian pixel integral")
         if from_archive:
             for obj in objs:
                 self.archiver.read_image(obj, replace=True)
@@ -407,33 +423,45 @@ class SimIterator():
             for obj in objs:
                 self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['chip_single_size']), 0, 0), method='taylor', replace=True)
 
-        self.logger.t4("CCD chip effect adding")
+        # self.logger.t4("CCD chip effect adding")
         chip = CCDchip([0,0])
         stamp = chip.run(objs)
 
         if savepath is not None:
-            self.logger.t3("save stamp")
+            # self.logger.t3("save stamp")
             checkdir(savepath)
             self.save_stamp(stamp, savepath)
+
+        self.id += 1
+
         return stamp
     
     def save_stamp(self, stamp, filepath):
-        self.logger.t4(f"saveing stamp: {filepath}")
+        # self.logger.t4(f"saveing stamp: {filepath}")
         hdu0 = fits.PrimaryHDU()
         hdu1 = fits.ImageHDU(data=stamp.value)
         hdul = fits.HDUList([hdu0, hdu1])
         if os.path.exists(filepath):
             self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
-        hdul.writeto(filepath,overwrite=True)
-        self.logger.info(f'saved stamp to path: {filepath}')
+        hdul.writeto(filepath)
+        # self.logger.info(f'saved stamp to path: {filepath}')
         
 
 if __name__ == "__main__":
-    # logger = Logger()
-    # logger.t1("Simulation v0.0")
-    # toptic = TelescopeOptics(logger=logger)
-    # toptic.initial_psf()
-    # archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
-    # simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
-    # simite.run(num_star=5, num_galaxy=0, mode='paint')
-    pass
+    logger = Logger()
+    logger.t1("Simulation v0.0")
+    toptic = TelescopeOptics(logger=logger)
+    toptic.initial_psf()
+    archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
+    logger.t1("Simulation <=6")
+    for i in range(6):
+        if i < 2:
+            continue
+        simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
+        simite.run(num_star=i, num_galaxy=0, mode='paint')
+    logger.t1("Simulation > 6")
+    simrand = SimRandGenerator(toptic, archiver, logger)
+    for i in range(20):
+        i = i + 6 + 1
+        simrand.run(i, CHIP_SIM['simrand_stamp_num'], mode='paint', from_archive=True)
+

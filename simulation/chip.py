@@ -15,7 +15,7 @@ class CCDchip(object):
         for _s in stamps:
             self.Stamp = self.Stamp.add(_s, clip=True)
         self.stamp = self.Stamp.value
-        print(self.stamp)
+        # print(self.stamp)
     
     def background(self):
         x = torch.arange(self.shape[0])
@@ -29,7 +29,7 @@ class CCDchip(object):
         return bg
 
     def shot_noise(self, stamp=None):
-        if not stamp:
+        if stamp is None:
             stamp = self.stamp
         stamp = torch.poisson(stamp)
         return stamp
@@ -42,18 +42,19 @@ class CCDchip(object):
         start, end = params['flat_range']
         flat = torch.rand(self.shape) * (end-start) + start
         self.stamp *= flat
-        print(self.stamp)
+        # print(self.stamp)
         return flat
     
     def bias(self):
         bias = torch.full(self.shape, params['bias'])
         self.stamp += bias
-        print(self.stamp)
+        # print(self.stamp)
         return bias
     
     def dark(self, time, temprature):
         dark_rate = params['dark_temp_A'] * 10 ** (params['dark_temp_slope'] * temprature)
         dark = time * dark_rate
+        dark = torch.ones_like(self.stamp) * dark
         dark = torch.poisson(dark)
         self.stamp += dark
         return dark
@@ -88,7 +89,7 @@ class CCDchip(object):
         return gain
     
     def _end(self):
-        self.stamp.clamp(min=0, max=65535)
+        self.stamp = self.stamp.clamp(min=0, max=params['pixelvalue_max'])
         self.Stamp.flush(self.stamp, x=self.Stamp.x, y=self.Stamp.y)
         self.Stamp.to(torch.int32)
         return
@@ -120,7 +121,7 @@ class CCDchip(object):
         if eff_options['cti_trail']:
             self.cti_trail()
         if eff_options['readout_noise']:
-            self.readout()
+            self.readout_noise()
         if eff_options['gain']:
             self.gain()
         self._end()

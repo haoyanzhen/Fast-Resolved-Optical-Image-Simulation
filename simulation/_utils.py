@@ -246,6 +246,7 @@ def range_HLR():
 #############################
 # time limit decorator for functions
 #############################
+'''
 import threading
 from functools import wraps
 from queue import Queue, Empty
@@ -312,3 +313,4 @@ def time_limit_concurrent(seconds):
 @time_limit_concurrent(CHIP_SIM['time_restrict'])
 def curve_fit_time_limited2(*args, **kwargs):
     return curve_fit(*args, **kwargs)
+'''
