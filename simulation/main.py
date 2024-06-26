@@ -214,20 +214,21 @@ class SimRandGenerator():
                 objs_list.append(_objs)
             return objs_list
 
-    def run(self, starnum, stampnum, mode='params', from_archive=True):
+    def run(self, starnum, stampnum, mode='params', from_archive=True, overwrite=False):
         star_params = self.rand_objlist(starnum, stampnum, listmode=True)
         time_start = time.time()
         if mode == 'params':
             return star_params
         else:
+            self.overwrite = overwrite
             self._create_data_dir()
             self.id = 0
             for line in star_params:
                 self.id += 1
-                if self.id % 100 == 0:
+                if self.id % 1000 == 0:
                     self.logger.progressbar(f"{self.id}/{stampnum}" + 
                                             "  %.02f" % (self.id/stampnum) + r"%  " +
-                                            "time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start))
+                                            "time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
                 filename = self.name_parse(line)
                 
                 objs = []
@@ -289,7 +290,10 @@ class SimRandGenerator():
         hdul = fits.HDUList([hdu0, hdu1])
         if os.path.exists(filepath):
             self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
-        hdul.writeto(filepath)
+        try:
+            hdul.writeto(filepath, overwrite=self.overwrite)
+        except OSError:
+            pass
         # self.logger.info(f'saved stamp to path: {filepath}')
 
 
@@ -310,7 +314,7 @@ class SimIterator():
 
     def num_prediction(self):
         num_pred = []
-        for i, num in enumerate([2,3,4,5,6,7]):
+        for i, num in enumerate([0,1,2,3,4,5,6,7]):
             if num < 2:
                 locnum = 0
             if num == 2:
@@ -325,10 +329,11 @@ class SimIterator():
         self.num_pred = num_pred
         return num_pred
 
-    def run(self, num_star, num_galaxy, mode='name'):
+    def run(self, num_star, num_galaxy, mode='name', overwrite=False):
         if mode == 'paint':
             self.num_prediction()
             self._create_data_dir()
+            self.overwrite = overwrite
         self.time_start = time.time()
         self.logger.t3('Simulation Iterator running. TIME: ' + time.strftime('%Y.%m.%d %H:%M:%S', time.localtime(self.time_start)))
         star_galaxy_num = [num_star, num_galaxy]
@@ -375,10 +380,10 @@ class SimIterator():
                         filename = self.savename_parse(objlist)
                         filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename+'.fits')
                         self.painting(objlist, filepath, from_archive=True)
-                        if self.id % 100 == 0:
+                        if self.id % 1000 == 0:
                             self.logger.progressbar(f"{self.id}/{self.num_pred[star_galaxy_num[0]]}" + 
                                                     "  %.02f" % (self.id/self.num_pred[star_galaxy_num[0]]) + r"%  " +
-                                                    "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start))
+                                                    "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start), end='')
             elif numid < maxnum:
                 # update loc grid
                 if numid == 1:
@@ -454,7 +459,10 @@ class SimIterator():
         hdul = fits.HDUList([hdu0, hdu1])
         if os.path.exists(filepath):
             self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
-        hdul.writeto(filepath)
+        try:
+            hdul.writeto(filepath, overwrite=self.overwrite)
+        except OSError:
+            pass
         # self.logger.info(f'saved stamp to path: {filepath}')
         
 
