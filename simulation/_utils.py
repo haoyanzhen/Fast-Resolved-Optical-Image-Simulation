@@ -189,6 +189,7 @@ def checkdir(path):
     return
 
 # 将任意数字编为易读的str格式
+"""
 def number2title(number):
     number = float(number)
     number = round(number, 3)
@@ -203,6 +204,17 @@ def number2title(number):
         numerical_value = number.replace('.', '')
     numerical_value = int(numerical_value)
     return "%dP%d" % (numerical_value, digit)
+"""
+def number2title(number):
+    number = float(number)
+    number = '%.03f' % number
+    number = number.rstrip('0')
+    if len(number.split('.')[0]) == 1:
+        number = '0' + number
+    elif len(number.split('.')[0]) > 2:
+        raise ValueError
+    number = number.replace('.', '')
+    return number
 
 # 将秒数转化为时分秒的格式
 def s2hms(second):

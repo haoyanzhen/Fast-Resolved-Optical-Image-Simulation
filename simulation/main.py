@@ -15,24 +15,25 @@ import time
 # set torch auto grad
 torch.set_grad_enabled(False)
 
-number_setting = {
-    "star-star": [2, 3, 4, 5, 6],
-    # "star-galaxy": [[i,j] for i,j in range(5)],
-}
+number_setting = {"star-star": [2, 3, 4, 5, 6],
+                # "star-galaxy": [[i,j] for i,j in range(5)],
+                 }
 
-# distance_base_setting = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-distance_base_setting = torch.tensor([0, 1])
+distance_base_setting = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
 distance_base = torch.cat([distance_base_setting, -distance_base_setting]).unique(sorted=True)
-
-# distance_cwd_setting = torch.tensor([0, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5])
-distance_cwd_setting = torch.tensor([0, 0.001])
+distance_cwd_setting = torch.tensor([0, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5])
 distance_cwd = torch.cat([distance_cwd_setting, -distance_cwd_setting]).unique(sorted=True)
+mag_setting = torch.linspace(18, 26, 11).sort(descending=True).values
 
 maxtheta_setting = 180 - 360 / (torch.arange(10)+1)
 maxtheta_setting = maxtheta_setting.clamp(0)
 
-# mag_setting = torch.linspace(18, 26, 11).sort(descending=True).values
-mag_setting = torch.linspace(18, 26, 2).sort(descending=True).values
+# for test
+# distance_base_setting = torch.tensor([0, 1])
+# distance_base = torch.cat([distance_base_setting, -distance_base_setting]).unique(sorted=True)
+# distance_cwd_setting = torch.tensor([0, 0.001])
+# distance_cwd = torch.cat([distance_cwd_setting, -distance_cwd_setting]).unique(sorted=True)
+# mag_setting = torch.linspace(18, 26, 2).sort(descending=True).values
 
 gal_sets = {
     'hlr'       : [0.5, 1, 2, 4, 6, 8, 10, 15, 20, 25, 30],
@@ -117,6 +118,10 @@ class Image_Archiver:
         # match = torch.all(loc == self.loc_table, dim=1)
         # idx = torch.where(match)
         loc_frac = torch.round(loc_frac*1000)
+        if loc_frac[0] == 1000:
+            loc_frac[0] = 0
+        if loc_frac[1] == 1000:
+            loc_frac[1] = 0
         idx = torch.floor(loc_frac[0]*1000 + loc_frac[1])
         idx = idx.int()
         img = self.img_archive[idx]
@@ -211,6 +216,7 @@ class SimRandGenerator():
 
     def run(self, starnum, stampnum, mode='params', from_archive=True):
         star_params = self.rand_objlist(starnum, stampnum, listmode=True)
+        time_start = time.time()
         if mode == 'params':
             return star_params
         else:
@@ -218,6 +224,10 @@ class SimRandGenerator():
             self.id = 0
             for line in star_params:
                 self.id += 1
+                if self.id % 100 == 0:
+                    self.logger.progressbar(f"{self.id}/{stampnum}" + 
+                                            "  %.02f" % (self.id/stampnum) + r"%  " +
+                                            "time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start))
                 filename = self.name_parse(line)
                 
                 objs = []
@@ -249,12 +259,12 @@ class SimRandGenerator():
             clump_index_loc = 'C'
         elif clump_loc <= 0.2:
             clump_index_loc = 'D'
-        filename = "Random_S%02dG%02d_%06d_M%s_L%s" % \
+        filename = "Random_S%02dG%02d_%06d_M%s_L%s.fits" % \
                     (num_star, num_gal, self.id, clump_index_mag, clump_index_loc)
         return filename
 
     def paint(self, objs, savepath=None, from_archive=False):
-        self.logger.t4("gaussian pixel integral")
+        # self.logger.t4("gaussian pixel integral")
         if from_archive:
             for obj in objs:
                 self.archiver.read_image(obj, replace=True)
@@ -262,25 +272,25 @@ class SimRandGenerator():
             for obj in objs:
                 self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['chip_single_size']), 0, 0), method='taylor', replace=True)
 
-        self.logger.t4("CCD chip effect adding")
+        # self.logger.t4("CCD chip effect adding")
         chip = CCDchip([0,0])
         stamp = chip.run(objs)
 
         if savepath is not None:
-            self.logger.t3("save stamp")
+            # self.logger.t3("save stamp")
             checkdir(savepath)
             self.save_stamp(stamp, savepath)
         return stamp
 
     def save_stamp(self, stamp, filepath):
-        self.logger.t4(f"saveing stamp: {filepath}")
+        # self.logger.t4(f"saveing stamp: {filepath}")
         hdu0 = fits.PrimaryHDU()
         hdu1 = fits.ImageHDU(data=stamp.value)
         hdul = fits.HDUList([hdu0, hdu1])
         if os.path.exists(filepath):
             self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
         hdul.writeto(filepath)
-        self.logger.info(f'saved stamp to path: {filepath}')
+        # self.logger.info(f'saved stamp to path: {filepath}')
 
 
 class SimIterator():
@@ -365,9 +375,9 @@ class SimIterator():
                         filename = self.savename_parse(objlist)
                         filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename+'.fits')
                         self.painting(objlist, filepath, from_archive=True)
-                        if len(self.id) % 100 == 0:
-                            self.logger.progressbar(f"{len(self.id)}/{self.num_pred[star_galaxy_num[0]]}  %.02f%  " 
-                                                      % (len(self.id)/self.num_pred[star_galaxy_num[0]]) + 
+                        if self.id % 100 == 0:
+                            self.logger.progressbar(f"{self.id}/{self.num_pred[star_galaxy_num[0]]}" + 
+                                                    "  %.02f" % (self.id/self.num_pred[star_galaxy_num[0]]) + r"%  " +
                                                     "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start))
             elif numid < maxnum:
                 # update loc grid
@@ -405,12 +415,13 @@ class SimIterator():
             id += 1
             if o.type == 'star':
                 num_star += 1
+                savename += f'_s{id}'
             elif o.type == 'galaxy':
                 num_galaxy += 1
                 savename += f'_{id}{o.kind}'
-            savename += f'_{id}x{number2title(o.x)}'
-            savename += f'_{id}y{number2title(o.y)}'
-            savename += f'_{id}m{number2title(o.mag)}'
+            savename += f'_x{number2title(o.x)}'
+            savename += f'_y{number2title(o.y)}'
+            savename += f'_m{number2title(o.mag)}'
         savename = savename[:len(prefix)] + f'_s{num_star}g{num_galaxy}' + savename[len(prefix):]
         return savename
 
