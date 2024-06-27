@@ -21,9 +21,11 @@ number_setting = {"star-star": [2, 3, 4, 5, 6],
 
 distance_base_setting = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
 distance_base = torch.cat([distance_base_setting, -distance_base_setting]).unique(sorted=True)
-distance_cwd_setting = torch.tensor([0, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5])
+# distance_cwd_setting = torch.tensor([0, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5])
+distance_cwd_setting = torch.tensor([0, 0.05, 0.5])
 distance_cwd = torch.cat([distance_cwd_setting, -distance_cwd_setting]).unique(sorted=True)
-mag_setting = torch.linspace(18, 26, 11).sort(descending=True).values
+# mag_setting = torch.linspace(18, 26, 11).sort(descending=True).values
+mag_setting = torch.linspace(18, 26, 6).sort(descending=True).values
 
 maxtheta_setting = 180 - 360 / (torch.arange(10)+1)
 maxtheta_setting = maxtheta_setting.clamp(0)
@@ -151,10 +153,14 @@ class SimRandGenerator():
         self.archiver = archiver
         self.logger = logger
 
-    def _create_data_dir(self):
+    def _create_data_dir(self, starnum=None):
         data_dir = os.path.join(FILE_DIR['output_root'], FILE_DIR['output_series'])
         if not os.path.exists(data_dir):
             os.mkdir(data_dir)
+        if starnum is not None:
+            set_dir = os.path.join(data_dir, r'RAND%03d'%starnum)
+            if not os.path.exists(set_dir):
+                os.mkdir(set_dir)
 
     @staticmethod
     def p_sample(base, probability, num):
@@ -221,7 +227,7 @@ class SimRandGenerator():
             return star_params
         else:
             self.overwrite = overwrite
-            self._create_data_dir()
+            self._create_data_dir(starnum)
             self.id = 0
             for line in star_params:
                 self.id += 1
@@ -307,10 +313,14 @@ class SimIterator():
         self.id = 0
         self.logger.t2("Simulation Iterator initial")
     
-    def _create_data_dir(self):
+    def _create_data_dir(self, num_star_galaxy=None):
         data_dir = os.path.join(FILE_DIR['output_root'], FILE_DIR['output_series'])
         if not os.path.exists(data_dir):
             os.mkdir(data_dir)
+        if num_star_galaxy is not None:
+            set_dir = os.path.join(data_dir, 'ITERs%dg%d' %(num_star_galaxy[0],num_star_galaxy[1]))
+            if not os.path.exists(set_dir):
+                os.mkdir(set_dir)
 
     def num_prediction(self):
         num_pred = []
@@ -465,6 +475,14 @@ class SimIterator():
             pass
         # self.logger.info(f'saved stamp to path: {filepath}')
         
+def create_data_dir():
+    data_dir = os.path.join(FILE_DIR['output_root'], FILE_DIR['output_series'])
+    if not os.path.exists(data_dir):
+        os.mkdir(data_dir)
+    with open("./config.py", 'r') as f:
+        config_text = f.read()
+    with open(os.path.join(data_dir, r"config.txt"), 'w') as f:
+        f.write(config_text)
 
 if __name__ == "__main__":
     logger = Logger()
@@ -472,15 +490,19 @@ if __name__ == "__main__":
     toptic = TelescopeOptics(logger=logger)
     toptic.initial_psf()
     archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
-    logger.t1("Simulation <=6")
-    for i in range(6):
-        if i < 2:
-            continue
-        simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
-        simite.run(num_star=i, num_galaxy=0, mode='paint')
+    logger.t2("data dir create & config save")
+
+    # logger.t1("Simulation <=6")
+    # for i in range(6):
+    #     if i < 2:
+    #         continue
+    #     simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
+    #     simite.run(num_star=i, num_galaxy=0, mode='paint')
+
     logger.t1("Simulation > 6")
     simrand = SimRandGenerator(toptic, archiver, logger)
     for i in range(20):
-        i = i + 6 + 1
+        if i < 2:
+            continue
         simrand.run(i, CHIP_SIM['simrand_stamp_num'], mode='paint', from_archive=True)
 

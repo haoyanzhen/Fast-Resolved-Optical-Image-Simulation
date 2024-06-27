@@ -7,7 +7,7 @@ FILE_DIR = {
   'psf_fit_dir':      r'D:\work\new\crowdedfield\simulation\data\gaussian_fitting',
   'image_archive':    r'D:\work\new\crowdedfield\simulation\data\image_archive',
   'output_root':      r'D:\work\new\crowdedfield\simulation\data\output',
-  'output_series':    r'DEV16_V1_psf8_1_1_id000',
+  'output_series':    r'DEV16_V1_psf8_1_1_id001',
   'temp_root':        r'D:\work\new\crowdedfield\simulation\data\temp',
   'qe_file':          '',
 }
@@ -22,7 +22,7 @@ CHIP_SIM = {
   'start_loc':              (3.1, 3.1),
   'psf':                    [os.path.join(FILE_DIR['psf_dir'], 'psfCube_ccd8.h5'), '/w_1/psf_1/psfMat'],
   'time_restrict':          5,
-  'simrand_stamp_num':      10000,
+  'simrand_stamp_num':      100000,
 }
 
 ################################
