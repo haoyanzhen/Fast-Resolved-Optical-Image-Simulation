@@ -1,14 +1,16 @@
 import os
+
+current_dir = os.path.dirname(os.path.abspath(__file__))
 ################################
 # file directory
 ################################
 FILE_DIR = {
-  'psf_dir':          r'D:\work\new\crowdedfield\simulation\data\psf',
-  'psf_fit_dir':      r'D:\work\new\crowdedfield\simulation\data\gaussian_fitting',
-  'image_archive':    r'D:\work\new\crowdedfield\simulation\data\image_archive',
-  'output_root':      r'D:\work\new\crowdedfield\simulation\data\output',
+  'psf_dir':          os.path.join(current_dir, r'data\psf'),
+  'psf_fit_dir':      os.path.join(current_dir, r'data\gaussian_fitting'),
+  'image_archive':    os.path.join(current_dir, r'data\image_archive'),
+  'output_root':      os.path.join(current_dir, r'data\output'),
   'output_series':    r'DEV16_V1_psf8_1_1_id001',
-  'temp_root':        r'D:\work\new\crowdedfield\simulation\data\temp',
+  'temp_root':        os.path.join(current_dir, r'data\temp'),
   'qe_file':          '',
 }
 
@@ -22,7 +24,18 @@ CHIP_SIM = {
   'start_loc':              (3.1, 3.1),
   'psf':                    [os.path.join(FILE_DIR['psf_dir'], 'psfCube_ccd8.h5'), '/w_1/psf_1/psfMat'],
   'time_restrict':          5,
-  'simrand_stamp_num':      100000,
+  'simrand_stamp_num':      100,
+}
+
+################################
+# simulation options
+################################
+
+SIMOPTIONS = {
+    'mode':                 'paint',    # paint or param
+    'stamp_format':         'fits',     # fits or torch. if fits, catalog will be csv; if torch, catalog will be torch.
+    'save_catalog':         True,       # if save catalog file for each stamp
+    'fits_overwrite':       False,      # if overwrite fits
 }
 
 ################################
