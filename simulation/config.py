@@ -1,6 +1,8 @@
 import os
 
+
 current_dir = os.path.dirname(os.path.abspath(__file__))
+
 ################################
 # file directory
 ################################
@@ -17,7 +19,6 @@ FILE_DIR = {
 ################################
 # chip setting
 ################################
-
 CHIP_SIM = {
   'chip_single_size':       (16, 16),
   'object_single_size':     (16, 16),  # length of side when simulating a single object.
@@ -30,7 +31,6 @@ CHIP_SIM = {
 ################################
 # simulation options
 ################################
-
 SIMOPTIONS = {
     'mode':                 'paint',    # paint or param
     'stamp_format':         'fits',     # fits or torch. if fits, catalog will be csv; if torch, catalog will be torch.
@@ -41,7 +41,6 @@ SIMOPTIONS = {
 ################################
 # parameters setting
 ################################
-
 params = {
   'standard_flux':          14715482031934.375,
   'bg_slope_max':           0.01,
@@ -61,7 +60,6 @@ params = {
 ################################
 # observation options
 ################################
-
 obs_options = {
   'exp_time':               150,
   'chip_full_size':         (9232, 9216),
