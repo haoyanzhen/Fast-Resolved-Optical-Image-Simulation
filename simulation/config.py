@@ -11,7 +11,7 @@ FILE_DIR = {
   'psf_fit_dir':      os.path.join(current_dir, r'data', r'gaussian_fitting'),
   'image_archive':    os.path.join(current_dir, r'data', r'image_archive'),
   'output_root':      os.path.join(current_dir, r'data', r'output'),
-  'output_series':    r'DATA16_V1_psf8_1_1_id001',
+  'output_series':    r'DATA16_V1_psf8_1_1_id000',
   'temp_root':        os.path.join(current_dir, r'data', r'temp'),
   'qe_file':          '',
 }
@@ -33,7 +33,7 @@ CHIP_SIM = {
 ################################
 SIMOPTIONS = {
     'mode':                 'paint',    # paint or param
-    'stamp_format':         'fits',     # fits or torch. if fits, catalog will be csv; if torch, catalog will be torch.
+    'stamp_format':         'torch',     # !! fits or torch. if fits, catalog will be csv; if torch, catalog will be torch.
     'save_catalog':         True,       # if save catalog file for each stamp
     'fits_overwrite':       False,      # if overwrite fits
 }
