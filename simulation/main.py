@@ -114,7 +114,7 @@ class Image_Archiver:
             torch.save(img_archive_data, save_path)
 
     def read_image(self, obj, load=False):
-        loc = torch.tensor(obj.loc)
+        loc = obj.loc
         loc_frac = torch.frac(loc)
         # loc = torch.round(loc*1000)  # avoid numerical offset in compare
         # match = torch.all(loc == self.loc_table, dim=1)
@@ -172,7 +172,7 @@ class SimRandGenerator():
         return  mag_num/totle_num
     
     def distance_p(self, distance):
-        return -1 * (torch.log10(distance) - 1)
+        return -1 * (torch.log10(distance) - 1) * 2
 
     def rand_star(self):
         theta = torch.rand(1) * 360
@@ -243,7 +243,7 @@ class SimRandGenerator():
         num_star = objs_params.shape[0]
         num_gal = 0
         clump_mag = torch.std(objs_params[:,2])
-        if clump_mag > 2:
+        if clump_mag > 1.5:
             clump_index_mag = 'A'
         elif clump_mag > 1:
             clump_index_mag = 'B'
@@ -251,15 +251,15 @@ class SimRandGenerator():
             clump_index_mag = 'C'
         elif clump_mag <= 0.5:
             clump_index_mag = 'D'
-        clump_loc = torch.std(torch.log10(objs_params[:,0])-1) ** 2 + \
-                    torch.std(torch.log10(objs_params[:,1])-1) ** 2
-        if clump_loc > 1:
+        clump_loc = (torch.std(torch.log10(objs_params[:,0])-1) ** 2 + 
+                    torch.std(torch.log10(objs_params[:,1])-1) ** 2) ** 0.5
+        if clump_loc <= 0.05:
             clump_index_loc = 'A'
-        elif clump_loc > 0.5:
+        elif clump_loc <= 0.1:
             clump_index_loc = 'B'
-        elif clump_loc > 0.2:
+        elif clump_loc <= 0.5:
             clump_index_loc = 'C'
-        elif clump_loc <= 0.2:
+        elif clump_loc > 0.5:
             clump_index_loc = 'D'
         filename = "Random_S%02dG%02d_%06d_M%s_L%s" % \
                     (num_star, num_gal, self.id, clump_index_mag, clump_index_loc)
@@ -276,7 +276,7 @@ class SimRandGenerator():
                 self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['chip_single_size']), 0, 0), method='taylor', replace=True)
 
         filename = self.name_parse(params)
-        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename+'.fits')
+        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], r'RAND%03d'%len(params.reshape(-1,3)), filename+'.fits')
 
         # self.logger.t4("CCD chip effect adding")
         chip = CCDchip([0,0])
@@ -326,12 +326,12 @@ class SimIterator():
         self.id = 0
         self.logger.t2("Simulation Iterator initial")
     
-    def _create_data_dir(self, num_star_galaxy=None):
+    def _create_data_dir(self, subdir=False):
         data_dir = os.path.join(FILE_DIR['output_root'], FILE_DIR['output_series'])
         if not os.path.exists(data_dir):
             os.mkdir(data_dir)
-        if num_star_galaxy is not None:
-            set_dir = os.path.join(data_dir, 'ITERs%dg%d' %(num_star_galaxy[0],num_star_galaxy[1]))
+        if subdir:
+            set_dir = os.path.join(data_dir, 'ITERs%dg%d' %tuple(self.num_star_galaxy))
             if not os.path.exists(set_dir):
                 os.mkdir(set_dir)
 
@@ -353,13 +353,14 @@ class SimIterator():
         return num_pred
 
     def run(self, num_star, num_galaxy, mode=SIMOPTIONS['mode'], overwrite=SIMOPTIONS['fits_overwrite']):
+        star_galaxy_num = [num_star, num_galaxy]
+        self.num_star_galaxy = star_galaxy_num
         if mode == 'paint':
             self.num_prediction()
-            self._create_data_dir()
+            self._create_data_dir(subdir=True)
             self.overwrite = overwrite
         self.time_start = time.time()
         self.logger.t3('Simulation Iterator running. TIME: ' + time.strftime('%Y.%m.%d %H:%M:%S', time.localtime(self.time_start)))
-        star_galaxy_num = [num_star, num_galaxy]
         num_total = num_galaxy + num_star
         self.objset[f's{num_star}g{num_galaxy}'] = torch.Tensor()
         self.step(star_galaxy_num=star_galaxy_num,
@@ -460,7 +461,7 @@ class SimIterator():
                 self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['chip_single_size']), 0, 0), method='taylor', replace=True)
 
         filename = self.savename_parse(objlist)
-        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], filename+'.fits')
+        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], 'ITERs%dg%d' %tuple(self.num_star_galaxy), filename+'.fits')
 
         # self.logger.t4("CCD chip effect adding")
         chip = CCDchip([0,0])
