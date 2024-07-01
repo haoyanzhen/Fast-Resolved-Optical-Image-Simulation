@@ -19,13 +19,40 @@ number_setting = {"star-star": [2, 3, 4, 5, 6],
                 # "star-galaxy": [[i,j] for i,j in range(5)],
                  }
 
-distance_base_setting = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+def base_value_setting(starnum):
+    global distance_base_setting, distance_cwd_setting, mag_setting
+    if starnum == 2:
+        # 2 -- 1936
+        distance_base_setting = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+        distance_cwd_setting = torch.tensor([0, 0.001, 0.005, 0.01, 0.05, 0.1, 0.5])
+        mag_setting = torch.linspace(18, 26, 11).sort(descending=True).values
+    elif starnum == 3:
+        # 3 -- 256w
+        distance_base_setting = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+        distance_cwd_setting = torch.tensor([0, 0.01, 0.1])
+        mag_setting = torch.linspace(18, 26, 11).sort(descending=True).values
+    elif starnum == 4:
+        # 4 -- 174w
+        distance_base_setting = torch.tensor([0, 1, 2, 3, 4, 5, 7.5, 10])
+        distance_cwd_setting = torch.tensor([0, 0.1])
+        mag_setting = torch.linspace(18, 26, 5).sort(descending=True).values
+    elif starnum == 5:
+        # 5 -- 72w
+        distance_base_setting = torch.tensor([0, 1, 2, 3, 4, 5, 7.5, 10])
+        distance_cwd_setting = torch.tensor([0])
+        mag_setting = torch.linspace(18, 26, 6).sort(descending=True).values
+    elif starnum == 6:
+        # 6 -- 171w
+        distance_base_setting = torch.tensor([0, 1, 2, 3, 4, 5, 7.5, 10])
+        distance_cwd_setting = torch.tensor([0])
+        mag_setting = torch.linspace(18, 26, 5).sort(descending=True).values
+    # total: 660w
+    return
+
+base_value_setting(2)
+
 distance_base = torch.cat([distance_base_setting, -distance_base_setting]).unique(sorted=True)
-# distance_cwd_setting = torch.tensor([0, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5])
-distance_cwd_setting = torch.tensor([0, 0.05, 0.5])
 distance_cwd = torch.cat([distance_cwd_setting, -distance_cwd_setting]).unique(sorted=True)
-# mag_setting = torch.linspace(18, 26, 11).sort(descending=True).values
-mag_setting = torch.linspace(18, 26, 6).sort(descending=True).values
 
 maxtheta_setting = 180 - 360 / (torch.arange(10)+1)
 maxtheta_setting = maxtheta_setting.clamp(0)
@@ -523,12 +550,13 @@ if __name__ == "__main__":
     archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
     logger.t2("data dir create & config save")
 
-    # logger.t1("Simulation <=6")
-    # for i in range(3):
-    #     if i < 2:
-    #         continue
-    #     simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
-    #     simite.run(num_star=i, num_galaxy=0, mode='paint')
+    logger.t1("Simulation <=6")
+    for i in range(7):
+        if i < 2:
+            continue
+        base_value_setting(i)
+        simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
+        simite.run(num_star=i, num_galaxy=0, mode='paint')
 
     logger.t1("Simulation > 6")
     simrand = SimRandGenerator(toptic, archiver, logger)
