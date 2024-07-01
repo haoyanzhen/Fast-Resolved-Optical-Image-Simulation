@@ -7,12 +7,12 @@ current_dir = os.path.dirname(os.path.abspath(__file__))
 # file directory
 ################################
 FILE_DIR = {
-  'psf_dir':          os.path.join(current_dir, r'data\psf'),
-  'psf_fit_dir':      os.path.join(current_dir, r'data\gaussian_fitting'),
-  'image_archive':    os.path.join(current_dir, r'data\image_archive'),
-  'output_root':      os.path.join(current_dir, r'data\output'),
-  'output_series':    r'DEV16_V1_psf8_1_1_id001',
-  'temp_root':        os.path.join(current_dir, r'data\temp'),
+  'psf_dir':          os.path.join(current_dir, r'data', r'psf'),
+  'psf_fit_dir':      os.path.join(current_dir, r'data', r'gaussian_fitting'),
+  'image_archive':    os.path.join(current_dir, r'data', r'image_archive'),
+  'output_root':      os.path.join(current_dir, r'data', r'output'),
+  'output_series':    r'DATA16_V1_psf8_1_1_id001',
+  'temp_root':        os.path.join(current_dir, r'data', r'temp'),
   'qe_file':          '',
 }
 
@@ -23,9 +23,9 @@ CHIP_SIM = {
   'chip_single_size':       (16, 16),
   'object_single_size':     (16, 16),  # length of side when simulating a single object.
   'start_loc':              (3.1, 3.1),
-  'psf':                    [os.path.join(FILE_DIR['psf_dir'], 'psfCube_ccd8.h5'), '/w_1/psf_1/psfMat'],
+  'psf':                    [os.path.join(FILE_DIR['psf_dir'], 'psfCube_ccd8.h5'), 'w_1', 'psf_1', 'psfMat'],
   'time_restrict':          5,
-  'simrand_stamp_num':      100,
+  'simrand_stamp_num':      200000,
 }
 
 ################################
