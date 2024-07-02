@@ -325,6 +325,7 @@ class SimRandGenerator():
             hdu1 = fits.ImageHDU(data=stamp.value)
             hdul = fits.HDUList([hdu0, hdu1])
             # if os.path.exists(filepath):
+            #     return
                 # self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
             try:
                 hdul.writeto(filepath, overwrite=self.overwrite)
@@ -332,7 +333,10 @@ class SimRandGenerator():
                 pass
             # self.logger.info(f'saved stamp to path: {filepath}')
         elif SIMOPTIONS['stamp_format'] == 'torch':
-            torch.save(stamp.value, filepath[:-5] + '_img.pt')
+            try:
+                torch.save(stamp.value, filepath[:-5] + '_img.pt')
+            except RuntimeError as e:
+                self.logger.warning(str(e))
     
     def save_catalog(self, savepath, params):
         params = params.reshape(-1,3)
@@ -340,7 +344,10 @@ class SimRandGenerator():
             cat = pd.DataFrame(params, columns=['x','y','mag'])
             cat.to_csv(savepath[:-5] + '_cat.csv', sep=' ', index=False)
         elif SIMOPTIONS['stamp_format'] == 'torch':
-            torch.save(params, savepath[:-5] + '_cat.pt')
+            try:
+                torch.save(params, savepath[:-5] + '_cat.pt')
+            except RuntimeError as e:
+                self.logger.warning(str(e))
         
 
 class SimIterator():
@@ -519,7 +526,10 @@ class SimIterator():
                 pass
             # self.logger.info(f'saved stamp to path: {filepath}')
         elif SIMOPTIONS['stamp_format'] == 'torch':
-            torch.save(stamp.value, filepath[:-5] + '_img.pt')
+            try:
+                torch.save(stamp.value, filepath[:-5] + '_img.pt')
+            except RuntimeError as e:
+                self.logger.warning(str(e))
     
     def save_catalog(self, savepath, params):
         paramslen = len(params)
@@ -531,7 +541,10 @@ class SimIterator():
             cat = pd.DataFrame(params, columns=['x','y','mag'])
             cat.to_csv(savepath[:-5] + '_cat.csv', sep=' ', index=False)
         elif SIMOPTIONS['stamp_format'] == 'torch':
-            torch.save(params, savepath[:-5] + '_cat.pt')
+            try:
+                torch.save(params, savepath[:-5] + '_cat.pt')
+            except RuntimeError as e:
+                self.logger.warning(str(e))
         
 def create_data_dir():
     data_dir = os.path.join(FILE_DIR['output_root'], FILE_DIR['output_series'])
