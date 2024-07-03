@@ -20,7 +20,7 @@ number_setting = {"star-star": [2, 3, 4, 5, 6],
                  }
 
 def base_value_setting(starnum):
-    global distance_base_setting, distance_cwd_setting, mag_setting
+    global distance_base_setting, distance_cwd_setting, mag_setting, distance_base, distance_cwd
     if starnum == 2:
         # 2 -- 1936
         distance_base_setting = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
@@ -47,12 +47,14 @@ def base_value_setting(starnum):
         distance_cwd_setting = torch.tensor([0])
         mag_setting = torch.linspace(18, 26, 5).sort(descending=True).values
     # total: 660w
+
+    distance_base_setting = distance_base_setting.float()
+    distance_cwd_setting = distance_cwd_setting.float()
+    distance_base = torch.cat([distance_base_setting, -distance_base_setting]).unique(sorted=True)
+    distance_cwd = torch.cat([distance_cwd_setting, -distance_cwd_setting]).unique(sorted=True)
     return
 
-base_value_setting(2)
-
-distance_base = torch.cat([distance_base_setting, -distance_base_setting]).unique(sorted=True)
-distance_cwd = torch.cat([distance_cwd_setting, -distance_cwd_setting]).unique(sorted=True)
+# base_value_setting(2)
 
 maxtheta_setting = 180 - 360 / (torch.arange(10)+1)
 maxtheta_setting = maxtheta_setting.clamp(0)
@@ -257,13 +259,12 @@ class SimRandGenerator():
             self._create_data_dir(starnum)
             self.id = 0
             for line in star_params:
-                self.id += 1
                 if self.id % 1000 == 0:
                     self.logger.progressbar(f"{self.id}/{stampnum}" + 
                                             "  %.02f" % (self.id/stampnum) + r"%  " +
                                             "time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
-                
                 self.paint(line, from_archive=from_archive)
+                self.id += 1
 
     def name_parse(self, objs_params):
         objs_params = objs_params.reshape(-1, 3)
@@ -303,18 +304,20 @@ class SimRandGenerator():
                 self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['chip_single_size']), 0, 0), method='taylor', replace=True)
 
         filename = self.name_parse(params)
-        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], r'RAND%03d'%len(params.reshape(-1,3)), filename+'.fits')
+        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], 
+                             r'RAND%03d'%len(params.reshape(-1,3)), 
+                             '{:0>6d}'.format(self.id // SIMOPTIONS['size_numsubdir']), 
+                             filename+'.fits')
 
         # self.logger.t4("CCD chip effect adding")
         chip = CCDchip([0,0])
         stamp = chip.run(objlist)
 
-        if filepath is not None:
-            # self.logger.t3("save stamp")
-            checkdir(filepath)
-            self.save_stamp(stamp, filepath)
-            if save_catalog:
-                self.save_catalog(filepath, params)
+        # self.logger.t3("save stamp")
+        checkdir(filepath)
+        self.save_stamp(stamp, filepath)
+        if save_catalog:
+            self.save_catalog(filepath, params)
 
         return stamp
     
@@ -432,11 +435,12 @@ class SimIterator():
                     pass
                 elif mode == 'paint':
                     for objps in objparamslist:
-                        self.paint(objps, from_archive=True)
                         if self.id % 1000 == 0:
                             self.logger.progressbar(f"{self.id}/{self.num_pred[star_galaxy_num[0]]}" + 
                                                     "  %.02f" % (self.id/self.num_pred[star_galaxy_num[0]]) + r"%  " +
                                                     "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start), end='')
+                        self.paint(objps, from_archive=True)
+                        self.id += 1
             elif numid < maxnum:
                 # update loc grid
                 if numid == 1:
@@ -495,20 +499,20 @@ class SimIterator():
                 self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['chip_single_size']), 0, 0), method='taylor', replace=True)
 
         filename = self.savename_parse(objlist)
-        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], 'ITERs%dg%d' %tuple(self.num_star_galaxy), filename+'.fits')
+        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], 
+                             'ITERs%dg%d' %tuple(self.num_star_galaxy), 
+                             '{:0>6d}'.format(self.id // SIMOPTIONS['size_numsubdir']), 
+                             filename+'.fits')
 
         # self.logger.t4("CCD chip effect adding")
         chip = CCDchip([0,0])
         stamp = chip.run(objlist)
 
-        if filepath is not None:
-            # self.logger.t3("save stamp")
-            checkdir(filepath)
-            self.save_stamp(stamp, filepath)
-            if save_catalog:
-                self.save_catalog(filepath, params)
-
-        self.id += 1
+        # self.logger.t3("save stamp")
+        checkdir(filepath)
+        self.save_stamp(stamp, filepath)
+        if save_catalog:
+            self.save_catalog(filepath, params)
 
         return stamp
     

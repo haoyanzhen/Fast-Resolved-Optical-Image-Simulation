@@ -11,7 +11,7 @@ FILE_DIR = {
   'psf_fit_dir':      os.path.join(current_dir, r'data', r'gaussian_fitting'),
   'image_archive':    os.path.join(current_dir, r'data', r'image_archive'),
   'output_root':      os.path.join(current_dir, r'data', r'output'),
-  'output_series':    r'DATA16_V1_psf8_1_1_id000',
+  'output_series':    r'DATA16_V1_psf8_1_1_id001',
   'temp_root':        os.path.join(current_dir, r'data', r'temp'),
   'qe_file':          '',
 }
@@ -36,6 +36,7 @@ SIMOPTIONS = {
     'stamp_format':         'torch',     # !! fits or torch. if fits, catalog will be csv; if torch, catalog will be torch.
     'save_catalog':         True,       # if save catalog file for each stamp
     'fits_overwrite':       False,      # if overwrite fits
+    'size_numsubdir':       100000,     # size of sub dir for distribute files
 }
 
 ################################
