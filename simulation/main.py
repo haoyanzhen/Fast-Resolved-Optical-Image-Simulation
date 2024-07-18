@@ -250,6 +250,10 @@ class SimRandGenerator():
             return objs_list
 
     def run(self, starnum, stampnum, mode=SIMOPTIONS['mode'], from_archive=True, overwrite=SIMOPTIONS['fits_overwrite']):
+        if SIMOPTIONS['if_catdatafile']:
+            self._temp_catimg = torch.empty(SIMOPTIONS['size_catdatafile'], CHIP_SIM['chip_single_size'][0], CHIP_SIM['chip_single_size'][1])
+            self._temp_catcat = torch.empty(SIMOPTIONS['size_catdatafile'], starnum, 3)
+
         star_params = self.rand_objlist(starnum, stampnum, listmode=True)
         time_start = time.time()
         if mode == 'param':
@@ -303,29 +307,53 @@ class SimRandGenerator():
             else:
                 self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['chip_single_size']), 0, 0), method='taylor', replace=True)
 
-        filename = self.name_parse(params)
-        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], 
-                             r'RAND%03d'%len(params.reshape(-1,3)), 
-                             '{:0>6d}'.format(self.id // SIMOPTIONS['size_numsubdir']), 
-                             filename+'.fits')
-
         # self.logger.t4("CCD chip effect adding")
         chip = CCDchip([0,0])
         stamp = chip.run(objlist)
 
-        # self.logger.t3("save stamp")
-        checkdir(filepath)
-        self.save_stamp(stamp, filepath)
-        if save_catalog:
-            self.save_catalog(filepath, params)
+        if SIMOPTIONS['if_catdatafile']:
+            subid = self.id % SIMOPTIONS['size_catdatafile']
+            self._temp_catimg[subid] = stamp.value
+            self._temp_catcat[subid] = params.reshape(-1, 3)
+            if subid + 1 != SIMOPTIONS['size_catdatafile']:
+                return stamp
+            else:
+                filename = '{:0>6d}'.format(self.id // SIMOPTIONS['size_catdatafile']) + '.fits'
+                filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], r'RAND%03d'%len(params.reshape(-1,3)))
+                if SIMOPTIONS['if_numsubdir']:
+                    filepath = path.join(filepath, '{:0>6d}'.format(self.id // SIMOPTIONS['size_numsubdir']), filename+'.fits')
+                else:
+                    filepath = path.join(filepath, filename+'.fits')
+                    
+                checkdir(filepath)
+                self.save_stamp(self._temp_catimg, filepath)
+                if save_catalog:
+                    self.save_catalog(self._temp_catcat, filepath)
+                
+                return stamp
+                
+        else:
+            filename = self.name_parse(params)
 
-        return stamp
+            filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], r'RAND%03d'%len(params.reshape(-1,3)))
+            if SIMOPTIONS['if_numsubdir']:
+                filepath = path.join(filepath, '{:0>6d}'.format(self.id // SIMOPTIONS['size_numsubdir']), filename+'.fits')
+            else:
+                filepath = path.join(filepath, filename+'.fits')
+
+            # self.logger.t3("save stamp")
+            checkdir(filepath)
+            self.save_stamp(stamp.value, filepath)
+            if save_catalog:
+                self.save_catalog(params.reshape(-1, 3), filepath)
+
+            return stamp
     
-    def save_stamp(self, stamp, filepath):
+    def save_stamp(self, img, filepath):
         # self.logger.t4(f"saveing stamp: {filepath}")
         if SIMOPTIONS['stamp_format'] == 'fits':
             hdu0 = fits.PrimaryHDU()
-            hdu1 = fits.ImageHDU(data=stamp.value)
+            hdu1 = fits.ImageHDU(data=img)
             hdul = fits.HDUList([hdu0, hdu1])
             # if os.path.exists(filepath):
             #     return
@@ -337,12 +365,11 @@ class SimRandGenerator():
             # self.logger.info(f'saved stamp to path: {filepath}')
         elif SIMOPTIONS['stamp_format'] == 'torch':
             try:
-                torch.save(stamp.value, filepath[:-5] + '_img.pt')
+                torch.save(img, filepath[:-5] + '_img.pt')
             except RuntimeError as e:
                 self.logger.warning(str(e))
     
-    def save_catalog(self, savepath, params):
-        params = params.reshape(-1,3)
+    def save_catalog(self, params, savepath):
         if SIMOPTIONS['stamp_format'] == 'fits':
             cat = pd.DataFrame(params, columns=['x','y','mag'])
             cat.to_csv(savepath[:-5] + '_cat.csv', sep=' ', index=False)
@@ -360,7 +387,6 @@ class SimIterator():
         self.archiver = (archiver if archiver is not None else Image_Archiver(auto_archive=True, auto_save=True))
         self.logger = (logger if logger is not None else Logger())
         self.objset = {}
-        self.id = 0
         self.logger.t2("Simulation Iterator initial")
     
     def _create_data_dir(self, subdir=False):
@@ -390,6 +416,11 @@ class SimIterator():
         return num_pred
 
     def run(self, num_star, num_galaxy, mode=SIMOPTIONS['mode'], overwrite=SIMOPTIONS['fits_overwrite']):
+        if SIMOPTIONS['if_catdatafile']:
+            self._temp_catimg = torch.empty(SIMOPTIONS['size_catdatafile'], CHIP_SIM['chip_single_size'][0], CHIP_SIM['chip_single_size'][1])
+            self._temp_catcat = torch.empty(SIMOPTIONS['size_catdatafile'], num_star, 3)
+
+        self.id = 0
         star_galaxy_num = [num_star, num_galaxy]
         self.num_star_galaxy = star_galaxy_num
         if mode == 'paint':
@@ -498,29 +529,59 @@ class SimIterator():
             else:
                 self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['chip_single_size']), 0, 0), method='taylor', replace=True)
 
-        filename = self.savename_parse(objlist)
-        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], 
-                             'ITERs%dg%d' %tuple(self.num_star_galaxy), 
-                             '{:0>6d}'.format(self.id // SIMOPTIONS['size_numsubdir']), 
-                             filename+'.fits')
-
         # self.logger.t4("CCD chip effect adding")
         chip = CCDchip([0,0])
         stamp = chip.run(objlist)
 
-        # self.logger.t3("save stamp")
-        checkdir(filepath)
-        self.save_stamp(stamp, filepath)
-        if save_catalog:
-            self.save_catalog(filepath, params)
+        paramslen = len(params)
+        xy = params[:int(paramslen*2/3)]
+        mag = params[int(paramslen*2/3):]
+        x, y = xy.reshape(-1,2).T
+        params = torch.stack([x,y,mag]).T
 
-        return stamp
+        if SIMOPTIONS['if_catdatafile']:
+            subid = self.id % SIMOPTIONS['size_catdatafile']
+            self._temp_catimg[subid] = stamp.value
+            self._temp_catcat[subid] = params
+            if subid + 1 != SIMOPTIONS['size_catdatafile']:
+                return stamp
+            else:
+                filename = '{:0>6d}'.format(self.id // SIMOPTIONS['size_catdatafile']) + '.fits'
+                filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'],  'ITERs%dg%d' %tuple(self.num_star_galaxy))
+                if SIMOPTIONS['if_numsubdir']:
+                    filepath = path.join(filepath, '{:0>6d}'.format(self.id // SIMOPTIONS['size_numsubdir']), filename+'.fits')
+                else:
+                    filepath = path.join(filepath, filename+'.fits')
+                    
+                checkdir(filepath)
+                self.save_stamp(self._temp_catimg, filepath)
+                if save_catalog:
+                    self.save_catalog(self._temp_catcat, filepath)
+                
+                return stamp
+            
+        else:
+            filename = self.savename_parse(objlist)
+            filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], 'ITERs%dg%d' %tuple(self.num_star_galaxy))
+            if SIMOPTIONS['if_numsubdir']:
+                filepath = path.join(filepath, '{:0>6d}'.format(self.id // SIMOPTIONS['size_numsubdir']), filename+'.fits')
+            else:
+                filepath = path.join(filepath, filename+'.fits')
+
+            # self.logger.t3("save stamp")
+            checkdir(filepath)
+            self.save_stamp(stamp.value, filepath)
+            
+            if save_catalog:
+                self.save_catalog(params, filepath)
+
+            return stamp
     
-    def save_stamp(self, stamp, filepath):
+    def save_stamp(self, img, filepath):
         # self.logger.t4(f"saveing stamp: {filepath}")
         if SIMOPTIONS['stamp_format'] == 'fits':
             hdu0 = fits.PrimaryHDU()
-            hdu1 = fits.ImageHDU(data=stamp.value)
+            hdu1 = fits.ImageHDU(data=img)
             hdul = fits.HDUList([hdu0, hdu1])
             # if os.path.exists(filepath):
                 # self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
@@ -531,16 +592,11 @@ class SimIterator():
             # self.logger.info(f'saved stamp to path: {filepath}')
         elif SIMOPTIONS['stamp_format'] == 'torch':
             try:
-                torch.save(stamp.value, filepath[:-5] + '_img.pt')
+                torch.save(img, filepath[:-5] + '_img.pt')
             except RuntimeError as e:
                 self.logger.warning(str(e))
     
-    def save_catalog(self, savepath, params):
-        paramslen = len(params)
-        xy = params[:int(paramslen*2/3)]
-        mag = params[int(paramslen*2/3):]
-        x, y = xy.reshape(-1,2).T
-        params = torch.stack([x,y,mag]).T
+    def save_catalog(self, params, savepath):
         if SIMOPTIONS['stamp_format'] == 'fits':
             cat = pd.DataFrame(params, columns=['x','y','mag'])
             cat.to_csv(savepath[:-5] + '_cat.csv', sep=' ', index=False)
