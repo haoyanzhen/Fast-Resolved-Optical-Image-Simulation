@@ -37,7 +37,10 @@ SIMOPTIONS = {
     'stamp_format':         'torch',     # !! fits or torch. if fits, catalog will be csv; if torch, catalog will be torch.
     'save_catalog':         True,       # if save catalog file for each stamp
     'fits_overwrite':       False,      # if overwrite fits
+    'if_numsubdir':         False,      # if create sub dir for saving files
     'size_numsubdir':       100000,     # size of sub dir for distribute files
+    'if_catdatafile':       True,       # if concanate data from different simulation to one file
+    'size_catdatafile':     10000,      # number of single simulations into a concatnated datafile
 }
 
 ################################
