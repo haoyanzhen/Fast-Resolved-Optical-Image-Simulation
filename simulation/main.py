@@ -550,6 +550,7 @@ class SimIterator():
             except RuntimeError as e:
                 self.logger.warning(str(e))
         
+
 def create_data_dir():
     data_dir = os.path.join(FILE_DIR['output_root'], FILE_DIR['output_series'])
     if not os.path.exists(data_dir):

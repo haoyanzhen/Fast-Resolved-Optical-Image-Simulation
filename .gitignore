@@ -8,6 +8,9 @@ simulation/data/psf/
 simulation/data/temp/
 !simulation/data/output/output.log
 
+# mac file
+*.DS_Store
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
