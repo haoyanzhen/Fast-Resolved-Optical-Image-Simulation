@@ -11,7 +11,7 @@ FILE_DIR = {
   'psf_fit_dir':      os.path.join(current_dir, r'data', r'gaussian_fitting'),
   'image_archive':    os.path.join(current_dir, r'data', r'image_archive'),
   # 'output_root':      os.path.join(current_dir, r'data', r'output'),          # local dir save
-  'output_root':      'd:\\data\\crowdedfield',                                 # self workspace save
+  'output_root':      r'd:\\data\\crowdedfield',                                 # self workspace save
   'output_series':    r'DATA16_V1_psf8_1_1_id001',
   'temp_root':        os.path.join(current_dir, r'data', r'temp'),
   'qe_file':          '',
