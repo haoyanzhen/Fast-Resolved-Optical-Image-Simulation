@@ -5,8 +5,10 @@ from _utils import Stamp, Logger
 
 class CCDchip(object):
     def __init__(self, oloc=[0,0], logger=None, shape=None):
-        if logger is None:
-            logger = Logger()
+        self.logger = logger if logger is not None else Logger()
+        self._initial(oloc, logger, shape)
+    
+    def _initial(self, oloc=[0,0], shape=None):
         self.shape = (CHIP_SIM['chip_single_size'] if shape is None else shape)
         self.Stamp = Stamp(torch.zeros(self.shape), oloc[0], oloc[1])
         self.stamp = self.Stamp.value

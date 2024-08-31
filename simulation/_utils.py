@@ -13,7 +13,7 @@ class Stamp:
             data = np.empty(data)
         self.flush(data, x, y)
 
-    def flush(self, data, x, y):
+    def flush(self, data, x=0, y=0):
         if not type(data) is torch.Tensor:
             data = torch.tensor(data)
         self.value = data

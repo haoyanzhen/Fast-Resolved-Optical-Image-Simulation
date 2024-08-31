@@ -37,7 +37,8 @@ class TelescopeOptics:
             self.psf = pd.read_csv(psfinfo, index_col=0)
             self.psf = self.psf.to_numpy()
         elif type(psfinfo) == list:
-            psf_file, psf_key = psfinfo
+            psf_file, *psf_keys = psfinfo
+            psf_key = "/".join(psf_keys)
             with h5py.File(psf_file, 'r') as f:
                 self.psf = f[psf_key][:]
         return self.psf
