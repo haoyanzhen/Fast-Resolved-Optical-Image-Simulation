@@ -439,7 +439,6 @@ class SimIterator():
                   loc_grid=self.loc0.unsqueeze(0),
                   mode=mode,
                   from_archive=from_archive,
-                  overwrite=overwrite,
                   save_catalog=save_catalog,
                   catdatafile=catdatafile,
                   catdatafileSize=catdatafileSize,
@@ -556,7 +555,8 @@ class SimIterator():
             else:
                 self.toptic.pixel_integrator_trible(conferenceSingleStar, Stamp(np.empty(CHIP_SIM['chip_single_size']), 0, 0), method='taylor', replace=True)
             chip._initial()
-            stamp.flush(torch.concat([stamp.value, chip.run(conferenceSSL)], dim=1), x=stamp.x, y=stamp.y)
+            stampConference = chip.run(conferenceSSL)
+            stamp.flush(torch.concat([stamp.value, stampConference.value], dim=1), x=stamp.x, y=stamp.y)
 
         paramslen = len(params)
         xy = params[:int(paramslen*2/3)]
@@ -640,18 +640,18 @@ if __name__ == "__main__":
     archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
     logger.t2("data dir create & config save")
 
-    logger.t1("Simulation <=6")
-    for i in range(4):
+    logger.t1("Iterator Simulation")
+    for i in range(6):
         if i < 2:
             continue
         base_value_setting(i)
         simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
         simite.run(num_star=i, num_galaxy=0, mode='paint')
 
-    # logger.t1("Simulation > 6")
-    # simrand = SimRandGenerator(toptic, archiver, logger)
-    # for i in range(20):
-    #     if i < 2:
-    #         continue
-    #     simrand.run(i, CHIP_SIM['simrand_stamp_num'], mode='paint', from_archive=True)
+    logger.t1("Random Simulation")
+    simrand = SimRandGenerator(toptic, archiver, logger)
+    for i in range(21):
+        if i < 2:
+            continue
+        simrand.run(i, CHIP_SIM['simrand_stamp_num'], mode='paint', from_archive=True)
 
