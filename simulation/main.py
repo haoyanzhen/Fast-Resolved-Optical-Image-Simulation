@@ -253,20 +253,20 @@ class SimRandGenerator():
                 objs_list.append(_objs)
             return objs_list
 
-    def run(self, starnum, stampnum, from_archive=True, mode=SIMOPTIONS['mode'], stamp_format=SIMOPTIONS['stamp_format'], overwrite=SIMOPTIONS['fits_overwrite'], save_catalog=SIMOPTIONS['save_catalog'],
-            catdatafile=SIMOPTIONS['if_catdatafile'], catdatafileSize=SIMOPTIONS['size_catdatafile'], subdir=SIMOPTIONS['if_numsubdir'], subdirSize=SIMOPTIONS['size_numsubdir']):
-        if mode == 'paint':
-            self.stamp_format = stamp_format
-        if SIMOPTIONS['if_catdatafile']:
-            self._temp_img = torch.empty(SIMOPTIONS['size_catdatafile'], CHIP_SIM['chip_single_size'][0], CHIP_SIM['chip_single_size'][1])
-            self._temp_cat = torch.empty(SIMOPTIONS['size_catdatafile'], starnum, 3)
+    def run(self, starnum, stampnum, from_archive=True, options=SIMOPTIONS):
+        # load options as class attribute
+        self.options = options
+        
+        if self.options['if_catdatafile']:
+            self._temp_img = torch.empty(self.options['size_catdatafile'], CHIP_SIM['chip_single_size'][0], CHIP_SIM['chip_single_size'][1])
+            self._temp_cat = torch.empty(self.options['size_catdatafile'], starnum, 3)
 
         star_params = self.rand_objlist(starnum, stampnum, listmode=True)
         time_start = time.time()
-        if mode == 'param':
+        if self.options['mode'] == 'param':
             return star_params
         else:
-            self.overwrite = overwrite
+            self.overwrite = self.options['fits_overwrite']
             self._create_data_dir(starnum)
             self.id = 0
             for line in star_params:
@@ -274,8 +274,10 @@ class SimRandGenerator():
                     self.logger.progressbar(f"{self.id}/{stampnum}" + 
                                             "  %.02f" % (self.id/stampnum) + r"%  " +
                                             "time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
-                self.paint(line, from_archive=from_archive, save_catalog=save_catalog, catdatafile=catdatafile, catdatafileSize=catdatafileSize, subdir=subdir, subdirSize=subdirSize)
+                self.paint(line, from_archive=from_archive)
                 self.id += 1
+            
+            self.rand_complete()
 
     def name_parse(self, objs_params):
         objs_params = objs_params.reshape(-1, 3)
@@ -304,7 +306,7 @@ class SimRandGenerator():
                     (num_star, num_gal, self.id, clump_index_mag, clump_index_loc)
         return filename
 
-    def paint(self, params, from_archive=False, save_catalog=True, catdatafile=False, catdatafileSize=10000, subdir=False, subdirSize=100000):
+    def paint(self, params, from_archive=False):
         objlist = []
         for i in params.reshape(-1, 3):
             obj = Star(i[:2], i[2])
@@ -318,14 +320,14 @@ class SimRandGenerator():
         chip = CCDchip([0,0])
         stamp = chip.run(objlist)
 
-        if self.stamp_format == 'torch' and catdatafile:
-            subid = self.id % catdatafileSize
+        if self.options['stamp_format'] == 'torch' and self.options['if_catdatafile']:
+            subid = self.id % self.options['size_catdatafile']
             self._temp_img[subid] = stamp.value
             self._temp_cat[subid] = params.reshape(-1, 3)
-            if subid + 1 != catdatafileSize:
+            if subid + 1 != self.options['size_catdatafile']:
                 return stamp
             else:
-                filename = 'CATDATA{:0>6d}'.format(self.id // catdatafileSize) + '.fits'
+                filename = 'CATDATA{:0>6d}'.format(self.id // self.options['size_catdatafile']) + '.fits'
                 filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], r'RAND%03d'%len(params.reshape(-1,3)))
                 temp_img, temp_cat = self._temp_img, self._temp_cat
                 
@@ -334,21 +336,36 @@ class SimRandGenerator():
             filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], r'RAND%03d'%len(params.reshape(-1,3)))
             temp_img, temp_cat = stamp.value, params.reshape(-1, 3)
             
-        if subdir:
-            filepath = path.join(filepath, '{:0>6d}'.format(self.id // subdirSize), filename+'.fits')
+        if self.options['if_numsubdir']:
+            filepath = path.join(filepath, '{:0>6d}'.format(self.id // self.options['size_numsubdir']), filename+'.fits')
         else:
             filepath = path.join(filepath, filename+'.fits')
 
         checkdir(filepath)
         self.save_stamp(temp_img, filepath)
-        if save_catalog:
+        if self.options['save_catalog']:
             self.save_catalog(temp_cat, filepath)
 
         return stamp
     
+    def rand_complete(self):
+        filename = 'CATDATA{:0>6d}'.format(self.id // self.options['size_catdatafile']) + '.fits'
+        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], r'RAND%03d'%len(params.reshape(-1,3)))
+        temp_img, temp_cat = self._temp_img, self._temp_cat
+
+        if self.options['if_numsubdir']:
+            filepath = path.join(filepath, '{:0>6d}'.format(self.id // self.options['size_numsubdir']), filename+'.fits')
+        else:
+            filepath = path.join(filepath, filename+'.fits')
+
+        checkdir(filepath)
+        self.save_stamp(temp_img, filepath)
+        if self.options['save_catalog']:
+            self.save_catalog(temp_cat, filepath)
+
     def save_stamp(self, img, filepath):
         # self.logger.t4(f"saveing stamp: {filepath}")
-        if self.stamp_format == 'fits':
+        if self.options['stamp_format'] == 'fits':
             hdu0 = fits.PrimaryHDU()
             hdu1 = fits.ImageHDU(data=img)
             hdul = fits.HDUList([hdu0, hdu1])
@@ -360,17 +377,17 @@ class SimRandGenerator():
             except OSError:
                 pass
             # self.logger.info(f'saved stamp to path: {filepath}')
-        elif self.stamp_format == 'torch':
+        elif self.options['stamp_format'] == 'torch':
             try:
                 torch.save(img, filepath[:-5] + '_img.pt')
             except RuntimeError as e:
                 self.logger.warning(str(e))
     
     def save_catalog(self, params, savepath):
-        if self.stamp_format == 'fits':
+        if self.options['stamp_format'] == 'fits':
             cat = pd.DataFrame(params, columns=['x','y','mag'])
             cat.to_csv(savepath[:-5] + '_cat.csv', sep=' ', index=False)
-        elif self.stamp_format == 'torch':
+        elif self.options['stamp_format'] == 'torch':
             try:
                 torch.save(params, savepath[:-5] + '_cat.pt')
             except RuntimeError as e:
@@ -410,11 +427,10 @@ class SimIterator():
             objnum = locnum * magnum
             num_pred.append(objnum)
         self.num_pred = num_pred
+        num_experience = [0, 1, 1936, 1818000, 20503000, ]
         return num_pred
 
-    def run(self, num_star, num_galaxy, mode=SIMOPTIONS['mode'], from_archive=True, overwrite=SIMOPTIONS['fits_overwrite'], save_catalog=SIMOPTIONS['save_catalog'],
-            catdatafile=SIMOPTIONS['if_catdatafile'], catdatafileSize=SIMOPTIONS['size_catdatafile'], subdir=SIMOPTIONS['if_numsubdir'], subdirSize=SIMOPTIONS['size_numsubdir'],
-            stamp_format=SIMOPTIONS['stamp_format'], conferenceStar=SIMOPTIONS['if_conferenceStar']):
+    def run(self, num_star, num_galaxy, options=SIMOPTIONS, from_archive=True):
         if SIMOPTIONS['if_catdatafile']:
             self._temp_img = torch.empty(SIMOPTIONS['size_catdatafile'], CHIP_SIM['chip_single_size'][0], CHIP_SIM['chip_single_size'][1])
             self._temp_cat = torch.empty(SIMOPTIONS['size_catdatafile'], num_star, 3)
@@ -422,12 +438,11 @@ class SimIterator():
         self.id = 0
         star_galaxy_num = [num_star, num_galaxy]
         self.num_star_galaxy = star_galaxy_num
-        if mode == 'paint':
+        # load options as class attributes
+        self.options = options
+        if self.options['mode'] == 'paint':
             self.num_prediction()
             self._create_data_dir(subdir=True)
-            self.overwrite = overwrite
-            self.conferenceStar = conferenceStar
-            self.stamp_format = stamp_format
         self.time_start = time.time()
         self.logger.t3('Simulation Iterator running. TIME: ' + time.strftime('%Y.%m.%d %H:%M:%S', time.localtime(self.time_start)))
         num_total = num_galaxy + num_star
@@ -437,18 +452,11 @@ class SimIterator():
                   numid=1,
                   maxnum=num_total,
                   loc_grid=self.loc0.unsqueeze(0),
-                  mode=mode,
-                  from_archive=from_archive,
-                  save_catalog=save_catalog,
-                  catdatafile=catdatafile,
-                  catdatafileSize=catdatafileSize,
-                  subdir=subdir,
-                  subdirSize=subdirSize)
+                  from_archive=from_archive)
         # print(len(self.objset[f's{num_star}g{num_galaxy}']))
         return self.objset[f's{num_star}g{num_galaxy}']
 
-    def step(self, star_galaxy_num, objloclist, numid, maxnum, loc_grid, mode=SIMOPTIONS['mode'],
-             from_archive=True, save_catalog=True, catdatafile=False, catdatafileSize=10000, subdir=False, subdirSize=100000):
+    def step(self, star_galaxy_num, objloclist, numid, maxnum, loc_grid, from_archive=True):
         if star_galaxy_num:
             pass
 
@@ -470,21 +478,15 @@ class SimIterator():
                 # add mag grid and generate obj params list
                 objparamslist = torch.cat([objloclist_new.repeat(mag_grid.size(0),1), mag_grid], dim=1)
                 self.objset[setname] = torch.cat([self.objset[setname], objparamslist])
-                if mode == 'param':
+                if self.options['mode'] == 'param':
                     pass
-                elif mode == 'paint':
+                elif self.options['mode'] == 'paint':
                     for objps in objparamslist:
                         if self.id % 1000 == 0:
                             self.logger.progressbar(f"{self.id}/{self.num_pred[star_galaxy_num[0]]}" + 
                                                     "  %.02f" % (self.id/self.num_pred[star_galaxy_num[0]]) + r"%  " +
                                                     "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start), end='')
-                        self.paint(objps, 
-                                   from_archive=from_archive,
-                                   save_catalog=save_catalog,
-                                   catdatafile=catdatafile,
-                                   catdatafileSize=catdatafileSize,
-                                   subdir=subdir,
-                                   subdirSize=subdirSize)
+                        self.paint(objps, from_archive=from_archive)
                         self.id += 1
             elif numid < maxnum:
                 # update loc grid
@@ -507,11 +509,13 @@ class SimIterator():
                 # unique restriction of loc grid
                 loc_grid_new = loc_grid_new.unique(sorted=True, dim=0)
 
-                self.step(star_galaxy_num, objloclist_new, numid+1, maxnum, loc_grid_new, mode)
+                self.step(star_galaxy_num, objloclist_new, numid+1, maxnum, loc_grid_new, from_archive)
             elif numid > maxnum:
                 self.logger.error('SimIterator.step: loop error: numid > maxnum')
             else:
                 self.logger.error(f'SimIterator.step: loop error: unknown error: numid:{numid}')
+        
+        self.iter_complete()
 
     def savename_parse(self, objs):
         prefix = 'Iterate'
@@ -532,7 +536,7 @@ class SimIterator():
         savename = savename[:len(prefix)] + f'_s{num_star}g{num_galaxy}' + savename[len(prefix):]
         return savename
 
-    def paint(self, params, from_archive=True, save_catalog=True, catdatafile=False, catdatafileSize=10000, subdir=False, subdirSize=100000):
+    def paint(self, params, from_archive=True):
         objlist = list()
         # self.logger.t4("gaussian pixel integral")
         for obji in range(int(len(params)/3)):
@@ -547,7 +551,7 @@ class SimIterator():
         chip = CCDchip([0,0])
         stamp = chip.run(objlist)
         
-        if self.stamp_format == 'fits' and self.conferenceStar:
+        if self.options['stamp_format'] == 'fits' and self.options['if_conferenceStar']:
             conferenceSingleStar = Star(params[0:2], params[int(-len(params)/3)])
             conferenceSSL = [conferenceSingleStar]
             if from_archive:
@@ -564,14 +568,14 @@ class SimIterator():
         x, y = xy.reshape(-1,2).T
         params = torch.stack([x,y,mag]).T
 
-        if self.stamp_format == 'torch' and catdatafile:
-            subid = self.id % catdatafileSize
+        if self.options['stamp_format'] == 'torch' and self.options['if_catdatafile']:
+            subid = self.id % self.options['size_catdatafile']
             self._temp_img[subid] = stamp.value
             self._temp_cat[subid] = params
-            if subid + 1 != catdatafileSize:
+            if subid + 1 != self.options['size_catdatafile']:
                 return stamp
             else:
-                filename = 'CATDATA{:0>6d}'.format(self.id // catdatafileSize) + '.fits'
+                filename = 'CATDATA{:0>6d}'.format(self.id // self.options['size_catdatafile']) + '.fits'
                 filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'],  'ITERs%dg%d' %tuple(self.num_star_galaxy))
                 saveimg, savecat = self._temp_img, self._temp_cat
             
@@ -580,22 +584,38 @@ class SimIterator():
             filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], 'ITERs%dg%d' %tuple(self.num_star_galaxy))
             saveimg, savecat = stamp.value, params
             
-        if subdir:
-            filepath = path.join(filepath, '{:0>6d}'.format(self.id // subdirSize), filename+'.fits')
+        if self.options['if_numsubdir']:
+            filepath = path.join(filepath, '{:0>6d}'.format(self.id // self.options['size_numsubdir']), filename+'.fits')
         else:
             filepath = path.join(filepath, filename+'.fits')
 
         # self.logger.t3("save stamp")
         checkdir(filepath)
         self.save_stamp(saveimg, filepath)
-        if save_catalog:
+        if self.options['save_catalog']:
             self.save_catalog(savecat, filepath)
 
         return stamp
-    
+
+    def iter_complete(self):
+        filename = 'CATDATA{:0>6d}'.format(self.id // self.options['size_catdatafile']) + '.fits'
+        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'],  'ITERs%dg%d' %tuple(self.num_star_galaxy))
+        saveimg, savecat = self._temp_img, self._temp_cat
+
+        if self.options['if_numsubdir']:
+            filepath = path.join(filepath, '{:0>6d}'.format(self.id // self.options['size_numsubdir']), filename+'.fits')
+        else:
+            filepath = path.join(filepath, filename+'.fits')
+        
+        # self.logger.t3("save stamp")
+        checkdir(filepath)
+        self.save_stamp(saveimg, filepath)
+        if self.options['save_catalog']:
+            self.save_catalog(savecat, filepath)
+
     def save_stamp(self, img, filepath):
         # self.logger.t4(f"saveing stamp: {filepath}")
-        if self.stamp_format == 'fits':
+        if self.options['stamp_format'] == 'fits':
             hdu0 = fits.PrimaryHDU()
             hdu1 = fits.ImageHDU(data=img)
             hdul = fits.HDUList([hdu0, hdu1])
@@ -606,17 +626,17 @@ class SimIterator():
             except OSError:
                 pass
             # self.logger.info(f'saved stamp to path: {filepath}')
-        elif self.stamp_format == 'torch':
+        elif self.options['stamp_format'] == 'torch':
             try:
                 torch.save(img, filepath[:-5] + '_img.pt')
             except RuntimeError as e:
                 self.logger.warning(str(e))
     
     def save_catalog(self, params, savepath):
-        if self.stamp_format == 'fits':
+        if self.options['stamp_format'] == 'fits':
             cat = pd.DataFrame(params, columns=['x','y','mag'])
             cat.to_csv(savepath[:-5] + '_cat.csv', sep=' ', index=False)
-        elif self.stamp_format == 'torch':
+        elif self.options['stamp_format'] == 'torch':
             try:
                 torch.save(params, savepath[:-5] + '_cat.pt')
             except RuntimeError as e:
@@ -646,12 +666,12 @@ if __name__ == "__main__":
             continue
         base_value_setting(i)
         simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
-        simite.run(num_star=i, num_galaxy=0, mode='paint')
+        simite.run(num_star=i, num_galaxy=0, from_archive=True)
 
-    logger.t1("Random Simulation")
-    simrand = SimRandGenerator(toptic, archiver, logger)
-    for i in range(21):
-        if i < 2:
-            continue
-        simrand.run(i, CHIP_SIM['simrand_stamp_num'], mode='paint', from_archive=True)
+    # logger.t1("Random Simulation")
+    # simrand = SimRandGenerator(toptic, archiver, logger)
+    # for i in range(21):
+    #     if i < 2:
+    #         continue
+    #     simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=True)
 
