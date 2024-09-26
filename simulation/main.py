@@ -427,10 +427,43 @@ class SimIterator():
             objnum = locnum * magnum
             num_pred.append(objnum)
         self.num_pred = num_pred
-        num_experience = [0, 1, 1936, 1818000, 20503000, ]
+        num_experience = [0, 1, 1936, 1818000, 20503000, 200000000, 2000000000]
         return num_pred
 
-    def run(self, num_star, num_galaxy, options=SIMOPTIONS, from_archive=True):
+    def check_breakpoint(self):
+        """find out the breakpoint parameters"""
+        datadir = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], 'ITERs%dg%d' %tuple(self.num_star_galaxy))
+        filelist = []
+        
+        for dirpath, dirnames, filenames in os.walk(datadir):
+            for filename in filenames:
+                filename = path.join(dirpath, filename)
+                if self.options['stamp_format'] == 'torch' and filename.endswith('pt'):
+                    filelist.append(filename)
+                elif self.options['stamp_format'] == 'fits' and filename.endswith("fits"):
+                    filelist.append(filename)
+        
+        # sort according created time, get the lastest datafile
+        latest_datafile = max(filelist, key=os.path.getctime)
+        latest_datafile = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], 'ITERs%dg%d' %tuple(self.num_star_galaxy), latest_datafile)
+
+        if self.options['stamp_format'] == 'torch':
+            lastest_cat = torch.load(latest_datafile[:-7] + '_cat.pt')
+            if len(lastest_cat.size()) == 3:
+                lastest_cat = lastest_cat[-1]
+        elif self.options['stamp_format'] == 'fits':
+            lastest_cat = pd.read_csv(latest_datafile[:-5] + '.csv', sep=' ')
+            lastest_cat = torch.tensor(lastest_cat.to_numpy())
+        
+        self.logger.info("breakpoint parameter: \n%s" % str(lastest_cat))
+        self.lastest_cat = lastest_cat
+        if self.options['if_catdatafile']:
+            file_id = int(re.findall(r'\d+', latest_datafile)[-1])
+            self.id += (file_id + 1) * self.options['size_catdatafile']
+        self.logger.info("id initial for breakpoint: %d" %self.id)
+        return lastest_cat
+
+    def run(self, num_star, num_galaxy, options=SIMOPTIONS, from_archive=True, from_breakpoint=False):
         if SIMOPTIONS['if_catdatafile']:
             self._temp_img = torch.empty(SIMOPTIONS['size_catdatafile'], CHIP_SIM['chip_single_size'][0], CHIP_SIM['chip_single_size'][1])
             self._temp_cat = torch.empty(SIMOPTIONS['size_catdatafile'], num_star, 3)
@@ -440,11 +473,17 @@ class SimIterator():
         self.num_star_galaxy = star_galaxy_num
         # load options as class attributes
         self.options = options
+        self.num_prediction()
         if self.options['mode'] == 'paint':
-            self.num_prediction()
             self._create_data_dir(subdir=True)
         self.time_start = time.time()
         self.logger.t3('Simulation Iterator running. TIME: ' + time.strftime('%Y.%m.%d %H:%M:%S', time.localtime(self.time_start)))
+        
+        if from_breakpoint:
+            self.logger.t4('from breakpoint...')
+            self.check_breakpoint()
+            self.iterating_breakpoint = True
+        
         num_total = num_galaxy + num_star
         self.objset[f's{num_star}g{num_galaxy}'] = torch.Tensor()
         self.step(star_galaxy_num=star_galaxy_num,
@@ -468,10 +507,22 @@ class SimIterator():
         # mag grid generation at maxnum
         if numid == maxnum:
             setname = f's{star_galaxy_num[0]}g{star_galaxy_num[1]}'
-            mag_grid = torch.stack(torch.meshgrid([mag_setting]*maxnum)).reshape(maxnum,-1).T
+        mag_grid = torch.stack(torch.meshgrid([mag_setting]*maxnum)).reshape(maxnum,-1).T
 
         # iteration    
         for _loc in loc_grid_use:
+            # iterate for finding breakpoint
+            if self.iterating_breakpoint:
+                if _loc[0] < self.lastest_cat[numid-1, 0]:
+                    # self.id += mag_grid.size(0) * int(loc_grid_use.size(0)**0.75)
+                    continue
+                elif _loc[0] == self.lastest_cat[numid-1, 0] and _loc[1] < self.lastest_cat[numid-1, 1]:
+                    # self.id += mag_grid.size(0)
+                    continue
+                elif torch.all(_loc == self.lastest_cat[numid-1, 0:2]):
+                    pass
+                else:
+                    print("itering checkpoint error 1")
             # update obj loc list
             objloclist_new = torch.cat([objloclist, _loc])
             if numid == maxnum:
@@ -479,9 +530,57 @@ class SimIterator():
                 objparamslist = torch.cat([objloclist_new.repeat(mag_grid.size(0),1), mag_grid], dim=1)
                 self.objset[setname] = torch.cat([self.objset[setname], objparamslist])
                 if self.options['mode'] == 'param':
-                    pass
+                    for objps in objparamslist:
+                        # iterate for finding breakpoint
+                        if self.iterating_breakpoint:
+                            skip_status = 0
+                            for _id in range(maxnum):
+                                if objps[_id-maxnum] > self.lastest_cat[_id,2]:
+                                    skip_status = 1
+                                    self.id += 1 * len(mag_setting) ** (4-_id)
+                                    break
+                                elif objps[_id-maxnum] == self.lastest_cat[_id,2]:
+                                    continue
+                                else:
+                                    print("itering checkpoint error 2")
+                            if skip_status == 0:
+                                self.logger.info("iterating breakpoint down: %s\nid: %d" % (str(objps), self.id))
+                                self.iterating_breakpoint = False
+                                self.id += 1
+                                continue
+                            elif skip_status == 1:
+                                continue
+                            else:
+                                print("iterating checkpoint error 3")
+                        if self.id % 1000 == 0:
+                            self.logger.progressbar(f"{self.id}/{self.num_pred[star_galaxy_num[0]]}" + 
+                                                    "  %.02f" % (self.id/self.num_pred[star_galaxy_num[0]]) + "% " +
+                                                    "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start), end='')
+                        self.id += 1
                 elif self.options['mode'] == 'paint':
                     for objps in objparamslist:
+                        # iterate for finding breakpoint
+                        if self.iterating_breakpoint:
+                            skip_status = 0
+                            for _id in range(maxnum):
+                                if objps[_id-maxnum] > self.lastest_cat[_id,2]:
+                                    skip_status = 1
+                                    # self.id += 1 * len(mag_setting) ** (4-_id)
+                                    break
+                                elif objps[_id-maxnum] == self.lastest_cat[_id,2]:
+                                    continue
+                                else:
+                                    print("itering checkpoint error 2")
+                            if skip_status == 0:
+                                self.logger.info("iterating breakpoint down: %s\nid: %d" % (str(objps), self.id))
+                                self.iterating_breakpoint = False
+                                # self.id += 1
+                                continue
+                            elif skip_status == 1:
+                                continue
+                            else:
+                                print("iterating checkpoint error 3")
+                        # progressbar
                         if self.id % 1000 == 0:
                             self.logger.progressbar(f"{self.id}/{self.num_pred[star_galaxy_num[0]]}" + 
                                                     "  %.02f" % (self.id/self.num_pred[star_galaxy_num[0]]) + r"%  " +
@@ -591,6 +690,8 @@ class SimIterator():
 
         # self.logger.t3("save stamp")
         checkdir(filepath)
+        if os.path.isfile(filepath) and not self.options['file_overwrite']:
+            return stamp
         self.save_stamp(saveimg, filepath)
         if self.options['save_catalog']:
             self.save_catalog(savecat, filepath)
@@ -622,7 +723,7 @@ class SimIterator():
             # if os.path.exists(filepath):
                 # self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
             try:
-                hdul.writeto(filepath, overwrite=self.overwrite)
+                hdul.writeto(filepath, overwrite=self.options['file_overwrite'])
             except OSError:
                 pass
             # self.logger.info(f'saved stamp to path: {filepath}')
@@ -662,11 +763,11 @@ if __name__ == "__main__":
 
     logger.t1("Iterator Simulation")
     for i in range(6):
-        if i < 2:
+        if i < 5:
             continue
         base_value_setting(i)
         simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
-        simite.run(num_star=i, num_galaxy=0, from_archive=True)
+        simite.run(num_star=i, num_galaxy=0, from_archive=True, from_breakpoint=True)
 
     # logger.t1("Random Simulation")
     # simrand = SimRandGenerator(toptic, archiver, logger)
@@ -674,4 +775,3 @@ if __name__ == "__main__":
     #     if i < 2:
     #         continue
     #     simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=True)
-

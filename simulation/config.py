@@ -38,7 +38,7 @@ SIMOPTIONS = {
     'stamp_format':         'torch',     # !! fits or torch. if fits, catalog will be csv; if torch, catalog will be torch.
     'if_conferenceStar':    False,       # When stamp_format is fits, this option will effect. If True, a conference single star will show at a new left stamp concated with original.
     'save_catalog':         True,       # if save catalog file for each stamp
-    'fits_overwrite':       False,      # if overwrite fits
+    'file_overwrite':       False,      # if overwrite datafile
     'if_numsubdir':         False,      # if create sub dir for saving files
     'size_numsubdir':       100000,     # size of sub dir for distribute files
     'if_catdatafile':       True,       # When stamp_format is torch, this option will effect. If concanate data from different simulation to one file
