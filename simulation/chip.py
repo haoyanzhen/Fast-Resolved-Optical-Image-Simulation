@@ -19,12 +19,12 @@ class CCDchip(object):
         self.stamp = self.Stamp.value
         # print(self.stamp)
     
-    def background(self):
+    def background(self, slope=params['bg_slope_max'], mag=params['bg_mag']):
         x = torch.arange(self.shape[0])
         y = torch.arange(self.shape[1])
         xgrid, ygrid = torch.meshgrid(x, y)
-        k1, k2 = torch.randn(2) * params['bg_slope_max']
-        b = (0.9 + 0.1 * torch.randn(1)) * 0.074 * params['standard_flux'] / (10 ** (params['bg_mag']/2.5))
+        k1, k2 = torch.randn(2) * slope
+        b = (0.9 + 0.1 * torch.randn(1)) * 0.074 * params['standard_flux'] / (10 ** (mag/2.5))
         bg = (k1 * xgrid + k2 * ygrid + b)
         # print(k1, k2, b)
         self.stamp += torch.poisson(bg)
@@ -53,7 +53,7 @@ class CCDchip(object):
         # print(self.stamp)
         return bias
     
-    def dark(self, time, temprature):
+    def dark(self, time=obs_options['exp_time'], temprature=obs_options['exp_T']):
         dark_rate = params['dark_temp_A'] * 10 ** (params['dark_temp_slope'] * temprature)
         dark = time * dark_rate
         dark = torch.ones_like(self.stamp) * dark

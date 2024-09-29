@@ -744,6 +744,99 @@ class SimIterator():
                 self.logger.warning(str(e))
         
 
+class SimReference():
+    def __init__(self, shape=SIMOPTIONS['size_reference_data'], logger=None):
+        self.shape = shape
+        self.logger = (logger if logger is not None else Logger())
+        self.logger.t2("Simulation Reference initial")
+
+    def sim_flat(self, shape=None):
+        shape = self.shape if shape is None else shape
+        chip = CCDchip(logger=self.logger, shape=shape)
+        if eff_options['background']:
+            chip.background(slope=0.001, mag=27)
+        if eff_options['flat']:
+            chip.flat()
+        if eff_options['bias']:
+            chip.bias()
+        if eff_options['dark']:
+            chip.dark()
+        if eff_options['cti']:
+            chip.cti()
+        if eff_options['cti_trail']:
+            chip.cti_trail()
+        if eff_options['readout_noise']:
+            chip.readout_noise()
+        if eff_options['gain']:
+            chip.gain()
+        chip._end()
+        return chip.Stamp
+
+    def sim_dark(self, shape=None):
+        shape = self.shape if shape is None else shape
+        chip = CCDchip(logger=self.logger, shape=shape)
+        if eff_options['bias']:
+            chip.bias()
+        if eff_options['dark']:
+            chip.dark()
+        if eff_options['cti']:
+            chip.cti()
+        if eff_options['cti_trail']:
+            chip.cti_trail()
+        if eff_options['readout_noise']:
+            chip.readout_noise()
+        if eff_options['gain']:
+            chip.gain()
+        chip._end()
+        return chip.Stamp
+
+    def sim_bias(self, shape=None):
+        shape = self.shape if shape is None else shape
+        chip = CCDchip(logger=self.logger, shape=shape)
+        if eff_options['bias']:
+            chip.bias()
+        if eff_options['dark']:
+            chip.dark(time=0.02)
+        if eff_options['cti']:
+            chip.cti()
+        if eff_options['cti_trail']:
+            chip.cti_trail()
+        if eff_options['readout_noise']:
+            chip.readout_noise()
+        if eff_options['gain']:
+            chip.gain()
+        chip._end()
+        return chip.Stamp
+    
+    def save_stamp(self, img, filepath):
+        # self.logger.t4(f"saveing stamp: {filepath}")
+        if self.options['stamp_format'] == 'fits':
+            hdu0 = fits.PrimaryHDU()
+            hdu1 = fits.ImageHDU(data=img)
+            hdul = fits.HDUList([hdu0, hdu1])
+            # if os.path.exists(filepath):
+                # self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
+            try:
+                hdul.writeto(filepath, overwrite=self.options['file_overwrite'])
+            except OSError:
+                pass
+            # self.logger.info(f'saved stamp to path: {filepath}')
+        elif self.options['stamp_format'] == 'torch':
+            try:
+                torch.save(img, filepath[:-5] + '.pt')
+            except RuntimeError as e:
+                self.logger.warning(str(e))
+    
+    def run(self, num_flat=1, num_dark=1, num_bias=1):
+        path_root = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], 'reference_data')
+        for i in range(num_flat):
+            self.save_stamp(self.sim_flat().value, path_root,'flat%03d.fits'%i)
+        for i in range(num_dark):
+            self.save_stamp(self.sim_dark().value, path_root+'dark%03d.fits'%i)
+        for i in range(num_bias):
+            self.save_stamp(self.sim_bias().value, path_root+'bias%03d.fits'%i)
+
+
 def create_data_dir():
     data_dir = os.path.join(FILE_DIR['output_root'], FILE_DIR['output_series'])
     if not os.path.exists(data_dir):
@@ -775,3 +868,7 @@ if __name__ == "__main__":
     #     if i < 2:
     #         continue
     #     simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=True)
+
+    logger.t1("Reference Simulation")
+    simRefrence = SimReference(logger=logger)
+    simRefrence.run()

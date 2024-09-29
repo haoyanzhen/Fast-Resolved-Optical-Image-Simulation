@@ -43,6 +43,10 @@ SIMOPTIONS = {
     'size_numsubdir':       100000,     # size of sub dir for distribute files
     'if_catdatafile':       True,       # When stamp_format is torch, this option will effect. If concanate data from different simulation to one file
     'size_catdatafile':     10000,      # number of single simulations into a concatnated datafile
+    'num_flat':             1,          # number of simulating flat reference data
+    'num_dark':             1,          # number of simulating dark reference data
+    'num_bias':             1,          # number of simulating bias reference data
+    'size_reference_data':  (9232,9216) # size of reference data
 }
 
 ################################
@@ -62,7 +66,6 @@ params = {
   'gain':                   1.1,
   'pixelvalue_max':         65535,
 }
-
 
 ################################
 # observation options
