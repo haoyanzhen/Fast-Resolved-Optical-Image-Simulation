@@ -528,8 +528,8 @@ class SimIterator():
             if numid == maxnum:
                 # add mag grid and generate obj params list
                 objparamslist = torch.cat([objloclist_new.repeat(mag_grid.size(0),1), mag_grid], dim=1)
-                self.objset[setname] = torch.cat([self.objset[setname], objparamslist])
                 if self.options['mode'] == 'param':
+                    self.objset[setname] = torch.cat([self.objset[setname], objparamslist])
                     for objps in objparamslist:
                         # iterate for finding breakpoint
                         if self.iterating_breakpoint:
