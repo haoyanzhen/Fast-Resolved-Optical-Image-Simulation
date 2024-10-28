@@ -266,7 +266,7 @@ class SimRandGenerator():
         if self.options['mode'] == 'param':
             return star_params
         else:
-            self.overwrite = self.options['fits_overwrite']
+            self.overwrite = self.options['file_overwrite']
             self._create_data_dir(starnum)
             self.id = 0
             for line in star_params:
@@ -276,8 +276,6 @@ class SimRandGenerator():
                                             "time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
                 self.paint(line, from_archive=from_archive)
                 self.id += 1
-            
-            self.rand_complete()
 
     def name_parse(self, objs_params):
         objs_params = objs_params.reshape(-1, 3)
@@ -347,21 +345,6 @@ class SimRandGenerator():
             self.save_catalog(temp_cat, filepath)
 
         return stamp
-    
-    def rand_complete(self):
-        filename = 'CATDATA{:0>6d}'.format(self.id // self.options['size_catdatafile']) + '.fits'
-        filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], r'RAND%03d'%len(params.reshape(-1,3)))
-        temp_img, temp_cat = self._temp_img, self._temp_cat
-
-        if self.options['if_numsubdir']:
-            filepath = path.join(filepath, '{:0>6d}'.format(self.id // self.options['size_numsubdir']), filename+'.fits')
-        else:
-            filepath = path.join(filepath, filename+'.fits')
-
-        checkdir(filepath)
-        self.save_stamp(temp_img, filepath)
-        if self.options['save_catalog']:
-            self.save_catalog(temp_cat, filepath)
 
     def save_stamp(self, img, filepath):
         # self.logger.t4(f"saveing stamp: {filepath}")
@@ -854,20 +837,20 @@ if __name__ == "__main__":
     archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
     logger.t2("data dir create & config save")
 
-    logger.t1("Iterator Simulation")
-    for i in range(6):
-        if i < 5:
-            continue
-        base_value_setting(i)
-        simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
-        simite.run(num_star=i, num_galaxy=0, from_archive=True, from_breakpoint=True)
-
-    # logger.t1("Random Simulation")
-    # simrand = SimRandGenerator(toptic, archiver, logger)
-    # for i in range(21):
-    #     if i < 2:
+    # logger.t1("Iterator Simulation")
+    # for i in range(6):
+    #     if i < 5:
     #         continue
-    #     simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=True)
+    #     base_value_setting(i)
+    #     simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
+    #     simite.run(num_star=i, num_galaxy=0, from_archive=True, from_breakpoint=True)
+
+    logger.t1("Random Simulation")
+    simrand = SimRandGenerator(toptic, archiver, logger)
+    for i in range(21):
+        if i < 2:
+            continue
+        simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=True)
 
     logger.t1("Reference Simulation")
     simRefrence = SimReference(logger=logger)
