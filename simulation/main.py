@@ -108,7 +108,7 @@ class Image_Archiver:
         if not save_path:
             psf_id = re.findall(r'\d+', '_'.join(CHIP_SIM['psf']))
             psf_id.pop(1)
-            save_path = 'psf' + '_'.join(psf_id) + f'_imgArchv_s3.pt'
+            save_path = 'psf' + '_'.join(psf_id) + f'_imgArchv_s3'+ '_size%dx%d'%CHIP_SIM['object_single_size'] + '.pt'
             save_path = os.path.join(FILE_DIR['image_archive'], save_path)
         if os.path.exists(save_path) and save_path.endswith('.pt'):
             self.logger.info(f"load archive from file: {save_path}")
@@ -129,8 +129,8 @@ class Image_Archiver:
         self.img_archive = []
         time_start = time.time()
         for i, _loc in enumerate(loc):
-            _star = Star(torch.tensor(CHIP_SIM['chip_single_size'])+_loc, mag=26)
-            _stamp = self.optic.pixel_integrator_trible(_star, Stamp(np.empty(tuple(np.array(CHIP_SIM['chip_single_size'])*2)),0,0), method='taylor')
+            _star = Star(torch.tensor(CHIP_SIM['object_single_size'])+_loc, mag=26)
+            _stamp = self.optic.pixel_integrator_trible(_star, Stamp(np.empty(tuple(np.array(CHIP_SIM['object_single_size']))),0,0), method='taylor')
             _img = torch.tensor(_stamp.value)
             self.img_archive.append(_img)
             if i % 10 == 0:
@@ -157,14 +157,15 @@ class Image_Archiver:
         idx = idx.int()
         img = self.img_archive[idx]
         if load:
-            loc_floor = torch.floor(loc).int()
-            left = 16 - loc_floor[0]
-            right = left + 16
-            bottom = 16 - loc_floor[1]
-            top = bottom + 16
             img = params['standard_flux'] / (10 ** (obj.mag/2.5)) * img.float()
-            obj.load_stamp(Stamp(img[left:right, bottom:top], 0, 0))
-
+            loc_floor = torch.floor(loc).int()
+            # # only for chip size = 16 and object size = 16*2. Every 32*32 star stamp is clipped to the final 16*16 stamp.
+            # left = 16 - loc_floor[0]
+            # right = left + 16
+            # bottom = 16 - loc_floor[1]
+            # top = bottom + 16
+            # obj.load_stamp(Stamp(img[left:right, bottom:top], 0, 0))
+            obj.load_stamp(Stamp(img, int(loc_floor[0]-CHIP_SIM['object_single_size'][0]/2), int(loc_floor[1]-CHIP_SIM['object_single_size'][1]/2)))
         return img
 
 
@@ -212,10 +213,10 @@ class SimRandGenerator():
         loc = torch.cat([x,y])
         return Star(loc, mag)
 
-    def rand_objs(self, num, listmode=False, loc_mode='distance', stamp_size=10):
-        theta = torch.rand(num) * 360
+    def rand_objs(self, num, listmode=False, loc_mode='center', stamp_size=torch.tensor(CHIP_SIM['chip_single_size'])-6):
         mag = self.p_sample(self.base_mag, self.mag_p, num)
-        if loc_mode=='distance':
+        if loc_mode=='center':
+            theta = torch.rand(num) * 360
             d = self.p_sample(self.base_d, self.distance_p, num)
             y = d * torch.sin(torch.deg2rad(theta))
             x = d * torch.cos(torch.deg2rad(theta))
@@ -231,12 +232,18 @@ class SimRandGenerator():
                 star_list.append(Star(loci,mag[i]))
             return star_list
 
-    def rand_objlist(self, starnum, stampnum, listmode=False):
-        theta = torch.rand((stampnum, starnum)) * 360
-        d = self.p_sample(self.base_d, self.distance_p, stampnum*starnum).reshape(stampnum, starnum)
+    def rand_objlist(self, starnum, stampnum, listmode=False, loc_mode=None, stamp_size=torch.tensor(CHIP_SIM['chip_single_size'])-6):
         mag = self.p_sample(self.base_mag, self.mag_p, stampnum*starnum).reshape(stampnum, starnum)
-        y = d * torch.sin(torch.deg2rad(theta)) + self.loc0[1]
-        x = d * torch.cos(torch.deg2rad(theta)) + self.loc0[0]
+        if loc_mode=='center':
+            theta = torch.rand((stampnum, starnum)) * 360
+            d = self.p_sample(self.base_d, self.distance_p, stampnum*starnum).reshape(stampnum, starnum)
+            y = d * torch.sin(torch.deg2rad(theta)) + self.loc0[1]
+            x = d * torch.cos(torch.deg2rad(theta)) + self.loc0[0]
+        elif loc_mode=='random':
+            loco = self.loc0-stamp_size/2
+            x = torch.rand((stampnum, starnum))*stamp_size[0] + loco[0]
+            y = torch.rand((stampnum, starnum))*stamp_size[1] + loco[1]
+
         # star_params = torch.empty((stampnum, starnum*3))
         # star_params[:, 0::3] = x
         # star_params[:, 1::3] = y
@@ -253,27 +260,34 @@ class SimRandGenerator():
                 objs_list.append(_objs)
             return objs_list
 
-    def run(self, starnum, stampnum, from_archive=True, options=SIMOPTIONS):
+    def run(self, starnum, stampnum, from_archive=True, options=SIMOPTIONS, loc_mode=None):
         # load options as class attribute
         self.options = options
+        if loc_mode is None:
+            self.loc_mode = options['rand_loc_mode']
+        elif loc_mode in ['center', 'random']:
+            self.loc_mode = loc_mode
+        else:
+            self.logger.error("input loc_mode is not in Option ['center', 'random']")
         
         if self.options['if_catdatafile']:
             self._temp_img = torch.empty(self.options['size_catdatafile'], CHIP_SIM['chip_single_size'][0], CHIP_SIM['chip_single_size'][1])
             self._temp_cat = torch.empty(self.options['size_catdatafile'], starnum, 3)
 
-        star_params = self.rand_objlist(starnum, stampnum, listmode=True)
-        time_start = time.time()
+        star_params = self.rand_objlist(starnum, stampnum, listmode=True, loc_mode=self.loc_mode)
+        
+        self.time_start = time.time()
         if self.options['mode'] == 'param':
             return star_params
         else:
             self.overwrite = self.options['file_overwrite']
-            self._create_data_dir(starnum)
+            # self._create_data_dir(starnum)  # no use
             self.id = 0
             for line in star_params:
                 if self.id % 1000 == 0:
                     self.logger.progressbar(f"{self.id}/{stampnum}" + 
-                                            "  %.02f" % (self.id/stampnum) + r"%  " +
-                                            "time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
+                                            "  %.02f" % (self.id/stampnum*100) + r"%  " +
+                                            "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start), end='')
                 self.paint(line, from_archive=from_archive)
                 self.id += 1
 
@@ -306,13 +320,20 @@ class SimRandGenerator():
 
     def paint(self, params, from_archive=False):
         objlist = []
-        for i in params.reshape(-1, 3):
+        starnum = len(params.reshape(-1,3))
+        for _, i in enumerate(params.reshape(-1, 3)):
             obj = Star(i[:2], i[2])
             objlist.append(obj)
+            # progressbar
+            if starnum > 10000 and _ % 1000 == 0:
+                self.logger.progressbar(f"{_}/{starnum}" + 
+                                            "  %.02f" % (_/starnum*100) + r"%  " +
+                                            "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start), end='')
             if from_archive:
                 self.archiver.read_image(obj, load=True)
             else:
-                self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['chip_single_size']), 0, 0), method='taylor', replace=True)
+                self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['object_single_size']), int(torch.floor(obj.x)-CHIP_SIM['object_single_size'][0]/2), int(torch.floor(obj.y)-CHIP_SIM['object_single_size'][1]/2)),
+                                                    method='taylor', replace=True)
 
         # self.logger.t4("CCD chip effect adding")
         chip = CCDchip([0,0])
@@ -331,7 +352,7 @@ class SimRandGenerator():
                 
         else:
             filename = self.name_parse(params)
-            filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], r'RAND%03d'%len(params.reshape(-1,3)))
+            filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], r'RAND%08d'%len(params.reshape(-1,3)))
             temp_img, temp_cat = stamp.value, params.reshape(-1, 3)
             
         if self.options['if_numsubdir']:
@@ -566,7 +587,7 @@ class SimIterator():
                         # progressbar
                         if self.id % 1000 == 0:
                             self.logger.progressbar(f"{self.id}/{self.num_pred[star_galaxy_num[0]]}" + 
-                                                    "  %.02f" % (self.id/self.num_pred[star_galaxy_num[0]]) + r"%  " +
+                                                    "  %.02f" % (self.id/self.num_pred[star_galaxy_num[0]]*100) + r"%  " +
                                                     "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start), end='')
                         self.paint(objps, from_archive=from_archive)
                         self.id += 1
@@ -627,7 +648,7 @@ class SimIterator():
             if from_archive:
                 self.archiver.read_image(obj, load=True)
             else:
-                self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['chip_single_size']), 0, 0), method='taylor', replace=True)
+                self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['object_single_size']), int(torch.floor(obj.x)-CHIP_SIM['object_single_size'][0]/2), int(torch.floor(obj.y)-CHIP_SIM['object_single_size'][1]/2)), method='taylor', replace=True)
 
         # self.logger.t4("CCD chip effect adding")
         chip = CCDchip([0,0])
@@ -639,10 +660,10 @@ class SimIterator():
             if from_archive:
                 self.archiver.read_image(conferenceSingleStar, load=True)
             else:
-                self.toptic.pixel_integrator_trible(conferenceSingleStar, Stamp(np.empty(CHIP_SIM['chip_single_size']), 0, 0), method='taylor', replace=True)
+                self.toptic.pixel_integrator_trible(conferenceSingleStar, Stamp(np.empty(CHIP_SIM['object_single_size']), int(torch.floor(obj.x)-CHIP_SIM['object_single_size'][0]/2), int(torch.floor(obj.y)-CHIP_SIM['object_single_size'][1]/2)), method='taylor', replace=True)
             chip._initial()
             stampConference = chip.run(conferenceSSL)
-            stamp.flush(torch.concat([stamp.value, stampConference.value], dim=1), x=stamp.x, y=stamp.y)
+            stamp.flush(torch.concat([stamp.value, stampConference.value], dim=1), x=stamp.x0, y=stamp.y0)
 
         paramslen = len(params)
         xy = params[:int(paramslen*2/3)]
@@ -800,42 +821,46 @@ class SimReference():
             # if os.path.exists(filepath):
                 # self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
             try:
+                checkdir(filepath)
                 hdul.writeto(filepath, overwrite=self.options['file_overwrite'])
             except OSError:
                 pass
             # self.logger.info(f'saved stamp to path: {filepath}')
         elif self.options['stamp_format'] == 'torch':
             try:
+                checkdir(filepath)
                 torch.save(img, filepath[:-5] + '.pt')
             except RuntimeError as e:
                 self.logger.warning(str(e))
     
-    def run(self, num_flat=1, num_dark=1, num_bias=1):
+    def run(self, num_flat=1, num_dark=1, num_bias=1, options=SIMOPTIONS):
+        self.options = options
         path_root = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], 'reference_data')
         for i in range(num_flat):
-            self.save_stamp(self.sim_flat().value, path_root,'flat%03d.fits'%i)
+            self.save_stamp(self.sim_flat().value, os.path.join(path_root, 'flat%03d.fits'%i))
         for i in range(num_dark):
-            self.save_stamp(self.sim_dark().value, path_root+'dark%03d.fits'%i)
+            self.save_stamp(self.sim_dark().value, os.path.join(path_root, 'dark%03d.fits'%i))
         for i in range(num_bias):
-            self.save_stamp(self.sim_bias().value, path_root+'bias%03d.fits'%i)
+            self.save_stamp(self.sim_bias().value, os.path.join(path_root, 'bias%03d.fits'%i))
 
 
-def create_data_dir():
-    data_dir = os.path.join(FILE_DIR['output_root'], FILE_DIR['output_series'])
-    if not os.path.exists(data_dir):
-        os.mkdir(data_dir)
-    with open("./config.py", 'r') as f:
-        config_text = f.read()
-    with open(os.path.join(data_dir, r"config.txt"), 'w') as f:
-        f.write(config_text)
+def save_config(dir=FILE_DIR):
+    readpath = os.path.join(current_dir, "config.py")
+    savepath = os.path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], "config_backup.py")
+    with open(readpath, 'r') as read_f:
+        content = read_f.read()
+        with open(savepath, 'w') as write_f:
+            write_f.write(content)
+    return
+
 
 if __name__ == "__main__":
     logger = Logger()
-    logger.t1("Simulation v0.0")
+    logger.t1("Simulation v1.0")
     toptic = TelescopeOptics(logger=logger)
     toptic.initial_psf()
-    archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
-    logger.t2("data dir create & config save")
+    archiver = Image_Archiver(auto_archive=False, auto_save=True, logger=logger)
+    # logger.t2("data dir create & config save")
 
     # logger.t1("Iterator Simulation")
     # for i in range(6):
@@ -847,11 +872,15 @@ if __name__ == "__main__":
 
     logger.t1("Random Simulation")
     simrand = SimRandGenerator(toptic, archiver, logger)
-    for i in range(21):
-        if i < 2:
-            continue
-        simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=True)
+    for i in 100*2**np.linspace(0,10,11,dtype=np.int32):
+    # for i in 2**np.linspace(17,23,7,dtype=np.int32):
+        # if i < 3:
+        #     continue
+        simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=False)
 
     logger.t1("Reference Simulation")
     simRefrence = SimReference(logger=logger)
     simRefrence.run()
+
+    logger.t1("Save config file")
+    save_config()

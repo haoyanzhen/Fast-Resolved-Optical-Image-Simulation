@@ -7,6 +7,11 @@ class CCDchip(object):
     def __init__(self, oloc=[0,0], logger=None, shape=None):
         self.logger = logger if logger is not None else Logger()
         self._initial(oloc, shape)
+
+        # seed
+        random_seed = SIMOPTIONS['chip_random_seed']
+        if random_seed is not None:
+            torch.manual_seed(random_seed)
     
     def _initial(self, oloc=[0,0], shape=None):
         self.shape = (CHIP_SIM['chip_single_size'] if shape is None else shape)
@@ -26,6 +31,9 @@ class CCDchip(object):
         k1, k2 = torch.randn(2) * slope
         b = (0.9 + 0.1 * torch.randn(1)) * 0.074 * params['standard_flux'] / (10 ** (mag/2.5))
         bg = (k1 * xgrid + k2 * ygrid + b)
+        if bg.min() < 0:
+            self.logger.warning("bg lower than 0: %.03f" % bg.min())
+            bg = bg.clamp(min=0)
         # print(k1, k2, b)
         self.stamp += torch.poisson(bg)
         return bg
