@@ -301,6 +301,7 @@ class TelescopeOptics:
         integrate_stamp = integrate_stamp + integrator(obj, stamp, opts=(app, mu1pp, mu2pp, sigma1pp, sigma2pp))
 
         if replace:
+            integrate_stamp.flush(mag2flux(obj.mag, integrate_stamp.value), integrate_stamp.x, integrate_stamp.y)
             obj.load_stamp(integrate_stamp)
 
         return integrate_stamp

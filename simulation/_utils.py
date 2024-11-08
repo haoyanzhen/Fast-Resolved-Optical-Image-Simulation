@@ -239,6 +239,10 @@ def standard_flux():
     standard_flux_magnumber = (65535/flux) * 10 **(18/2.5)
     return standard_flux_magnumber
 
+# turn mag metrix to flux metrix
+def mag2flux(mag, magmetrix):
+    return params['standard_flux'] / (10 ** (mag/2.5)) * magmetrix
+
 # confirm range of HLR
 def range_HLR():
     # unit in pc
