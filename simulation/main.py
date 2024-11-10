@@ -857,9 +857,9 @@ def save_config(dir=FILE_DIR):
 if __name__ == "__main__":
     logger = Logger()
     logger.t1("Simulation v1.0")
-    toptic = TelescopeOptics(logger=logger)
-    toptic.initial_psf()
-    archiver = Image_Archiver(auto_archive=False, auto_save=True, logger=logger)
+    # toptic = TelescopeOptics(logger=logger)
+    # toptic.initial_psf()
+    archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
     # logger.t2("data dir create & config save")
 
     # logger.t1("Iterator Simulation")
@@ -870,17 +870,17 @@ if __name__ == "__main__":
     #     simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
     #     simite.run(num_star=i, num_galaxy=0, from_archive=True, from_breakpoint=True)
 
-    logger.t1("Random Simulation")
-    simrand = SimRandGenerator(toptic, archiver, logger)
-    for i in 100*2**np.linspace(0,10,11,dtype=np.int32):
-    # for i in 2**np.linspace(17,23,7,dtype=np.int32):
-        # if i < 3:
-        #     continue
-        simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=False)
+    # logger.t1("Random Simulation")
+    # simrand = SimRandGenerator(toptic, archiver, logger)
+    # for i in 100*2**np.linspace(9,10,2,dtype=np.int32):
+    # # for i in 2**np.linspace(17,23,7,dtype=np.int32):
+    #     # if i < 3:
+    #     #     continue
+    #     simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=False)
 
-    logger.t1("Reference Simulation")
-    simRefrence = SimReference(logger=logger)
-    simRefrence.run()
+    # logger.t1("Reference Simulation")
+    # simRefrence = SimReference(logger=logger)
+    # simRefrence.run()
 
-    logger.t1("Save config file")
-    save_config()
+    # logger.t1("Save config file")
+    # save_config()
