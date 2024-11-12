@@ -204,7 +204,7 @@ class TelescopeOptics:
             pix.append(integral)
         pix = np.array(pix).reshape(stamp.h, stamp.w)
         if replace:
-            stamp.flush(pix, stamp.x, stamp.y)
+            stamp.flush(mag2flux(obj.mag, pix.value), stamp.x, stamp.y)
             obj.load_stamp(stamp)
         else:
             stamp = Stamp(pix, stamp.x, stamp.y)
@@ -273,7 +273,7 @@ class TelescopeOptics:
         grid_integral = grid_integral.reshape(stamp.h * 5, stamp.w * 5)
         pixel_integral = np.add.reduceat(np.add.reduceat(grid_integral, np.arange(0, stamp.h * 5, 5), axis=0), np.arange(0, stamp.w * 5, 5), axis=1)
         if replace:
-            stamp.flush(pixel_integral, stamp.x, stamp.y)
+            stamp.flush(mag2flux(obj.mag, pixel_integral.value), stamp.x, stamp.y)
             obj.load_stamp(stamp)
         else:
             stamp = Stamp(pixel_integral, stamp.x, stamp.y)
@@ -306,7 +306,8 @@ class TelescopeOptics:
 
         return integrate_stamp
 
-    def paint_with_mag(self, obj):
+    @staticmethod
+    def paint_with_mag(obj):
         flux_ratio = params['standard_flux'] / (10 ** (obj.mag/2.5))
         obj.stamp.value = obj.stamp.value * flux_ratio
         return obj.stamp

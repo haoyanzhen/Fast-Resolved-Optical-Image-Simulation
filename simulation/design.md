@@ -18,8 +18,8 @@ Date:   2024-01-18
 定义类 `MockObject` 来封装模拟目标， 子类 `Star`, `Galaxy` 封装恒星与星系。
 
 - `MockObject`:
-  - 类属性接收原点位置、星等、距离和角度作为参数，计算目标的实际底片位置： $$\left\{\begin{align*}&x = loc[0] + d\cdot\cos(\theta) \\ &y = loc[1] + d\cdot\sin(\theta)\end{align*}\right.$$
-  - 类方法`load_stamp`可以将stamp类加载为新的类属性`stamp`。
+  - 类属性接收原点位置、星等作为参数
+  - 类方法`load_stamp`可以将stamp类加载为新的类属性`stamp`，用在仿真中将星的仿真图像赋给每颗星自身
 - `Star` 类方法预留恒星光谱的接口
 - `Galaxy` 类属性包含形状参数、类方法预留星系光谱接口**后续版本更新**
 
@@ -33,13 +33,13 @@ Date:   2024-01-18
 2. `load_psf`: 加载PSF文件：
     读入PSF文件并将数据块保存在类属性中，一个类示例仅读取一个PSF；
     改变psf的加载方式：原本是将psf数据块中提取出单独的一个psf，保存为csv文件，以方便加载。为了更适用，将psf的加载更改为直接根据输入指定，从psf数据块中提取psf。
-3. `shannon_rebuild_psf`: 使用Shannon插值公式重构，将积分采样的PSF还原回离散采样值。详见[实验报告](./experiment.md#采用shannon插值公式重构)
-4. `fitting_gaussian`: 通过读入的PSF数据块，选定高斯函数形式，将PSF拟合为连续函数，并根据PSF数据块和望远镜参数对拟合结果进行放缩
-5. `fitting_gaussian_trible`: 三高斯拟合，残差比单高斯拟合小五倍，详见[实验报告](./experiment.md#多高斯拟合-fitting_gaussian_trible)。 ==关于由于sigma过小导致的拟合问题，详见[测试设计文档](./test/test_design.md/#高斯拟合中sigma过小导致的拟合问题)==
-6. `initial_psf`: 初始化ps ，将此条之上所有函数进行了封装，新增了从文件中读取psf拟合参数以及将psf拟合参数保存至文件中的功能。
-7. `pixel_scipy_integrator`: 通过目标的底片位置确定高斯积分的数值节点，根据选用的高斯函数的积分形式，在整块底片上或一块固定大小的底片（尺寸可以通过输入变量调节）上进行积分，返回 `Stamp` 类。计算得到的stamp将通过`MockObject`的`load_stamp`方法载入为目标的类属性。
-8. `pixel_taylor_integrator`: 泰勒展开积分，将比`gauss_pixint`快一百倍，可以开启边缘阶数截断模式，详见[实验报告](./experiment.md#泰勒展开积分)
-9. `pixel_taylor_integrator_trible`: 三高斯函数的泰勒展开积分，是三次`pixel_taylor_integrator`的叠加。 ==关于其变量继承的bug解决，详见[测试设计文档](./test/test_design.md#泰勒展开积分与psf残差过大的问题debug)==
+3. `shannon_rebuild_psf`: 使用Shannon插值公式重构，将积分采样的PSF图还原回离散采样值的PSF图。详见[实验报告](./experiment.md#采用shannon插值公式重构)
+4. `fitting_gaussian`: 选定高斯函数形式，将PSF图拟合为连续函数，并根据PSF图和望远镜参数对拟合结果进行尺寸放缩
+5. `fitting_gaussian_trible`: 三高斯拟合，功能同上，通过三高斯来获取更多的圆形轮廓信息，残差比单高斯拟合小五倍，详见[实验报告](./experiment.md#多高斯拟合-fitting_gaussian_trible)。 ==关于由于sigma过小导致的拟合问题，详见[测试设计文档](./test/test_design.md/#高斯拟合中sigma过小导致的拟合问题)==
+6. `initial_psf`: 初始化psf，将此条之上所有函数进行了封装，并且可以对psf拟合参数进行存档，默认根据psf的id信息读取已有存档。
+7. `pixel_scipy_integrator`: 通过目标在底片上的位置确定高斯积分的数值节点，根据选用的高斯函数的积分形式，在整块底片上或一块固定大小的底片（尺寸可以通过输入变量调节）上进行积分，返回 `Stamp` 类。计算得到的stamp大小为输入的stamp大小，坐标原点为输入的stamp坐标原点。通过函数选项，可将仿真得到的stamp与该目标的星等进行计算得到真实仿真星象，并通过`MockObject`的`load_stamp`方法载入为目标的类属性。
+8. `pixel_taylor_integrator`: 泰勒展开积分，将比`pixel_scipy_integrator`快一百倍，可以开启边缘阶数截断模式，详见[实验报告](./experiment.md#泰勒展开积分)
+9. `pixel_taylor_integrator_trible`: 三高斯函数的泰勒展开积分，是三次高斯函数积分的叠加，可以选择`pixel_scipy_integrator`或是`pixel_taylor_integrator`作为单次的积分器。 ==关于其变量继承的bug解决，详见[测试设计文档](./test/test_design.md#泰勒展开积分与psf残差过大的问题debug)==
 
 其他需注意的问题：
 
@@ -54,7 +54,7 @@ Date:   2024-01-18
 
 ### PSF方差校准
 
-PSF数据块的FWHM等于3个像素，CSST实测FWHN约为1.5~2.5像素，此处假设CSST的FWHN为2像素，由于对高斯函数有 $FWHM = 2\sqrt{2ln2}\sigma \approx 2.355\sigma$ ，因此对FWHM进行放缩，相当于对 $\sigma$ 进行同比例放缩，即将高斯函数拟合结果的方差乘以放缩系数:$$\sigma^* = \sigma \cdot \frac{FWHM_{obs}}{FWHM_{PSF}}$$ 其中$\sigma^*$为仿真所用的高斯函数方差，$\sigma$为PSF数据块拟合所得方差。
+PSF数据块的FWHM等于3个像素，CSST实测FWHM约为1.5~2.5像素，此处假设CSST的FWHN为2像素，由于对高斯函数有 $FWHM = 2\sqrt{2ln2}\sigma \approx 2.355\sigma$ ，因此对FWHM进行放缩，相当于对 $\sigma$ 进行同比例放缩，即将高斯函数拟合结果的方差乘以放缩系数:$$\sigma^* = \sigma \cdot \frac{FWHM_{obs}}{FWHM_{PSF}}$$ 其中$\sigma^*$为仿真所用的高斯函数方差，$\sigma$为PSF数据块拟合所得方差。
 
 ### 积分采样转脉冲采样
 
@@ -68,7 +68,7 @@ PSF数据块的FWHM等于3个像素，CSST实测FWHN约为1.5~2.5像素，此处
 定义`CCDchip`来封装添加底片仪器效应的部分，包含以下几个子函数：
 
 1. `__init__`: 定义一个特定大小的 `Stamp` 对象，并定义底片的各种参数：在整块CCD上的原点，以及像素cti map。
-2. `background`: 背景值，用一阶二元多项式似乎已经足以表示。需要泊松采样。背景的基底为g波段26星等，在150s曝光下的均值约为40，在此基础上增加了基底的randn倍率和以0.01为sigma的高斯分布斜率。（粗略的调研显示，bk斜率约每度0.2-1个星等。）（注意：由于background没有做频谱分布，所以不和目标图像一起做qe和shot noise，而是单独做一次泊松采样。）
+2. `background`: 背景值，用一阶二元多项式似乎已经足以表示。需要泊松采样。背景的基底为g波段26星等，在150s曝光下的均值约为40，在此基础上增加了基底的randn倍率和以0.01为sigma的高斯分布斜率。（粗略的调研显示，bg斜率约每度0.2-1个星等。）（注意：由于background没有做频谱分布，所以不和目标图像一起做qe和shot noise，而是单独做一次泊松采样。）
 3. `shot_noise`: 散粒噪声，由于光子的粒子性而需要添加的采样噪声，噪声形式为泊松噪声。
 4. `qe`: 输入单目标多色像斑`Stamp`以及目标的光谱，与QE曲线做卷积$$F(pixel) = \iint_{pixel}F(x,y) = \int_{\lambda_1}^{\lambda_4}stamp(\lambda_i)\int_{\lambda_i}^{\lambda_{i+1}} Spec(\lambda) QE(\lambda)d\lambda d\lambda_i$$然后自动调用 `to_one_chip` 做底片加和。QE曲线通过读取外部文件实现，可以用配置文件进行调节。由于此过程发生在散粒噪声（光子实际到达底片的波动）之后，光电转化之时，因此其应在此位置，且需要对每个目标的光谱进行卷积。在公式上，如果认为$e^{-f_e*qe}$中的qe（$f_e$为期望的流量值，qe为量子效率响应函数）能够被忽略，那么此过程也可以提前到散粒噪声之前。**（待补充）**
 5. `flat`: 平场的来源：灰尘、遮挡物、QE的像素间差异、加工尺寸差异等。第1,2,4条发生在光子打到像素之前，而第3条发生在光子打到像素之后，而散粒噪声发生在光子打到像素之时。对CSST而言，主要考虑QE的像素间差异，因此此处的平场在散粒噪声之后，与QE顺序可互换。乘以0.9999~1的随机数，可以用配置文件进行调节
