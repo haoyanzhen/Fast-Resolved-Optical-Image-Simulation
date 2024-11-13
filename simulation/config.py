@@ -68,7 +68,8 @@ params = {
   'cti_range':              (0.99990, 0.99995),
   'readout_noise_mean':     2,
   'readout_noise_sigma':    0.5,
-  'gain':                   1.1,
+  # 'gain':                   1.1,
+  'gain':                   1,
   'pixelvalue_max':         65535,
 }
 
