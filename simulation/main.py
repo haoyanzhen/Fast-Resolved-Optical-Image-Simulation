@@ -129,7 +129,7 @@ class Image_Archiver:
         self.img_archive = []
         time_start = time.time()
         for i, _loc in enumerate(loc):
-            _star = Star(torch.tensor(CHIP_SIM['object_single_size'])+_loc, mag=26)
+            _star = Star(torch.tensor(CHIP_SIM['object_single_size'])/2+_loc, mag=26)
             _stamp = self.optic.pixel_integrator_trible(_star, Stamp(np.empty(tuple(np.array(CHIP_SIM['object_single_size']))),0,0), method='taylor')
             _img = torch.tensor(_stamp.value)
             self.img_archive.append(_img)
