@@ -108,7 +108,8 @@ class Image_Archiver:
         if not save_path:
             psf_id = re.findall(r'\d+', '_'.join(CHIP_SIM['psf']))
             psf_id.pop(1)
-            save_path = 'psf' + '_'.join(psf_id) + f'_imgArchv_s3'+ '_size%dx%d'%CHIP_SIM['object_single_size'] + '.pt'
+            self.logger.info(f"psf_id: {psf_id}")
+            save_path = 'psf' + '%02d%01d%03d'%tuple(np.array(psf_id, dtype=int)) + f'_imgArchv_s3'+ '_size%dx%d'%CHIP_SIM['object_single_size'] + '.pt'
             save_path = os.path.join(FILE_DIR['image_archive'], save_path)
         if os.path.exists(save_path) and save_path.endswith('.pt'):
             self.logger.info(f"load archive from file: {save_path}")
