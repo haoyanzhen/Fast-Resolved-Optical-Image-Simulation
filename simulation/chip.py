@@ -30,7 +30,7 @@ class CCDchip(object):
         xgrid, ygrid = torch.meshgrid(x, y)
         k1, k2 = torch.randn(2) * slope
         b = (0.9 + 0.1 * torch.randn(1)) * 0.074 * params['standard_flux'] / (10 ** (mag/2.5))
-        bg = (k1 * xgrid + k2 * ygrid + b)
+        bg = (k1 * xgrid + k2 * ygrid + b) * (obs_options['exp_time']/150)
         if bg.min() < 0:
             self.logger.warning("bg lower than 0: %.03f" % bg.min())
             bg = bg.clamp(min=0)
