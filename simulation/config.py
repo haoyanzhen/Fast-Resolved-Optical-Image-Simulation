@@ -57,13 +57,16 @@ SIMOPTIONS = {
 ################################
 params = {
   'standard_flux':          14715482031934.375,
-  # 'bg_slope_max':           0.01,                 # 0.01 for 16*16; 0.001 for 9k*9k
-  'bg_slope_max':           0.001,                 # 0.01 for 16*16; 0.001 for 9k*9k
+  'bg_slope_max':           0.0005,                 # 0.01 for 16*16; 0.001 for 9k*9k
   'bg_mag':                 26,
+  'badpixel_ratio':         1e-4,
   'flat_range':             (0.95, 1),
   'bias':                   30,
-  'dark_temp_A':            2e-2,
+  'badline_ratio':          1e-3,
+  'dark_temp_A':            1e-2,
   'dark_temp_slope':        0.001,
+  'dark_sensitive_slope':   5.6e-4,
+  'darkcurrent_max':        100,
   'cti_range':              (0.99990, 0.99995),
   'readout_noise_mean':     2,
   'readout_noise_sigma':    0.5,
@@ -88,14 +91,25 @@ obs_options = {
 eff_options = {
   'background':   True,
   'shot_noise':   True,
-  'qe':           False,
+  'qe':           True,         # not applicated
+  'badpixel':     True,
   'flat':         True,
   'bias':         True,
+  'badline':      True,
   'dark':         True,
+  'hotpixel':     True,
   'cti':          False,
   'cti_trail':    False,
   'readout_noise':True,
   'gain':         True,
+}
+
+CHIP_SEED = {
+    'qe':       20241216,
+    'badpixel': 20241217,
+    'flat':     20241218,
+    'dark':     20241219,
+    'hotpixel': 20241220,
 }
 
 

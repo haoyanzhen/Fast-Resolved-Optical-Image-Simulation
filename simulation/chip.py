@@ -4,14 +4,14 @@ from _utils import Stamp, Logger
 
 
 class CCDchip(object):
-    def __init__(self, oloc=[0,0], logger=None, shape=None):
+    def __init__(self, oloc=[0,0], logger=None, shape=None, random=True):
         self.logger = logger if logger is not None else Logger()
         self._initial(oloc, shape)
 
         # seed
-        random_seed = SIMOPTIONS['chip_random_seed']
-        if random_seed is not None:
-            torch.manual_seed(random_seed)
+        self.random_seed = SIMOPTIONS['chip_random_seed'] if not random else None
+        torch.manual_seed(self.random_seed)
+        
     
     def _initial(self, oloc=[0,0], shape=None):
         self.shape = (CHIP_SIM['chip_single_size'] if shape is None else shape)
@@ -44,27 +44,51 @@ class CCDchip(object):
         stamp = torch.poisson(stamp)
         return stamp
         
-    def qe(self, objs):
-        
+    def qe(self, objs=None, badpixel=False):
+        torch.manual_seed(CHIP_SEED['qe'])
         pass
+        torch.manual_seed(self.random_seed)
+        if badpixel:
+            torch.manual_seed(CHIP_SEED['badpixel'])
+            badpixels_num = torch.rand(torch.numel(self.stamp))
+            badpixels_num = badpixels_num[badpixels_num<params['badpixel_ratio']]
+            badpixels_x = torch.randint(0, self.shape[0], sizep=badpixels_num)
+            badpixels_y = torch.randint(0, self.shape[1], sizep=badpixels_num)
+            self.stamp[badpixels_x, badpixels_y] *= 0
+            torch.manual_seed(self.random_seed)
     
     def flat(self):
+        torch.manual_seed(CHIP_SEED['flat'])
         start, end = params['flat_range']
         flat = torch.rand(self.shape) * (end-start) + start
         self.stamp *= flat
+        torch.manual_seed(self.random_seed)
         # print(self.stamp)
         return flat
     
-    def bias(self):
+    def bias(self, badline=False):
         bias = torch.full(self.shape, params['bias'])
+        if badline:
+            badlines = torch.randint(0, self.shape[1], size=torch.poisson(self.shape[1]*params['badline_ratio']))
+            bias[:, badlines] *= torch.randint(50, 30000, size=badlines.size())
         self.stamp += bias
         # print(self.stamp)
         return bias
     
-    def dark(self, time=obs_options['exp_time'], temprature=obs_options['exp_T']):
-        dark_rate = params['dark_temp_A'] * 10 ** (params['dark_temp_slope'] * temprature)
-        dark = time * dark_rate
-        dark = torch.ones_like(self.stamp) * dark
+    def dark(self, hotpixel=False, time=obs_options['exp_time'], temprature=obs_options['exp_T']):
+        dark_base = params['dark_temp_A'] * 10 ** (params['dark_temp_slope'] * temprature)
+        dark_PDF_k = params['dark_sensitive_slope']
+        dark_PDF_b = -0.5*dark_PDF_k*(dark_base + params['darkcurrent_max'])
+        dark_c = -0.5*dark_PDF_k*dark_base**2 - dark_PDF_b*dark_base
+        torch.manual_seed(CHIP_SEED['dark'])
+        dark_sample = (-dark_PDF_b-(dark_PDF_b**2-2*dark_PDF_k*(dark_c-torch.rand(self.shape)))**0.5)/dark_PDF_k
+        if hotpixel:
+            torch.manual_seed(CHIP_SEED['hotpixel'])
+            dark_sample[dark_sample>10] = dark_sample[dark_sample>1] * torch.rand(1) / (time/150)
+            dark = time * dark_sample
+        else:
+            dark = time * dark_sample
+        torch.manual_seed(self.random_seed)
         dark = torch.poisson(dark)
         self.stamp += dark
         return dark
@@ -111,7 +135,7 @@ class CCDchip(object):
             if eff_options['shot_noise']:
                 obj.stamp.value = self.shot_noise(obj.stamp.value)
             if eff_options['qe']:
-                self.qe()
+                self.qe(badpixel = eff_options['badpixel'])
             stamps.append(obj.stamp)
         # handle with bg
         if eff_options['background']:
@@ -123,9 +147,9 @@ class CCDchip(object):
         if eff_options['flat']:
             self.flat()
         if eff_options['bias']:
-            self.bias()
+            self.bias(badline=eff_options['badline'])
         if eff_options['dark']:
-            self.dark(obs_options['exp_time'], obs_options['exp_T'])
+            self.dark(eff_options['hotpixel'], obs_options['exp_time'], obs_options['exp_T'])
         if eff_options['cti']:
             self.cti()
         if eff_options['cti_trail']:

@@ -40,3 +40,36 @@ $$\frac{FWHM}{l}=2\sqrt{2\ln2}\cdot\frac{\sigma}{l} > 2\sqrt{2\ln2}\cdot\frac{6}
 若将高斯函数的宽度当作 $\pm 1\sigma$，则半高全宽与像素尺寸的比例关系为：
 $$\frac{FWHM}{l} > 2\sqrt{2\ln2}\cdot\frac{2}{\pi} \approx 1.499$$
 这是符合大多数照相底片设计的情况。
+
+## sample of linearly probability function
+
+Use CDF method:
+
+1. 求概率分布函数PDF
+2. 求累积分布函数CDF
+3. 对CDF的y值从0~1进行随机选取，其对应的x值即为随机选取的符合PDF的随机数。即：求CDF的逆函数。
+
+Following is the function progress:
+
+For PSF, assume a line is started from $x_{min}$, the function can be express as:
+$$P(x) = kx+b (kx_{min}+b>=0, kx+b>=0)$$
+
+For CDF:
+$$\begin{aligned}
+C(x) &= \int_{x_{min}}^{x} P(x)dx \\
+&=(\frac{1}{2}kx^2+bx)|_{x_{min}}^x \\
+&=\frac{1}{2}kx^2+bx+c
+\end{aligned}$$
+
+For anti-CDF:
+$$x = \frac{-b\pm \sqrt{b^2-2k(c-C(x))}}{k}$$
+
+If $k>0$, the center line is $x=-\frac{b}{k}$, at the center P(x)>=0, and because $kx+b>0$, so $x < -\frac{b}{k}$, CDF is the left part of the quadratic function, $$x = \frac{-b - \sqrt{b^2-2k(c-C(x))}}{k}$$
+In the other case, if $k<0$, also because $kx+b>0$, so $x > -\frac{b}{k}$, CDF is the right part of the quadratic function, $$x = \frac{-b + \sqrt{b^2-2k(c-C(x))}}{k}$$
+
+Then choose C(x) in [0,1] by a uniformly random way, the x will be a random sample following a distribution described by the raw linear function.
+
+另外，在已知k,$x_{min}$,$x_{max}$的情况下，有：
+$$\int_{x_{min}}^{x_{max}}P(x)dx = \frac{1}{2}kx_{max}^2 + bx_{max}-\frac{1}{2}kx_{min}^2-bx_{min}=1$$
+此时
+$$b = -\frac{\frac{1}{2}kx_{max}^2-\frac{1}{2}kx_{min}^2}{x_{max}-x_{min}}=-\frac{1}{2}k(x_{max}+x_{min})$$
