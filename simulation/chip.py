@@ -4,12 +4,18 @@ from _utils import Stamp, Logger
 
 
 class CCDchip(object):
-    def __init__(self, oloc=[0,0], logger=None, shape=None, random=True):
+    def __init__(self, oloc=[0,0], logger=None, shape=None, random=True, eff_options=None, obs_options=None):
         self.logger = logger if logger is not None else Logger()
         self._initial(oloc, shape)
+        # effect option
+        self.eff_options = EFF_OPTIONS if eff_options is None else eff_options
+
+        # observation option
+        self.obs_options = OBS_OPTIONS if obs_options is None else obs_options
 
         # seed
         self.random_seed = SIMOPTIONS['chip_random_seed'] if not random else None
+        self.logger.info(f"random seed in chip is: {self.random_seed}")
         torch.manual_seed(self.random_seed)
         
     
@@ -30,7 +36,7 @@ class CCDchip(object):
         xgrid, ygrid = torch.meshgrid(x, y)
         k1, k2 = torch.randn(2) * slope
         b = (0.9 + 0.1 * torch.randn(1)) * 0.074 * params['standard_flux'] / (10 ** (mag/2.5))
-        bg = (k1 * xgrid + k2 * ygrid + b) * (obs_options['exp_time']/150)
+        bg = (k1 * xgrid + k2 * ygrid + b) * (self.obs_options['exp_time']/150)
         if bg.min() < 0:
             self.logger.warning("bg lower than 0: %.03f" % bg.min())
             bg = bg.clamp(min=0)
@@ -44,19 +50,20 @@ class CCDchip(object):
         stamp = torch.poisson(stamp)
         return stamp
         
-    def qe(self, objs=None, badpixel=False):
+    def qe(self, objs=None):
         torch.manual_seed(CHIP_SEED['qe'])
         pass
         torch.manual_seed(self.random_seed)
-        if badpixel:
-            torch.manual_seed(CHIP_SEED['badpixel'])
-            badpixels_num = torch.rand(torch.numel(self.stamp))
-            badpixels_num = badpixels_num[badpixels_num<params['badpixel_ratio']]
-            badpixels_x = torch.randint(0, self.shape[0], sizep=badpixels_num)
-            badpixels_y = torch.randint(0, self.shape[1], sizep=badpixels_num)
-            self.stamp[badpixels_x, badpixels_y] *= 0
-            torch.manual_seed(self.random_seed)
     
+    def badpixel(self):
+        torch.manual_seed(CHIP_SEED['badpixel'])
+        badpixels_num = torch.rand(torch.numel(self.stamp))
+        badpixels_num = badpixels_num[badpixels_num<params['badpixel_ratio']]
+        badpixels_x = torch.randint(0, self.shape[0], sizep=badpixels_num)
+        badpixels_y = torch.randint(0, self.shape[1], sizep=badpixels_num)
+        self.stamp[badpixels_x, badpixels_y] *= 0
+        torch.manual_seed(self.random_seed)
+
     def flat(self):
         torch.manual_seed(CHIP_SEED['flat'])
         start, end = params['flat_range']
@@ -75,7 +82,9 @@ class CCDchip(object):
         # print(self.stamp)
         return bias
     
-    def dark(self, hotpixel=False, time=obs_options['exp_time'], temprature=obs_options['exp_T']):
+    def dark(self, hotpixel=False, time=None, temprature=None):
+        time = self.obs_options['exp_time'] if time is None else time
+        temprature = self.obs_options['exp_T'] if temprature is None else temprature
         dark_base = params['dark_temp_A'] * 10 ** (params['dark_temp_slope'] * temprature)
         dark_PDF_k = params['dark_sensitive_slope']
         dark_PDF_b = -0.5*dark_PDF_k*(dark_base + params['darkcurrent_max'])
@@ -95,7 +104,7 @@ class CCDchip(object):
     
     def cti(self):
         start, end = params['cti_range']
-        cti_array = torch.rand(obs_options['chip_size']) * (end-start) + start
+        cti_array = torch.rand(self.obs_options['chip_size']) * (end-start) + start
         y_indices, x_indices = torch.meshgrid(torch.arange(self.shape[0]), torch.arange(self.shape[1]), indexing='xy')
         y_indices = y_indices.reshape(-1)
         x_indices = x_indices.reshape(-1)
@@ -128,35 +137,36 @@ class CCDchip(object):
         self.Stamp.to(torch.int32)
         return
 
-    def run(self, objs):
+    def run(self, objs=None):
         stamps = list()
         # handle with objs
-        for obj in objs:
-            if eff_options['shot_noise']:
-                obj.stamp.value = self.shot_noise(obj.stamp.value)
-            if eff_options['qe']:
-                self.qe(badpixel = eff_options['badpixel'])
-            stamps.append(obj.stamp)
+        if objs is not None:
+            for obj in objs:
+                if self.eff_options['shot_noise']:
+                    obj.stamp.value = self.shot_noise(obj.stamp.value)
+                if self.eff_options['qe']:
+                    self.qe()
+                stamps.append(obj.stamp)
+            # combine all objs and bg to one chip
+            self.to_one_chip(stamps)
         # handle with bg
-        if eff_options['background']:
+        if self.eff_options['background']:
             self.background()
-        # combine all objs and bg to one chip
-        self.to_one_chip(stamps)
 
         # other effects
-        if eff_options['flat']:
+        if self.eff_options['flat']:
             self.flat()
-        if eff_options['bias']:
-            self.bias(badline=eff_options['badline'])
-        if eff_options['dark']:
-            self.dark(eff_options['hotpixel'], obs_options['exp_time'], obs_options['exp_T'])
-        if eff_options['cti']:
+        if self.eff_options['bias']:
+            self.bias(badline=self.eff_options['badline'])
+        if self.eff_options['dark']:
+            self.dark(self.eff_options['hotpixel'], self.obs_options['exp_time'], self.obs_options['exp_T'])
+        if self.eff_options['cti']:
             self.cti()
-        if eff_options['cti_trail']:
+        if self.eff_options['cti_trail']:
             self.cti_trail()
-        if eff_options['readout_noise']:
+        if self.eff_options['readout_noise']:
             self.readout_noise()
-        if eff_options['gain']:
+        if self.eff_options['gain']:
             self.gain()
         self._end()
         return self.Stamp

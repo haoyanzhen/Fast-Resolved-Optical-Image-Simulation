@@ -750,68 +750,43 @@ class SimIterator():
         
 
 class SimReference():
-    def __init__(self, shape=SIMOPTIONS['size_reference_data'], logger=None):
+    def __init__(self, shape=CHIP_SIM['chip_single_size'], logger=None):
         self.shape = shape
         self.logger = (logger if logger is not None else Logger())
         self.logger.t2("Simulation Reference initial")
+        self.frame_num = int(1e8) // self.shape[0]*self.shape[1]
+        self.logger.info(f"number of frame is: {self.frame_num}")
 
     def sim_flat(self, shape=None):
+        eff_options = EFF_OPTIONS.copy()
+        eff_options['background'] = False  # especially defined
+        eff_options['shot_noise'] = False
+        eff_options['qe'] = False
         shape = self.shape if shape is None else shape
-        chip = CCDchip(logger=self.logger, shape=shape)
-        if eff_options['background']:
-            chip.background(slope=0.001, mag=27)
-        if eff_options['flat']:
-            chip.flat()
-        if eff_options['bias']:
-            chip.bias()
-        if eff_options['dark']:
-            chip.dark()
-        if eff_options['cti']:
-            chip.cti()
-        if eff_options['cti_trail']:
-            chip.cti_trail()
-        if eff_options['readout_noise']:
-            chip.readout_noise()
-        if eff_options['gain']:
-            chip.gain()
-        chip._end()
+        chip = CCDchip(logger=self.logger, shape=shape, eff_options=eff_options)
+        chip.background(slope=0, mag=18.5)  # especially define flat mag
+        chip.run()
         return chip.Stamp
 
-    def sim_dark(self, shape=None):
+    def sim_dark(self, shape=None, exp_time=None):
+        eff_options = EFF_OPTIONS.copy()
+        eff_options['background'] = False
+        eff_options['shot_noise'] = False
+        eff_options['qe'] = False
+        eff_options['badpixel'] = False
+        eff_options['flat'] = False
+
+        obs_options = OBS_OPTIONS.copy()
+        if exp_time is not None:
+            obs_options['exp_time'] = exp_time
+
         shape = self.shape if shape is None else shape
-        chip = CCDchip(logger=self.logger, shape=shape)
-        if eff_options['bias']:
-            chip.bias()
-        if eff_options['dark']:
-            chip.dark()
-        if eff_options['cti']:
-            chip.cti()
-        if eff_options['cti_trail']:
-            chip.cti_trail()
-        if eff_options['readout_noise']:
-            chip.readout_noise()
-        if eff_options['gain']:
-            chip.gain()
-        chip._end()
+        chip = CCDchip(logger=self.logger, shape=shape, eff_options=eff_options, obs_options=obs_options)
+        chip.run()
         return chip.Stamp
 
     def sim_bias(self, shape=None):
-        shape = self.shape if shape is None else shape
-        chip = CCDchip(logger=self.logger, shape=shape)
-        if eff_options['bias']:
-            chip.bias()
-        if eff_options['dark']:
-            chip.dark(time=0.02)
-        if eff_options['cti']:
-            chip.cti()
-        if eff_options['cti_trail']:
-            chip.cti_trail()
-        if eff_options['readout_noise']:
-            chip.readout_noise()
-        if eff_options['gain']:
-            chip.gain()
-        chip._end()
-        return chip.Stamp
+        return self.sim_dark(shape=shape, exp_time=0)
     
     def save_stamp(self, img, filepath):
         # self.logger.t4(f"saveing stamp: {filepath}")
@@ -834,13 +809,18 @@ class SimReference():
             except RuntimeError as e:
                 self.logger.warning(str(e))
     
-    def run(self, num_flat=1, num_dark=1, num_bias=1, options=SIMOPTIONS):
+    def run(self, num_flat=None, num_dark=None, num_bias=None, options=SIMOPTIONS):
+        num_flat = self.frame_num if num_flat is None else num_flat
+        num_bias = self.frame_num if num_bias is None else num_bias
+        num_dark = self.frame_num if num_dark is None else num_dark
         self.options = options
         path_root = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], 'reference_data')
         for i in range(num_flat):
             self.save_stamp(self.sim_flat().value, os.path.join(path_root, 'flat%03d.fits'%i))
-        for i in range(num_dark):
-            self.save_stamp(self.sim_dark().value, os.path.join(path_root, 'dark%03d.fits'%i))
+        for i in range(num_dark//2):
+            self.save_stamp(self.sim_dark(OBS_OPTIONS['exp_time']).value, os.path.join(path_root, 'dark_t%d_%03d.fits'%(OBS_OPTIONS['exp_time'],i)))
+        for i in range(num_dark - num_dark//2):
+            self.save_stamp(self.sim_dark(OBS_OPTIONS['exp_time']*10).value, os.path.join(path_root, 'dark_t%d_%03d.fits'%(OBS_OPTIONS['exp_time']*10,i+num_dark//2)))
         for i in range(num_bias):
             self.save_stamp(self.sim_bias().value, os.path.join(path_root, 'bias%03d.fits'%i))
 
@@ -858,30 +838,30 @@ def save_config(dir=FILE_DIR):
 if __name__ == "__main__":
     logger = Logger()
     logger.t1("Simulation v1.0")
-    # toptic = TelescopeOptics(logger=logger)
-    # toptic.initial_psf()
+    toptic = TelescopeOptics(logger=logger)
+    toptic.initial_psf()
     archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
-    # logger.t2("data dir create & config save")
+    logger.t2("data dir create & config save")
 
-    # logger.t1("Iterator Simulation")
-    # for i in range(6):
-    #     if i < 5:
-    #         continue
-    #     base_value_setting(i)
-    #     simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
-    #     simite.run(num_star=i, num_galaxy=0, from_archive=True, from_breakpoint=True)
+    logger.t1("Iterator Simulation")
+    for i in range(6):
+        if i < 4:
+            continue
+        base_value_setting(i)
+        simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
+        simite.run(num_star=i, num_galaxy=0, from_archive=True, from_breakpoint=True)
 
-    # logger.t1("Random Simulation")
-    # simrand = SimRandGenerator(toptic, archiver, logger)
-    # for i in 100*2**np.linspace(9,10,2,dtype=np.int32):
-    # # for i in 2**np.linspace(17,23,7,dtype=np.int32):
-    #     # if i < 3:
-    #     #     continue
-    #     simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=False)
+    logger.t1("Random Simulation")
+    simrand = SimRandGenerator(toptic, archiver, logger)
+    for i in 100*2**np.linspace(9,10,2,dtype=np.int32):
+    # for i in 2**np.linspace(17,23,7,dtype=np.int32):
+        if i < 4:
+            continue
+        simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=True)
 
-    # logger.t1("Reference Simulation")
-    # simRefrence = SimReference(logger=logger)
-    # simRefrence.run()
+    logger.t1("Reference Simulation")
+    simRefrence = SimReference(logger=logger)
+    simRefrence.run()
 
-    # logger.t1("Save config file")
-    # save_config()
+    logger.t1("Save config file")
+    save_config()
