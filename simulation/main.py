@@ -488,6 +488,8 @@ class SimIterator():
             self.logger.t4('from breakpoint...')
             self.check_breakpoint()
             self.iterating_breakpoint = True
+        else:
+            self.iterating_breakpoint = False
         
         num_total = num_galaxy + num_star
         self.objset[f's{num_star}g{num_galaxy}'] = torch.Tensor()
@@ -849,7 +851,7 @@ if __name__ == "__main__":
             continue
         base_value_setting(i)
         simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
-        simite.run(num_star=i, num_galaxy=0, from_archive=True, from_breakpoint=True)
+        simite.run(num_star=i, num_galaxy=0, from_archive=True, from_breakpoint=False)
 
     logger.t1("Random Simulation")
     simrand = SimRandGenerator(toptic, archiver, logger)

@@ -70,6 +70,17 @@ In the other case, if $k<0$, also because $kx+b>0$, so $x > -\frac{b}{k}$, CDF i
 Then choose C(x) in [0,1] by a uniformly random way, the x will be a random sample following a distribution described by the raw linear function.
 
 另外，在已知k,$x_{min}$,$x_{max}$的情况下，有：
-$$\int_{x_{min}}^{x_{max}}P(x)dx = \frac{1}{2}kx_{max}^2 + bx_{max}-\frac{1}{2}kx_{min}^2-bx_{min}=1$$
+$$\begin{cases}
+    \int_{x_{min}}^{x_{max}}P(x)dx = \frac{1}{2}kx_{max}^2 + bx_{max}-\frac{1}{2}kx_{min}^2-bx_{min}=1 \\
+    k x_{max} + b = 0
+\end{cases}$$
 此时
-$$b = -\frac{\frac{1}{2}kx_{max}^2-\frac{1}{2}kx_{min}^2}{x_{max}-x_{min}}=-\frac{1}{2}k(x_{max}+x_{min})$$
+$$\begin{cases}
+    b = \frac{1-(\frac{1}{2}kx_{max}^2-\frac{1}{2}kx_{min}^2)}{x_{max}-x_{min}} \\
+    k = -\frac{b}{x_{max}}
+\end{cases}$$
+可得
+$$\begin{cases}
+    k = -\frac{2}{(x_{max}-x_{min})^2}\\
+    b = \frac{2x_{max}}{(x_{max}-x_{min})^2}
+\end{cases}$$

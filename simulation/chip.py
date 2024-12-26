@@ -14,7 +14,7 @@ class CCDchip(object):
         self.obs_options = OBS_OPTIONS if obs_options is None else obs_options
 
         # seed
-        self.random_seed = SIMOPTIONS['chip_random_seed'] if not random else None
+        self.random_seed = SIMOPTIONS['chip_random_seed'] if not random else torch.randint(2**32-1,size=(1,))
         self.logger.info(f"random seed in chip is: {self.random_seed}")
         torch.manual_seed(self.random_seed)
         
@@ -76,7 +76,7 @@ class CCDchip(object):
     def bias(self, badline=False):
         bias = torch.full(self.shape, params['bias'])
         if badline:
-            badlines = torch.randint(0, self.shape[1], size=torch.poisson(self.shape[1]*params['badline_ratio']))
+            badlines = torch.randint(0, self.shape[1], size=(torch.poisson(torch.tensor(self.shape[1]*params['badline_ratio'])).int(),))
             bias[:, badlines] *= torch.randint(50, 30000, size=badlines.size())
         self.stamp += bias
         # print(self.stamp)
@@ -90,10 +90,10 @@ class CCDchip(object):
         dark_PDF_b = -0.5*dark_PDF_k*(dark_base + params['darkcurrent_max'])
         dark_c = -0.5*dark_PDF_k*dark_base**2 - dark_PDF_b*dark_base
         torch.manual_seed(CHIP_SEED['dark'])
-        dark_sample = (-dark_PDF_b-(dark_PDF_b**2-2*dark_PDF_k*(dark_c-torch.rand(self.shape)))**0.5)/dark_PDF_k
+        dark_sample = (-dark_PDF_b+(dark_PDF_b**2-2*dark_PDF_k*(dark_c-torch.rand(self.shape)))**0.5)/dark_PDF_k
         if hotpixel:
             torch.manual_seed(CHIP_SEED['hotpixel'])
-            dark_sample[dark_sample>10] = dark_sample[dark_sample>1] * torch.rand(1) / (time/150)
+            dark_sample[dark_sample>10] = dark_sample[dark_sample>10] * torch.rand(1) / (time/150)
             dark = time * dark_sample
         else:
             dark = time * dark_sample
