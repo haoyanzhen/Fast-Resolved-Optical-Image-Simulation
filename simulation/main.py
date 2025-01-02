@@ -21,6 +21,8 @@ number_setting = {"star-star": [2, 3, 4, 5, 6],
 
 def base_value_setting(starnum):
     global distance_base_setting, distance_cwd_setting, mag_setting, distance_base, distance_cwd
+    if starnum < 2:
+        return
     if starnum == 2:
         # 2 -- 1936
         distance_base_setting = torch.tensor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
@@ -846,8 +848,8 @@ if __name__ == "__main__":
     logger.t2("data dir create & config save")
 
     logger.t1("Iterator Simulation")
-    for i in range(6):
-        if i < 4:
+    for i in np.arange(2, 6):
+        if i > 4:
             continue
         base_value_setting(i)
         simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
@@ -855,10 +857,11 @@ if __name__ == "__main__":
 
     logger.t1("Random Simulation")
     simrand = SimRandGenerator(toptic, archiver, logger)
-    for i in 100*2**np.linspace(9,10,2,dtype=np.int32):
+    # for i in 100*2**np.linspace(9,10,2,dtype=np.int32):
     # for i in 2**np.linspace(17,23,7,dtype=np.int32):
-        if i < 4:
-            continue
+    for i in np.arange(2, 11):
+        # if i < 4:
+        #     continue
         simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=True)
 
     logger.t1("Reference Simulation")

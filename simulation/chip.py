@@ -15,7 +15,7 @@ class CCDchip(object):
 
         # seed
         self.random_seed = SIMOPTIONS['chip_random_seed'] if not random else torch.randint(2**32-1,size=(1,))
-        self.logger.info(f"random seed in chip is: {self.random_seed}")
+        # self.logger.info(f"random seed in chip is: {self.random_seed}")
         torch.manual_seed(self.random_seed)
         
     
@@ -85,10 +85,11 @@ class CCDchip(object):
     def dark(self, hotpixel=False, time=None, temprature=None):
         time = self.obs_options['exp_time'] if time is None else time
         temprature = self.obs_options['exp_T'] if temprature is None else temprature
-        dark_base = params['dark_temp_A'] * 10 ** (params['dark_temp_slope'] * temprature)
-        dark_PDF_k = params['dark_sensitive_slope']
-        dark_PDF_b = -0.5*dark_PDF_k*(dark_base + params['darkcurrent_max'])
-        dark_c = -0.5*dark_PDF_k*dark_base**2 - dark_PDF_b*dark_base
+        dc_min = params['dark_temp_A'] * 10 ** (params['dark_temp_slope'] * temprature)
+        dc_max = params['darkcurrent_max_times'] * dc_min
+        dark_PDF_k = -2/(dc_max-dc_min)**2
+        dark_PDF_b = 2*dc_max/(dc_max-dc_min)**2
+        dark_c = -0.5*dark_PDF_k*dc_min**2 - dark_PDF_b*dc_min
         torch.manual_seed(CHIP_SEED['dark'])
         dark_sample = (-dark_PDF_b+(dark_PDF_b**2-2*dark_PDF_k*(dark_c-torch.rand(self.shape)))**0.5)/dark_PDF_k
         if hotpixel:

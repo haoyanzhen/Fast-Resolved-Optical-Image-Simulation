@@ -42,13 +42,13 @@ SIMOPTIONS = {
     'file_overwrite':       False,      # if overwrite datafile
     'if_numsubdir':         False,      # if create sub dir for saving files
     'size_numsubdir':       100000,     # size of sub dir for distribute files
-    'if_catdatafile':       False,       # When stamp_format is torch, this option will effect. If concanate data from different simulation to one file
+    'if_catdatafile':       True,       # When stamp_format is torch, this option will effect. If concanate data from different simulation to one file
     'size_catdatafile':     10000,      # number of single simulations into a concatnated datafile
     # 'num_flat':             1,          # number of simulating flat reference data
     # 'num_dark':             1,          # number of simulating dark reference data
     # 'num_bias':             1,          # number of simulating bias reference data
     'rand_loc_mode':        'random',   # mode of distance random choise in SimRandGenerator. Option: ['center', 'random']
-    'chip_random_seed':     20241107,       # random seed for chip
+    # 'chip_random_seed':     20241107,       # random seed for chip
 }
 
 ################################
@@ -64,8 +64,7 @@ params = {
   'badline_ratio':          1e-3,
   'dark_temp_A':            1e-2,
   'dark_temp_slope':        0.001,
-  'dark_sensitive_slope':   -5.6e-4,
-  'darkcurrent_max':        100,
+  'darkcurrent_max_times':  100,
   'cti_range':              (0.99990, 0.99995),
   'readout_noise_mean':     2,
   'readout_noise_sigma':    0.5,
