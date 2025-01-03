@@ -139,6 +139,8 @@ class Image_Archiver:
             if i % 10 == 0:
                 self.logger.progressbar('%d/%d, %.02f' %(i, len(loc), i/len(loc)*100) + \
                                         'time cost: %dmin%ds'.ljust(35) %((time.time()-time_start)//60, (time.time()-time_start)%60), end='')
+        self.logger.progressbar('%d/%d, %.02f' %(i, len(loc), i/len(loc)*100) + \
+                                'time cost: %dmin%ds'.ljust(35) %((time.time()-time_start)//60, (time.time()-time_start)%60))
         
         # auto save
         if auto_save:
@@ -293,6 +295,8 @@ class SimRandGenerator():
                                             "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start), end='')
                 self.paint(line, from_archive=from_archive)
                 self.id += 1
+        self.logger.progressbar(f"{self.id}/{stampnum} 100%" + 
+                                "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start))
 
     def name_parse(self, objs_params):
         objs_params = objs_params.reshape(-1, 3)
@@ -330,13 +334,16 @@ class SimRandGenerator():
             # progressbar
             if starnum > 10000 and _ % 1000 == 0:
                 self.logger.progressbar(f"{_}/{starnum}" + 
-                                            "  %.02f" % (_/starnum*100) + r"%  " +
-                                            "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start), end='')
+                                        "  %.02f" % (_/starnum*100) + r"%  " +
+                                        "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start), end='')
             if from_archive:
                 self.archiver.read_image(obj, load=True)
             else:
                 self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['object_single_size']), int(torch.floor(obj.x)-CHIP_SIM['object_single_size'][0]/2), int(torch.floor(obj.y)-CHIP_SIM['object_single_size'][1]/2)),
                                                     method='taylor', replace=True)
+        if starnum > 10000:
+            self.logger.progressbar(f"{_}/{starnum}" + "  100% " +
+                                "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start))
 
         # self.logger.t4("CCD chip effect adding")
         chip = CCDchip([0,0])
@@ -566,6 +573,8 @@ class SimIterator():
                                                     "  %.02f" % (self.id/self.num_pred[star_galaxy_num[0]]) + "% " +
                                                     "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start), end='')
                         self.id += 1
+                    self.logger.progressbar(f"{self.id}/{self.num_pred[star_galaxy_num[0]]}" + "  100% " +
+                                            "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start))
                 elif self.options['mode'] == 'paint':
                     for objps in objparamslist:
                         # iterate for finding breakpoint
@@ -596,6 +605,8 @@ class SimIterator():
                                                     "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start), end='')
                         self.paint(objps, from_archive=from_archive)
                         self.id += 1
+                    self.logger.progressbar(f"{self.id}/{self.num_pred[star_galaxy_num[0]]}" + "  100% " +
+                                            "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start))
             elif numid < maxnum:
                 # update loc grid
                 if numid == 1:
@@ -758,7 +769,7 @@ class SimReference():
         self.shape = shape
         self.logger = (logger if logger is not None else Logger())
         self.logger.t2("Simulation Reference initial")
-        self.frame_num = int(1e8) // self.shape[0]*self.shape[1]
+        self.frame_num = int(1e8) // (self.shape[0]*self.shape[1])
         self.logger.info(f"number of frame is: {self.frame_num}")
 
     def sim_flat(self, shape=None):
@@ -822,9 +833,9 @@ class SimReference():
         for i in range(num_flat):
             self.save_stamp(self.sim_flat().value, os.path.join(path_root, 'flat%03d.fits'%i))
         for i in range(num_dark//2):
-            self.save_stamp(self.sim_dark(OBS_OPTIONS['exp_time']).value, os.path.join(path_root, 'dark_t%d_%03d.fits'%(OBS_OPTIONS['exp_time'],i)))
+            self.save_stamp(self.sim_dark(exp_time=OBS_OPTIONS['exp_time']).value, os.path.join(path_root, 'dark_t%d_%03d.fits'%(OBS_OPTIONS['exp_time'],i)))
         for i in range(num_dark - num_dark//2):
-            self.save_stamp(self.sim_dark(OBS_OPTIONS['exp_time']*10).value, os.path.join(path_root, 'dark_t%d_%03d.fits'%(OBS_OPTIONS['exp_time']*10,i+num_dark//2)))
+            self.save_stamp(self.sim_dark(exp_time=OBS_OPTIONS['exp_time']*10).value, os.path.join(path_root, 'dark_t%d_%03d.fits'%(OBS_OPTIONS['exp_time']*10,i+num_dark//2)))
         for i in range(num_bias):
             self.save_stamp(self.sim_bias().value, os.path.join(path_root, 'bias%03d.fits'%i))
 
@@ -847,22 +858,22 @@ if __name__ == "__main__":
     archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
     logger.t2("data dir create & config save")
 
-    logger.t1("Iterator Simulation")
-    for i in np.arange(2, 6):
-        if i > 4:
-            continue
-        base_value_setting(i)
-        simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
-        simite.run(num_star=i, num_galaxy=0, from_archive=True, from_breakpoint=False)
+    # logger.t1("Iterator Simulation")
+    # for i in np.arange(2, 6):
+    #     if i >= 4:
+    #         continue
+    #     base_value_setting(i)
+    #     simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
+    #     simite.run(num_star=i, num_galaxy=0, from_archive=True, from_breakpoint=False)
 
-    logger.t1("Random Simulation")
-    simrand = SimRandGenerator(toptic, archiver, logger)
-    # for i in 100*2**np.linspace(9,10,2,dtype=np.int32):
-    # for i in 2**np.linspace(17,23,7,dtype=np.int32):
-    for i in np.arange(2, 11):
-        # if i < 4:
-        #     continue
-        simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=True)
+    # logger.t1("Random Simulation")
+    # simrand = SimRandGenerator(toptic, archiver, logger)
+    # # for i in 100*2**np.linspace(9,10,2,dtype=np.int32):
+    # # for i in 2**np.linspace(17,23,7,dtype=np.int32):
+    # for i in np.arange(2, 11):
+    #     # if i < 4:
+    #     #     continue
+    #     simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=True)
 
     logger.t1("Reference Simulation")
     simRefrence = SimReference(logger=logger)
