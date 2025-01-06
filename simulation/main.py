@@ -356,7 +356,7 @@ class SimRandGenerator():
             if subid + 1 != self.options['size_catdatafile']:
                 return stamp
             else:
-                filename = 'CATDATA{:0>6d}'.format(self.id // self.options['size_catdatafile']) + '.fits'
+                filename = 'CATDATA{:0>6d}'.format(self.id // self.options['size_catdatafile'])
                 filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], r'RAND%03d'%len(params.reshape(-1,3)))
                 temp_img, temp_cat = self._temp_img, self._temp_cat
                 
@@ -694,7 +694,7 @@ class SimIterator():
             if subid + 1 != self.options['size_catdatafile']:
                 return stamp
             else:
-                filename = 'CATDATA{:0>6d}'.format(self.id // self.options['size_catdatafile']) + '.fits'
+                filename = 'CATDATA{:0>6d}'.format(self.id // self.options['size_catdatafile'])
                 filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'],  'ITERs%dg%d' %tuple(self.num_star_galaxy))
                 saveimg, savecat = self._temp_img, self._temp_cat
             
@@ -719,7 +719,7 @@ class SimIterator():
         return stamp
 
     def iter_complete(self):
-        filename = 'CATDATA{:0>6d}'.format(self.id // self.options['size_catdatafile']) + '.fits'
+        filename = 'CATDATA{:0>6d}'.format(self.id // self.options['size_catdatafile'])
         filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'],  'ITERs%dg%d' %tuple(self.num_star_galaxy))
         saveimg, savecat = self._temp_img, self._temp_cat
 
@@ -875,9 +875,9 @@ if __name__ == "__main__":
     #     #     continue
     #     simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=True)
 
-    logger.t1("Reference Simulation")
-    simRefrence = SimReference(logger=logger)
-    simRefrence.run()
+    # logger.t1("Reference Simulation")
+    # simRefrence = SimReference(logger=logger)
+    # simRefrence.run()
 
-    logger.t1("Save config file")
-    save_config()
+    # logger.t1("Save config file")
+    # save_config()

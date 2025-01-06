@@ -12,7 +12,7 @@ FILE_DIR = {
   'image_archive':    os.path.join(current_dir, r'data', r'image_archive'),
   # 'output_root':      os.path.join(current_dir, r'data', r'output'),          # local dir save
   'output_root':      r'd:\\data\\crowdedfield',                                 # self workspace save
-  'output_series':    r'DET16_V1x1_PSF081001_id001',
+  'output_series':    r'DET16_V1x1_PSF081001_id002',
   'temp_root':        os.path.join(current_dir, r'data', r'temp'),
   'qe_file':          '',
 }
@@ -23,7 +23,7 @@ FILE_DIR = {
 CHIP_SIM = {
   'chip_single_size':       (16, 16),
   # 'chip_single_size':       (900, 900),
-  'object_single_size':     (64, 64),     # size of a star stamp
+  'object_single_size':     (32, 32),     # size of a star stamp
   'start_loc':              (3.1, 3.1),   # only use in SimIterator.
   'psf':                    [os.path.join(FILE_DIR['psf_dir'], 'psfCube_ccd8.h5'), 'w_1', 'psf_1', 'psfMat'],  # the corner, side, center PSF id list is [[1,30,871,900], [15,421,450,885],[435]]
   # 'psf':                    './psf8_1_1.csv',
@@ -90,12 +90,12 @@ EFF_OPTIONS = {
   'background':   True,
   'shot_noise':   True,
   'qe':           False,         # not applicated
-  'badpixel':     True,
+  'badpixel':     False,
   'flat':         True,
   'bias':         True,
-  'badline':      True,
+  'badline':      False,
   'dark':         True,
-  'hotpixel':     True,
+  'hotpixel':     False,
   'cti':          False,
   'cti_trail':    False,         # not applicated
   'readout_noise':True,
