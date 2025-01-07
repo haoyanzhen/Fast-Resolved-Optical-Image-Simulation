@@ -858,26 +858,26 @@ if __name__ == "__main__":
     archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
     logger.t2("data dir create & config save")
 
-    # logger.t1("Iterator Simulation")
-    # for i in np.arange(2, 6):
-    #     if i >= 4:
-    #         continue
-    #     base_value_setting(i)
-    #     simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
-    #     simite.run(num_star=i, num_galaxy=0, from_archive=True, from_breakpoint=False)
+    logger.t1("Iterator Simulation")
+    for i in np.arange(2, 6):
+        if i >= 4:
+            continue
+        base_value_setting(i)
+        simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
+        simite.run(num_star=i, num_galaxy=0, from_archive=True, from_breakpoint=False)
 
-    # logger.t1("Random Simulation")
-    # simrand = SimRandGenerator(toptic, archiver, logger)
-    # # for i in 100*2**np.linspace(9,10,2,dtype=np.int32):
-    # # for i in 2**np.linspace(17,23,7,dtype=np.int32):
-    # for i in np.arange(2, 11):
-    #     # if i < 4:
-    #     #     continue
-    #     simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=True)
+    logger.t1("Random Simulation")
+    simrand = SimRandGenerator(toptic, archiver, logger)
+    # for i in 100*2**np.linspace(9,10,2,dtype=np.int32):
+    # for i in 2**np.linspace(17,23,7,dtype=np.int32):
+    for i in np.arange(2, 11):
+        # if i < 4:
+        #     continue
+        simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=True)
 
-    # logger.t1("Reference Simulation")
-    # simRefrence = SimReference(logger=logger)
-    # simRefrence.run()
+    logger.t1("Reference Simulation")
+    simRefrence = SimReference(logger=logger)
+    simRefrence.run()
 
-    # logger.t1("Save config file")
-    # save_config()
+    logger.t1("Save config file")
+    save_config()
