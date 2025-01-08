@@ -1,6 +1,6 @@
 import torch
-from config import *
-from _utils import Stamp, Logger
+from simulation.config import *
+from simulation._utils import Stamp, Logger
 
 
 class CCDchip(object):

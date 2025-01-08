@@ -1,5 +1,5 @@
 import torch
-from config import *
+from simulation.config import *
 
 
 class Mockobject():

@@ -1,16 +1,16 @@
 import numpy as np
 import pandas as pd
 import torch
-from _utils import *
-from object import Star, Galaxy
-from config import *
-from optics import TelescopeOptics
-from chip import CCDchip
+from simulation._utils import *
+from simulation.object import Star, Galaxy
+from simulation.config import *
+from simulation.optics import TelescopeOptics
+from simulation.chip import CCDchip
+from simulation.main import Image_Archiver, SimRandGenerator
 from astropy.io import fits
 from os import path
 import re
 import time
-from main import Image_Archiver, SimRandGenerator
 
 def mag_p(self, mag):
     mag_num = 75 * 10 ** (6/16 * mag)

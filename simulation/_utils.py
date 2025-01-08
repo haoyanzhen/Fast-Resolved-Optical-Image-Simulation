@@ -1,7 +1,7 @@
 import numpy as np
 import torch
 import os
-from config import *
+from simulation.config import *
 
 
 #############################

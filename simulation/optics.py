@@ -4,7 +4,8 @@ import numpy as np
 from scipy.interpolate import RegularGridInterpolator
 from scipy.optimize import curve_fit
 from scipy.integrate import quad, dblquad
-from _utils import *
+from simulation._utils import *
+from simulation.config import CHIP_SIM
 import os
 import h5py
 import re

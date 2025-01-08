@@ -2,9 +2,9 @@ import torch
 import pandas as pd
 import numpy as np
 from matplotlib import pyplot as plt
-from main import *
-from _utils import *
-from config import *
+from simulation.main import *
+from simulation._utils import *
+from simulation.config import *
 import time
 
 
