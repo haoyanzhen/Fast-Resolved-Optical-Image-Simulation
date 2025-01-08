@@ -1,13 +1,15 @@
 import numpy as np
 import pandas as pd
 import torch
+from os import path
+import sys
+sys.path.append(path.dirname(path.dirname(path.abspath(__file__))))
 from simulation._utils import *
 from simulation.object import Star, Galaxy
 from simulation.config import *
 from simulation.optics import TelescopeOptics
 from simulation.chip import CCDchip
 from astropy.io import fits
-from os import path
 import re
 import time
 
