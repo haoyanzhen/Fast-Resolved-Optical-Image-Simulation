@@ -41,6 +41,11 @@ Date:   2024-01-18
 8. `pixel_taylor_integrator`: 泰勒展开积分，将比`pixel_scipy_integrator`快一百倍，可以开启边缘阶数截断模式，详见[实验报告](./experiment.md#泰勒展开积分)
 9. `pixel_taylor_integrator_trible`: 三高斯函数的泰勒展开积分，是三次高斯函数积分的叠加，可以选择`pixel_scipy_integrator`或是`pixel_taylor_integrator`作为单次的积分器。 ==关于其变量继承的bug解决，详见[测试设计文档](./test/test_design.md#泰勒展开积分与psf残差过大的问题debug)==
 
+> 其他图像仿真的方法：
+> `fft`方法将像素值的生成视为二维高斯函数与像素空间域的卷积，并由此通过傅里叶变换将其转到频率域，并最终在像素中心采样以得到像素值。当遇到硬边界时会出现条纹。
+> `Gauss–Kronrod quadrature formula`方法是一种自适应数值积分方法。
+> 光子打击靶面法，通过一组光子打击靶面来获得实质上的图像。（会自然地带有泊松噪声）
+
 其他需注意的问题：
 
 ### 高斯函数中心对齐
