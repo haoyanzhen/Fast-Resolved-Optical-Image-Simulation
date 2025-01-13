@@ -831,15 +831,15 @@ class SimReference():
         num_bias = self.frame_num if num_bias is None else num_bias
         num_dark = self.frame_num if num_dark is None else num_dark
         self.options = options
-        path_root = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'], 'reference_data')
+        path_root = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'])
         for i in range(num_flat):
-            self.save_stamp(self.sim_flat().value, os.path.join(path_root, 'flat%03d.fits'%i))
+            self.save_stamp(self.sim_flat().value, os.path.join(path_root, 'reference_flat', 'flat%03d.fits'%i))
         for i in range(num_dark//2):
-            self.save_stamp(self.sim_dark(exp_time=OBS_OPTIONS['exp_time']).value, os.path.join(path_root, 'dark_t%d_%03d.fits'%(OBS_OPTIONS['exp_time'],i)))
+            self.save_stamp(self.sim_dark(exp_time=OBS_OPTIONS['exp_time']).value, os.path.join(path_root, 'reference_dark', 'dark_t%d_%03d.fits'%(OBS_OPTIONS['exp_time'],i)))
         for i in range(num_dark - num_dark//2):
-            self.save_stamp(self.sim_dark(exp_time=OBS_OPTIONS['exp_time']*10).value, os.path.join(path_root, 'dark_t%d_%03d.fits'%(OBS_OPTIONS['exp_time']*10,i+num_dark//2)))
+            self.save_stamp(self.sim_dark(exp_time=OBS_OPTIONS['exp_time']*10).value, os.path.join(path_root, 'reference_dark', 'dark_t%d_%03d.fits'%(OBS_OPTIONS['exp_time']*10,i+num_dark//2)))
         for i in range(num_bias):
-            self.save_stamp(self.sim_bias().value, os.path.join(path_root, 'bias%03d.fits'%i))
+            self.save_stamp(self.sim_bias().value, os.path.join(path_root, 'reference_bias', 'bias%03d.fits'%i))
 
 
 def save_config(dir=FILE_DIR):
@@ -860,26 +860,26 @@ if __name__ == "__main__":
     archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
     logger.t2("data dir create & config save")
 
-    logger.t1("Iterator Simulation")
-    for i in np.arange(2, 6):
-        if i >= 4:
-            continue
-        base_value_setting(i)
-        simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
-        simite.run(num_star=i, num_galaxy=0, from_archive=True, from_breakpoint=False)
+    # logger.t1("Iterator Simulation")
+    # for i in np.arange(2, 6):
+    #     if i >= 4:
+    #         continue
+    #     base_value_setting(i)
+    #     simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
+    #     simite.run(num_star=i, num_galaxy=0, from_archive=True, from_breakpoint=False)
 
-    logger.t1("Random Simulation")
-    simrand = SimRandGenerator(toptic, archiver, logger)
-    # for i in 100*2**np.linspace(9,10,2,dtype=np.int32):
-    # for i in 2**np.linspace(17,23,7,dtype=np.int32):
-    for i in np.arange(2, 11):
-        # if i < 4:
-        #     continue
-        simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=True)
+    # logger.t1("Random Simulation")
+    # simrand = SimRandGenerator(toptic, archiver, logger)
+    # # for i in 100*2**np.linspace(9,10,2,dtype=np.int32):
+    # # for i in 2**np.linspace(17,23,7,dtype=np.int32):
+    # for i in np.arange(2, 11):
+    #     # if i < 4:
+    #     #     continue
+    #     simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=True)
 
     logger.t1("Reference Simulation")
     simRefrence = SimReference(logger=logger)
     simRefrence.run()
 
-    logger.t1("Save config file")
-    save_config()
+    # logger.t1("Save config file")
+    # save_config()
