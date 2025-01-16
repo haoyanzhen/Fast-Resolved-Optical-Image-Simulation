@@ -5,7 +5,7 @@ from scipy.interpolate import RegularGridInterpolator
 from scipy.optimize import curve_fit
 from scipy.integrate import quad, dblquad
 from simulation._utils import *
-from simulation.config import CHIP_SIM
+from simulation.config import CHIP_SIM, FILE_DIR
 import os
 import h5py
 import re
@@ -127,14 +127,14 @@ class TelescopeOptics:
     
     def initial_psf(self, psfinfo=CHIP_SIM['psf'], opts_file=None, auto_save=False, shannon_rebuild=True, trible_gaussian=True, require_mse=False):
         self.logger.t3('initial psf')
-        if not opts_file:
+        if opts_file is None:
             shannon_stat = ('s' if shannon_rebuild else '')
             gaussian_num = (3 if trible_gaussian else 1)
             psf_id = re.findall(r'\d+', '_'.join(psfinfo))
             psf_id.pop(1)
             opts_file = 'psf' + '_'.join(psf_id) + f'_fit_{shannon_stat}{gaussian_num}.npy'
             opts_file = os.path.join(FILE_DIR['psf_fit_dir'], opts_file)
-            self.logger.info(f'opt file path: {opts_file}')
+            self.logger.info(f'check opt file path: {opts_file}')
         if os.path.exists(opts_file) and opts_file.endswith('npy'):
             self.logger.info('load psf fitting params from old file...')
             opts = np.load(opts_file)
