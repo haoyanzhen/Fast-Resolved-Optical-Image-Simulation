@@ -240,8 +240,12 @@ def standard_flux():
     return standard_flux_magnumber
 
 # turn mag metrix to flux metrix
-def mag2flux(mag, magmetrix):
-    return params['standard_flux'] / (10 ** (mag/2.5)) * magmetrix
+def mag2flux(mag, fracmetrix):
+    return params['standard_flux'] / (10 ** (mag/2.5)) * fracmetrix
+
+# turn flux metrix to mag metrix
+def flux2mag(totalflux):
+    return 2.5 * np.log10(params['standard_flux']/totalflux)
 
 # confirm range of HLR
 def range_HLR():
