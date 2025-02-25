@@ -143,8 +143,9 @@ class CCDchip(object):
         # handle with objs
         if objs is not None:
             for obj in objs:
-                if self.eff_options['shot_noise']:
-                    obj.stamp.value = self.shot_noise(obj.stamp.value)
+                # # shot_noise for each object. Be replaced to total shot_noise. Result is the same.
+                # if self.eff_options['shot_noise']:
+                #     obj.stamp.value = self.shot_noise(obj.stamp.value)
                 if self.eff_options['qe']:
                     self.qe()
                 stamps.append(obj.stamp)
@@ -153,6 +154,10 @@ class CCDchip(object):
         # handle with bg
         if self.eff_options['background']:
             self.background()
+
+        # total shot_noise for performance save
+        if self.eff_options['shot_noise']:
+            self.shot_noise()
 
         # other effects
         if self.eff_options['flat']:

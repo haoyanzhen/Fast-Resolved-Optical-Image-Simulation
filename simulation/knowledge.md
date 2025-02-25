@@ -84,3 +84,11 @@ $$\begin{cases}
     k = -\frac{2}{(x_{max}-x_{min})^2}\\
     b = \frac{2x_{max}}{(x_{max}-x_{min})^2}
 \end{cases}$$
+
+## poisson noise analyse
+
+Poisson noise is caused by sampling process. Because of the stacial time recieving samples, an expected sample count will be more or less for the time cut. So it always happens with the stable uniform samplers, and it happens with each sampler. Mention if the sampler is not uniform or stable, the sample acount could also be more of less because of not only poisson noise but also the un-uniform feature.
+
+Normally, the $\sigma$ of poisson noise is closed related by the expected sample count, with: $$\sigma_{i}=\sqrt{N_i}$$
+What is interesting is that even if there are multiple samplers which are completely uncorrelated, the $\sigma$ of poisson noise also obeys the same rule: $$\sigma_{total}=\sqrt{N_{total}}$$
+because: $$\sigma_{total}=\sqrt{\sum_i \sigma_i^2}=\sqrt{\sum_i N_i}=\sqrt{N_i}$$
