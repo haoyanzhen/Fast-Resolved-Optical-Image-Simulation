@@ -91,4 +91,4 @@ Poisson noise is caused by sampling process. Because of the stacial time recievi
 
 Normally, the $\sigma$ of poisson noise is closed related by the expected sample count, with: $$\sigma_{i}=\sqrt{N_i}$$
 What is interesting is that even if there are multiple samplers which are completely uncorrelated, the $\sigma$ of poisson noise also obeys the same rule: $$\sigma_{total}=\sqrt{N_{total}}$$
-because: $$\sigma_{total}=\sqrt{\sum_i \sigma_i^2}=\sqrt{\sum_i N_i}=\sqrt{N_i}$$
+because: $$\sigma_{total}=\sqrt{\sum_i \sigma_i^2}=\sqrt{\sum_i N_i}=\sqrt{N_{total}}$$
