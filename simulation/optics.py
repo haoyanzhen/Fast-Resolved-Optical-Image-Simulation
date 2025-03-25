@@ -9,9 +9,6 @@ from simulation.config import CHIP_SIM, FILE_DIR
 import os
 import h5py
 import re
-import sys
-import time
-from matplotlib import pyplot as plt
 
 
 os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE"
