@@ -1,7 +1,7 @@
 import torch
+from torch import Tensor
 import pandas as pd
 import numpy as np
-from scipy.interpolate import RegularGridInterpolator
 from scipy.optimize import curve_fit
 from scipy.integrate import quad, dblquad
 from simulation._utils import *
@@ -13,14 +13,16 @@ import re
 
 os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE"
 class TelescopeOptics:
-    def __init__(self, logger=None):
+    def __init__(self, logger=None, device='cpu'):
         # self.load_psf(self)
         if logger is None:
             self.logger = Logger()
         else:
             self.logger = logger
         self.logger.t2("Telescope Optic Class creation")
+        self.device = device
 
+    """
     def _calculate_psf(self, x, y):
         r = torch.sqrt(x**2 + y**2)
         k = 2 * torch.pi / self.wavelength
@@ -29,6 +31,7 @@ class TelescopeOptics:
         for shape in self.reflector_shapes:
             psf *= shape.calculate_impact(r)
         return psf
+    """
 
     def load_psf(self, psfinfo='./psf8_1_1.csv'):
         if psfinfo == './psf8_1_1.csv':
@@ -135,6 +138,8 @@ class TelescopeOptics:
         if os.path.exists(opts_file) and opts_file.endswith('npy'):
             self.logger.info('load psf fitting params from old file...')
             opts = np.load(opts_file)
+            if self.device is not None:
+                opts = torch.from_numpy(opts).to(self.device)
             if trible_gaussian:
                 self.goptsT = opts
             else:
@@ -169,22 +174,24 @@ class TelescopeOptics:
                 return opts, _mse
             else:
                 return opts
-
-        self.load_psf(psfinfo)
-        if shannon_rebuild:
-            self.shannon_rebuild_psf()
-        _mse = 1
-        while _mse > 2e-3:
-            if trible_gaussian:
-                opts, _mse = self.fitting_gaussian_trible()
-            else:
-                opts, _mse = self.fitting_gaussian()
-        if auto_save and _mse < 7e-4:
-            np.save(opts_file, opts)
-        if require_mse:
-            return opts, _mse
         else:
-            return opts
+            self.load_psf(psfinfo)
+            if shannon_rebuild:
+                self.shannon_rebuild_psf()
+            _mse = 1
+            while _mse > 2e-3:
+                if trible_gaussian:
+                    opts, _mse = self.fitting_gaussian_trible()
+                else:
+                    opts, _mse = self.fitting_gaussian()
+            if auto_save and _mse < 7e-4:
+                np.save(opts_file, opts)
+            if self.device == 'cuda':
+                opts = torch.from_numpy(opts).to(self.device)
+            if require_mse:
+                return opts, _mse
+            else:
+                return opts
     
     def pixel_scipy_integrator(self, obj, stamp, opts=None, replace=False):
         if opts is None:
@@ -211,17 +218,19 @@ class TelescopeOptics:
     def pixel_taylor_integrator(self, obj, stamp, opts=None, replace=False, center_mask=6, nomask=True, integral_order=2):
         if opts is None:
             opts = self.goptsS
-        x_array = np.linspace(stamp.x + 0.1, stamp.x + stamp.w - 0.1, stamp.w * 5)
-        y_array = np.linspace(stamp.y + 0.1, stamp.y + stamp.h - 0.1, stamp.h * 5)
-        x_array,y_array = np.meshgrid(x_array,y_array)
+        if opts.device != self.device:
+            opts = opts.to(self.device)
+        x_array = torch.linspace(stamp.x + 0.1, stamp.x + stamp.w - 0.1, stamp.w * 5, device=self.device)
+        y_array = torch.linspace(stamp.y + 0.1, stamp.y + stamp.h - 0.1, stamp.h * 5, device=self.device)
+        x_array,y_array = torch.meshgrid(x_array, y_array, indexing='xy')
         x_array = x_array.reshape(-1)
         y_array = y_array.reshape(-1)
 
-        a, mu1, mu2, sigma1, sigma2 = opts
         # psf center location correction
-        mu1 = np.array(obj.x) - 128 + mu1  # tensor -> numpy
-        mu2 = np.array(obj.y) - 128 + mu2  # tensor -> numpy
-        f = gaussian2D_s2x(x_array, y_array, *(a, mu1, mu2, sigma1, sigma2))
+        a, mu1, mu2, sigma1, sigma2 = opts
+        mu1 = obj.x - 128 + mu1
+        mu2 = obj.y - 128 + mu2
+        f = gaussian2D_s2xt(x_array, y_array, *(a, mu1, mu2, sigma1, sigma2))
         partial_f_x_1 = f * (-(x_array - mu1)/sigma1**2)
         partial_f_y_1 = f * (-(y_array - mu2)/sigma2**2)
 
@@ -230,14 +239,14 @@ class TelescopeOptics:
             partial_f_y_2 = f * ((-(y_array - mu2)/sigma2**2)**2 + (-1/sigma2**2))
         else:
             # zero partial f_x order 2
-            partial_f_x_2 = np.zeros_like(partial_f_x_1)
-            partial_f_y_2 = np.zeros_like(partial_f_y_1)
+            partial_f_x_2 = torch.zeros_like(partial_f_x_1)
+            partial_f_y_2 = torch.zeros_like(partial_f_y_1)
             # get center index
-            x_obj_nearest_idx = np.round((np.array(obj.x) - (stamp.x+0.1)) / 0.2).astype(np.int32)  # tensor -> numpy
-            y_obj_nearest_idx = np.round((np.array(obj.y) - (stamp.y+0.1)) / 0.2).astype(np.int32)  # tensor -> numpy
+            x_obj_nearest_idx = torch.round((obj.x - (stamp.x+0.1)) / 0.2).astype(torch.int32)
+            y_obj_nearest_idx = torch.round((obj.y - (stamp.y+0.1)) / 0.2).astype(torch.int32)
             cblock_idx = stamp.w * 5 * y_obj_nearest_idx + x_obj_nearest_idx
-            cblock_idx = np.arange(cblock_idx - min(center_mask*5, x_obj_nearest_idx), cblock_idx + min(center_mask*5, stamp.w*5-x_obj_nearest_idx), 1)
-            cblock_idx = np.concatenate([cblock_idx + i for i in np.arange(-min(center_mask*5, y_obj_nearest_idx), min(center_mask*5, stamp.h*5-y_obj_nearest_idx), 1) * stamp.w*5])
+            cblock_idx = torch.arange(cblock_idx - min(center_mask*5, x_obj_nearest_idx), cblock_idx + min(center_mask*5, stamp.w*5-x_obj_nearest_idx), 1)
+            cblock_idx = torch.concatenate([cblock_idx + i for i in np.arange(-min(center_mask*5, y_obj_nearest_idx), min(center_mask*5, stamp.h*5-y_obj_nearest_idx), 1) * stamp.w*5])
             # get center partial f_x order 2
             partial_f_x_2[cblock_idx] = f[cblock_idx] * (((x_array[cblock_idx] - mu1)/sigma1**2)**2 - 1/sigma1**2)
             partial_f_y_2[cblock_idx] = f[cblock_idx] * (((y_array[cblock_idx] - mu2)/sigma2**2)**2 - 1/sigma2**2)
@@ -267,9 +276,10 @@ class TelescopeOptics:
         
         grid_integral = undefinite_integral(x_start,y_start) + undefinite_integral(x_end,y_end) \
                         - undefinite_integral(x_start,y_end) - undefinite_integral(x_end, y_start)
-        
         grid_integral = grid_integral.reshape(stamp.h * 5, stamp.w * 5)
-        pixel_integral = np.add.reduceat(np.add.reduceat(grid_integral, np.arange(0, stamp.h * 5, 5), axis=0), np.arange(0, stamp.w * 5, 5), axis=1)
+        # pixel_integral = np.add.reduceat(np.add.reduceat(grid_integral, np.arange(0, stamp.h * 5, 5), axis=0), np.arange(0, stamp.w * 5, 5), axis=1)
+        pixel_integral = grid_integral.unfold(0, 5, 5).unfold(1, 5, 5).sum(dim=(-1, -2))
+
         if replace:
             stamp.flush(mag2flux(obj.mag, pixel_integral.value), stamp.x, stamp.y)
             obj.load_stamp(stamp)
@@ -281,9 +291,10 @@ class TelescopeOptics:
         # self.logger.t4('pixel integrator trible')
         if opts is None:
             opts = self.goptsT
-        a, mu1, mu2, sigma1, sigma2, \
-        ap, mu1p, mu2p, sigma1p, sigma2p, \
-        app, mu1pp, mu2pp, sigma1pp, sigma2pp = opts
+        # a, mu1, mu2, sigma1, sigma2, \
+        # ap, mu1p, mu2p, sigma1p, sigma2p, \
+        # app, mu1pp, mu2pp, sigma1pp, sigma2pp = opts
+        opts1, opts2, opts3 = opts.reshape(3, -1)
         if method == 'taylor':
             integrator = self.pixel_taylor_integrator
         elif method == 'scipy':
@@ -294,11 +305,14 @@ class TelescopeOptics:
             else:
                 print('ERROR: method should be \'taylor\' or \'scipy\'.')
 
-        integrate_stamp = integrator(obj, stamp, opts=(a, mu1, mu2, sigma1, sigma2))
-        integrate_stamp = integrate_stamp + integrator(obj, stamp, opts=(ap, mu1p, mu2p, sigma1p, sigma2p))
-        integrate_stamp = integrate_stamp + integrator(obj, stamp, opts=(app, mu1pp, mu2pp, sigma1pp, sigma2pp))
+        # integrate_stamp = integrator(obj, stamp, opts=(a, mu1, mu2, sigma1, sigma2))
+        # integrate_stamp = integrate_stamp + integrator(obj, stamp, opts=(ap, mu1p, mu2p, sigma1p, sigma2p))
+        # integrate_stamp = integrate_stamp + integrator(obj, stamp, opts=(app, mu1pp, mu2pp, sigma1pp, sigma2pp))
+        integrate_stamp = integrator(obj, stamp, opts=opts1) + integrator(obj, stamp, opts=opts2) + integrator(obj, stamp, opts=opts3)
 
         if replace:
+            if obj.mag.device != self.device:
+                obj.mag = obj.mag.to(self.device)
             integrate_stamp.flush(mag2flux(obj.mag, integrate_stamp.value), integrate_stamp.x, integrate_stamp.y)
             obj.load_stamp(integrate_stamp)
 

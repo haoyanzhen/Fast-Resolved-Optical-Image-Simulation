@@ -221,10 +221,42 @@ def test_integrators_diff():
     #     imi = subi.imshow(res_list[i])
     #     plt.colorbar(imi, ax=subi)
     # plt.show()
+
+def test_three_gaussian_cuda_cpu_benchmark(repetitions=1000):
+    def _benchmark(tO):
+        # 创建测试数据
+        test_obj = Star(pixloc = torch.rand(2)*10+3, mag=torch.rand(1)*8+16)
+        test_stamp = Stamp(torch.empty((16,16)), x=0, y=0) 
+        
+        # Warm-up
+        for _ in range(100):
+            _ = tO.pixel_integrator_trible(test_obj, test_stamp, replace=True)
+        
+        # 正式测试
+        starter, ender = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+        timings = []
+        
+        for _ in range(repetitions):
+            starter.record()
+            _ = tO.pixel_integrator_trible(test_obj, test_stamp, replace=True)
+            ender.record()
+            torch.cuda.synchronize()
+            timings.append(starter.elapsed_time(ender))
     
+        print(f"device: {tO.device}, Average time for {repetitions} repetitions: {np.mean(timings)} ms")
+    
+    tO = TelescopeOptics(device='cuda')
+    tO.initial_psf(psfinfo = CHIP_SIM['psf'])
+    _benchmark(tO)
+    
+    tO = TelescopeOptics(device='cpu')
+    tO.initial_psf(psfinfo = CHIP_SIM['psf'])
+    _benchmark(tO)
+
 if __name__ == '__main__':
     # test_three_gaussian_return_best_result()
     # test_three_gaussian_res()
     # test_taylor_integrator_res_debug()
     # test_taylor_integrator_res()
     test_integrators_diff()
+    # test_three_gaussian_cuda_cpu_benchmark()  # result: cpu: 3.0 cuda: 4.3

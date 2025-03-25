@@ -44,7 +44,7 @@ class Stamp:
         bottom = min(self.y, stamp.y)
         top = max(self.y+self.h, stamp.y+stamp.h)
         shape = (right-left, top-bottom)
-        data = torch.zeros(shape)
+        data = torch.zeros(shape, device=self.value.device)
         data[self.x-left:self.x-left+self.w, self.y -
              bottom:self.y-bottom+self.h] += self.value
         data[stamp.x-left:stamp.x-left+stamp.w, stamp.y -
@@ -91,6 +91,9 @@ def gaussian2D_s2(loc, a, mu1, mu2, sigma1, sigma2):
 
 def gaussian2D_s2x(x, y, a, mu1, mu2, sigma1, sigma2):
     return a * np.exp(-(x-mu1)**2/(2*sigma1**2)-(y-mu2)**2/(2*sigma2**2))
+
+def gaussian2D_s2xt(x, y, a, mu1, mu2, sigma1, sigma2):
+    return a * torch.exp(-(x-mu1)**2/(2*sigma1**2)-(y-mu2)**2/(2*sigma2**2))
 
 def gaussian2D_s2p(x, y, a, mu1, mu2, sigma1, sigma2):
     return a * np.exp(-x**2/(2*sigma1**2)-y**2/(2*sigma2**2))
