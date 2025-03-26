@@ -220,6 +220,10 @@ class TelescopeOptics:
             opts = self.goptsS
         if opts.device != self.device:
             opts = opts.to(self.device)
+        if obj.device != self.device:
+            obj.to(self.device)
+        if stamp.value.device != self.device:
+            stamp.to(self.device)
         x_array = torch.linspace(stamp.x + 0.1, stamp.x + stamp.w - 0.1, stamp.w * 5, device=self.device)
         y_array = torch.linspace(stamp.y + 0.1, stamp.y + stamp.h - 0.1, stamp.h * 5, device=self.device)
         x_array,y_array = torch.meshgrid(x_array, y_array, indexing='xy')

@@ -31,6 +31,12 @@ class Stamp:
         self.center = (self.cx, self.cy)
         self.area = w * h
 
+    def to(self, device):
+        value = self.value.to(device)
+        x = self.x.to(device)
+        y = self.y.to(device)
+        self.flush(value, x, y)
+
     def overlaparea(self, stamp):
         left = max(self.x, stamp.x)
         right = min(self.x+self.w, stamp.x+stamp.w)
