@@ -14,9 +14,6 @@ import re
 import time
 
 
-# set torch auto grad
-torch.set_grad_enabled(False)
-
 number_setting = {"star-star": [2, 3, 4, 5, 6],
                 # "star-galaxy": [[i,j] for i,j in range(5)],
                  }
@@ -853,6 +850,9 @@ def save_config(dir=FILE_DIR):
 
 
 if __name__ == "__main__":
+    # set torch auto grad
+    torch.set_grad_enabled(False)
+    
     logger = Logger()
     logger.t1("Simulation v1.0")
     toptic = TelescopeOptics(logger=logger)
