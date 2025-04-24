@@ -92,3 +92,9 @@ Poisson noise is caused by sampling process. Because of the stacial time recievi
 Normally, the $\sigma$ of poisson noise is closed related by the expected sample count, with: $$\sigma_{i}=\sqrt{N_i}$$
 What is interesting is that even if there are multiple samplers which are completely uncorrelated, the $\sigma$ of poisson noise also obeys the same rule: $$\sigma_{total}=\sqrt{N_{total}}$$
 because: $$\sigma_{total}=\sqrt{\sum_i \sigma_i^2}=\sqrt{\sum_i N_i}=\sqrt{N_{total}}$$
+
+## dynamic range of mag
+
+For a telescope, the flux and ADU(Analog-to-Digital Unit, means the value of pixel) follows relationship as $ADU = flux // gain$. So when ignore the number behind point, there is $flux = ADU \cdot gain$.
+So, a dynamic range of mag can be expressed as: $$\Delta mag = mag_{max}-mag_{min} = -2.5\cdot \log{flux_{min}} - (-2.5\cdot \log{flux_{max}}) = 2.5\cdot\log{\frac{ADU_{max}}{ADU_{min}}}$$.
+Therefore, any two parameters known will definitely determine the third parameter. For an example: if $\Delta mag = 8, ADU_{max} = 65535$, then $ADU_{min}$ should be around 40.
