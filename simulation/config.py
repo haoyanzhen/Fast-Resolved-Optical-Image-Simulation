@@ -63,8 +63,9 @@ params = {
   'bias':                   30,
   'badline_ratio':          1e-3,
   'dark_temp_A':            1e-2,
-  'dark_temp_slope':        0.001,
-  'darkcurrent_max_times':  100,
+  'dark_temp_slope':        0.001,  # temp_A and temp_slope determine the dc_min
+  'dc_slope':               -4.45,
+  'dc_max':                 100,
   'cti_range':              (0.99990, 0.99995),
   'readout_noise_mean':     2,
   'readout_noise_sigma':    0.5,

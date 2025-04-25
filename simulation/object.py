@@ -9,9 +9,9 @@ class Mockobject():
             self.loc = pixloc
         else:
             self.loc = torch.Tensor(pixloc)
-        self.x = self.loc[0]
-        self.y = self.loc[1]
-        self.mag = mag
+        self.x = torch.tensor(self.loc[0])
+        self.y = torch.tensor(self.loc[1])
+        self.mag = torch.tensor(mag)
         self.flux = params['standard_flux'] / 10 ** (self.mag/2.5)
         self.id = 0
         self.device = self.x.device

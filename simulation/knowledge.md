@@ -85,6 +85,19 @@ $$\begin{cases}
     b = \frac{2x_{max}}{(x_{max}-x_{min})^2}
 \end{cases}$$
 
+## dark current distribution
+
+As distribution map in [astropy guide](https://www.astropy.org/ccd-reduction-and-photometry-guide/v/dev/notebooks/03-02-Real-dark-current-noise-and-other-artifacts.html), a typical distribution could be shown as ![dark current distribution](../media/03-02-Real-dark-current-noise-and-other-artifacts_12_0.png). It's reasonable to assume that dark current follows:
+$$log(PDF(dc)) = k\cdot log(dc) + b$$
+so, there is $$10^{PDF(dc)} = 10^{k\cdot log(dc) + b}$$
+$$PDF(dc) = dc^k \cdot 10^b$$
+
+Sample from the above PDF:
+$$CDF(x)=\int_{x_{min}}^x b^* x^k dx = \frac{b^*}{k+1}\cdot(x^{k+1}-x_{min}^{k+1})$$ And, k is the slope in the above graph, which can be evaluated as $k\approx \frac{1.25-5.7}{1}=-4.45$, and $CDF(x_{max})=\frac{b^*}{k+1}\cdot(x_{max}^{k+1}-x_{min}^{k+1})=1$, so $$b^*=\frac{k+1}{x_{max}^{k+1}-x_{min}^{k+1}}$$ So:
+$$x = (\frac{k+1}{b^*}CDF+x_{min}^{k+1})^{\frac{1}{k+1}}=((x_{max}^{k+1}-x_{min}^{k+1}) \cdot CDF+x_{min}^{k+1})^{\frac{1}{k+1}}$$ In which CDF is randomly choosed from $[0,1]$.
+Assume $k=-4.45, x_{min}=0.01, x_{max}=100$, we have: $$x\approx(-7.94\times10^6\cdot CDF+7.94\times 10^6)^{-0.3}$$
+Assume $k=-4.45, x_{min}=0.001, x_{max}=1000$, we have: $$x\approx(-2.24\times 10^{10}\cdot CDF+2.24\times 10^{10})^{-0.3}$$
+
 ## poisson noise analyse
 
 Poisson noise is caused by sampling process. Because of the stacial time recieving samples, an expected sample count will be more or less for the time cut. So it always happens with the stable uniform samplers, and it happens with each sampler. Mention if the sampler is not uniform or stable, the sample acount could also be more of less because of not only poisson noise but also the un-uniform feature.

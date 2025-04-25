@@ -41,14 +41,14 @@ class CCDchip(object):
             self.logger.warning("bg lower than 0: %.03f" % bg.min())
             bg = bg.clamp(min=0)
         # print(k1, k2, b)
-        self.stamp += torch.poisson(bg)
+        self.stamp += bg  # no shot noise because it is done after add with objects' flux.
         return bg
 
     def shot_noise(self, stamp=None):
         if stamp is None:
             stamp = self.stamp
-        stamp = torch.poisson(stamp)
-        return stamp
+        self.stamp = torch.poisson(stamp)
+        return self.stamp
         
     def qe(self, objs=None):
         torch.manual_seed(CHIP_SEED['qe'])
@@ -86,12 +86,10 @@ class CCDchip(object):
         time = self.obs_options['exp_time'] if time is None else time
         temprature = self.obs_options['exp_T'] if temprature is None else temprature
         dc_min = params['dark_temp_A'] * 10 ** (params['dark_temp_slope'] * temprature)
-        dc_max = params['darkcurrent_max_times'] * dc_min
-        dark_PDF_k = -2/(dc_max-dc_min)**2
-        dark_PDF_b = 2*dc_max/(dc_max-dc_min)**2
-        dark_c = -0.5*dark_PDF_k*dc_min**2 - dark_PDF_b*dc_min
+        dc_max = params['dc_max']
+        k = params['dc_slope']
         torch.manual_seed(CHIP_SEED['dark'])
-        dark_sample = (-dark_PDF_b+(dark_PDF_b**2-2*dark_PDF_k*(dark_c-torch.rand(self.shape)))**0.5)/dark_PDF_k
+        dark_sample = (torch.rand(self.shape) * (dc_max**(k+1)-dc_min**(k+1)) + dc_min**(k+1))**(1/(k+1))
         if hotpixel:
             torch.manual_seed(CHIP_SEED['hotpixel'])
             dark_sample[dark_sample>10] = dark_sample[dark_sample>10] * torch.rand(1) / (time/150)
@@ -105,7 +103,7 @@ class CCDchip(object):
     
     def cti(self):
         start, end = params['cti_range']
-        cti_array = torch.rand(self.obs_options['chip_size']) * (end-start) + start
+        cti_array = torch.rand(self.obs_options['chip_full_size']) * (end-start) + start
         y_indices, x_indices = torch.meshgrid(torch.arange(self.shape[0]), torch.arange(self.shape[1]), indexing='xy')
         y_indices = y_indices.reshape(-1)
         x_indices = x_indices.reshape(-1)
@@ -116,7 +114,7 @@ class CCDchip(object):
             row_cti = cti_array[0:x, y].prod()
             cti.append(column_cti*row_cti)
         cti = torch.tensor(cti).reshape(self.shape)
-        self.stamp *= torch.poisson(cti)
+        self.stamp *= cti
         return cti
 
     def cti_trail(self):

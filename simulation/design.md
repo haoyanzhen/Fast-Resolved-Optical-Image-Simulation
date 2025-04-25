@@ -81,7 +81,7 @@ PSF数据块的FWHM等于3个像素，CSST实测FWHM约为1.5~2.5像素，此处
 7. `flat`: 平场的来源：灰尘、遮挡物、QE的像素间差异、加工尺寸差异等。第1,2,4条发生在光子打到像素之前，而第3条发生在光子打到像素之后，而散粒噪声发生在光子打到像素之时。对CSST而言，主要考虑QE的像素间差异，因此此处的平场在散粒噪声之后，与QE顺序可互换。乘以0.9999~1的随机数，可以用配置文件进行调节
 8. `bias`: 加上一个固定大小的常数，可以用配置文件进行调节
 9. `bad line`: 坏像列，由于偏置电压不正常导致一整列像素的偏置值过高
-10. `dark`: 与时间和温度有关，与像素有关，CSST目前仿真参数：$0.02e^-/s/pix$，需要泊松采样。（注意：每个像素的热电流由随机部分和系统部分两部分组成，即：像素对热电流的响应既有像素本身特性决定的部分，也有离散采样造成随机性的部分。像素响应可以设为线性分布，~~分布的斜率可根据[astropy指南](https://www.astropy.org/ccd-reduction-and-photometry-guide/v/dev/notebooks/03-02-Real-dark-current-noise-and-other-artifacts.html)里的图作为参考，设置为5.6e-4，公式为$P(dc)=5.6\times 10^{-4}\cdot (dc-dc_{base})$。其中dc为dark current~~。==从设置斜率的模式改为通过最大最小值自动求斜率的模式==。线性采样可以参考[公式推导说明](./knowledge.md#sample-of-linearly-probability-function)）。
+10. `dark`: 与时间和温度有关，与像素有关，CSST目前仿真参数：$0.02e^-/s/pix$，需要泊松采样。（注意：每个像素的热电流由随机部分和系统部分两部分组成，即：像素对热电流的响应既有像素本身特性决定的部分，也有离散采样造成随机性的部分。像素响应可以设为线性分布，~~分布的斜率可根据[astropy指南](https://www.astropy.org/ccd-reduction-and-photometry-guide/v/dev/notebooks/03-02-Real-dark-current-noise-and-other-artifacts.html)里的图作为参考，设置为5.6e-4，公式为$P(dc)=5.6\times 10^{-4}\cdot (dc-dc_{base})$。其中dc为dark current~~。~~从设置斜率的模式改为通过最大最小值自动求斜率的模式==。线性采样可以参考[公式推导说明](./knowledge.md#sample-of-linearly-probability-function)）。~~暗电流的分布并非线性递减，而是指数衰减，具体推导见[暗电流分布推导](./knowledge.md#dark-current-distribution)
 11. `hot pixel`: 热像素，暗电流超过正常区间的像素，其暗噪声与时间不成正比。对暗电流超过10e/s的像素，对其暗电流进行放缩，除以曝光时间/标准曝光时间（150s）并乘以一个0~1的随机数。参数设置参考自[astropy指南](https://www.astropy.org/ccd-reduction-and-photometry-guide/v/dev/notebooks/08-01-Identifying-hot-pixels.html)。
 12. `cti`: 转移效率，根据在整块CCD上的原点，乘以转移路径上的每块像素的转移效率
 13. `cti_trail`: 模拟弛豫时间所造成的电荷传输损失率与后移释放并相乘(考虑与psf和亮度的关系，是否作用在psf上)[^5]
