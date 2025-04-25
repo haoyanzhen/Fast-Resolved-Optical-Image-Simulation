@@ -201,8 +201,8 @@ class TelescopeOptics:
         y = y.reshape(-1)
         # psf center location correction
         a, mu1, mu2, sigma1, sigma2 = opts
-        mu1 = obj.x - 128 + mu1
-        mu2 = obj.y - 128 + mu2
+        mu1 = obj.x - 128.5 + mu1
+        mu2 = obj.y - 128.5 + mu2
         pix = []
         for idx in range(len(x)):
             integral, error = dblquad(gaussian2D_s2x, y[idx], y[idx]+1, x[idx], x[idx]+1, args=(a, mu1, mu2, sigma1, sigma2))
@@ -232,8 +232,8 @@ class TelescopeOptics:
 
         # psf center location correction
         a, mu1, mu2, sigma1, sigma2 = opts
-        mu1 = obj.x - 128 + mu1
-        mu2 = obj.y - 128 + mu2
+        mu1 = obj.x - 128.5 + mu1
+        mu2 = obj.y - 128.5 + mu2
         f = gaussian2D_s2xt(x_array, y_array, *(a, mu1, mu2, sigma1, sigma2))
         partial_f_x_1 = f * (-(x_array - mu1)/sigma1**2)
         partial_f_y_1 = f * (-(y_array - mu2)/sigma2**2)
