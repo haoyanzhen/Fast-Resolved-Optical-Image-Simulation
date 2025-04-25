@@ -12,9 +12,23 @@ FILE_DIR = {
   'image_archive':    os.path.join(current_dir, r'data', r'image_archive'),
   # 'output_root':      os.path.join(current_dir, r'data', r'output'),          # local dir save
   'output_root':      r'd:\\data\\crowdedfield',                                 # self workspace save
-  'output_series':    r'DET16_V1x1_PSF081001_id002',
+  'output_series':    r'DET16_V1x1_PSF081001_id003',
   'temp_root':        os.path.join(current_dir, r'data', r'temp'),
   'qe_file':          '',
+}
+
+################################
+# run options
+################################
+
+RUN_OPTIONS = {
+    'iter_star':        [2,],   # iteration star num for a chip
+    'rand_star':        [],     # random star num for a chip
+    'device':           'cpu',  # device, option: ['cpu', 'cuda']
+    'from_archive':     True,   # if paint stamp from archive
+    'from_breakpoint':  False, # if restart simulation from breakpoint
+    'reference':        True,   # if do reference simulation
+    'config':           True,   # if save config file
 }
 
 ################################
@@ -39,7 +53,7 @@ SIMOPTIONS = {
     'stamp_format':         'torch',     # !! fits or torch. if fits, catalog will be csv; if torch, catalog will be torch.
     'if_conferenceStar':    False,       # When stamp_format is fits, this option will effect. If True, a conference single star will show at a new left stamp concated with original.
     'save_catalog':         True,       # if save catalog file for each stamp
-    'file_overwrite':       False,      # if overwrite datafile
+    'file_overwrite':       True,      # if overwrite datafile
     'if_numsubdir':         False,      # if create sub dir for saving files
     'size_numsubdir':       100000,     # size of sub dir for distribute files
     'if_catdatafile':       True,       # When stamp_format is torch, this option will effect. If concanate data from different simulation to one file
@@ -104,11 +118,11 @@ EFF_OPTIONS = {
 }
 
 CHIP_SEED = {
-    'qe':       20241216,
-    'badpixel': 20241217,
-    'flat':     20241218,
-    'dark':     20241219,
-    'hotpixel': 20241220,
+    'qe':       20250421,
+    'badpixel': 20250422,
+    'flat':     20250423,
+    'dark':     20250424,
+    'hotpixel': 20250425,
 }
 
 

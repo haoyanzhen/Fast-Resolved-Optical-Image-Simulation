@@ -829,14 +829,21 @@ class SimReference():
         num_dark = self.frame_num if num_dark is None else num_dark
         self.options = options
         path_root = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'])
+
+        flat_set, darks_set, darkl_set, bias_set = torch.empty(0, *self.shape), torch.empty(0, *self.shape), torch.empty(0, *self.shape), torch.empty(0, *self.shape)
         for i in range(num_flat):
-            self.save_stamp(self.sim_flat().value, os.path.join(path_root, 'reference_flat', 'flat%03d.fits'%i))
+            flat_set = torch.cat([flat_set, self.sim_flat().value.unsqueeze(0)], dim=0)
         for i in range(num_dark//2):
-            self.save_stamp(self.sim_dark(exp_time=OBS_OPTIONS['exp_time']).value, os.path.join(path_root, 'reference_dark', 'dark_t%d_%03d.fits'%(OBS_OPTIONS['exp_time'],i)))
+            darks_set = torch.cat([darks_set, self.sim_dark(exp_time=OBS_OPTIONS['exp_time']).value.unsqueeze(0)], dim=0)
         for i in range(num_dark - num_dark//2):
-            self.save_stamp(self.sim_dark(exp_time=OBS_OPTIONS['exp_time']*10).value, os.path.join(path_root, 'reference_dark', 'dark_t%d_%03d.fits'%(OBS_OPTIONS['exp_time']*10,i+num_dark//2)))
+            darkl_set = torch.cat([darkl_set, self.sim_dark(exp_time=OBS_OPTIONS['exp_time']*10).value.unsqueeze(0)], dim=0)
         for i in range(num_bias):
-            self.save_stamp(self.sim_bias().value, os.path.join(path_root, 'reference_bias', 'bias%03d.fits'%i))
+            bias_set = torch.cat([bias_set, self.sim_bias().value.unsqueeze(0)], dim=0)
+
+        self.save_stamp(flat_set,  os.path.join(path_root, 'reference', 'flat%d.fits'%flat_set.size(0)))
+        self.save_stamp(darks_set, os.path.join(path_root, 'reference', 'dark_t%d_%d.fits'%(OBS_OPTIONS['exp_time'],darks_set.size(0))))
+        self.save_stamp(darkl_set, os.path.join(path_root, 'reference', 'dark_t%d_%d.fits'%(OBS_OPTIONS['exp_time']*10,darkl_set.size(0))))
+        self.save_stamp(bias_set,  os.path.join(path_root, 'reference', 'bias%d.fits'%bias_set.size(0)))
 
 
 def save_config(dir=FILE_DIR):
@@ -850,36 +857,40 @@ def save_config(dir=FILE_DIR):
 
 
 if __name__ == "__main__":
-    # set torch auto grad
-    torch.set_grad_enabled(False)
+    if len(RUN_OPTIONS['iter_star']) == 0 and len(RUN_OPTIONS['rand_star']) == 0 and not RUN_OPTIONS['reference'] and not RUN_OPTIONS['config']:
+        raise ValueError("No effective simulation option.")
     
-    logger = Logger()
-    logger.t1("Simulation v1.0")
-    toptic = TelescopeOptics(logger=logger)
-    toptic.initial_psf()
-    archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
-    logger.t2("data dir create & config save")
+    # set torch auto grad
+    with torch.no_grad():
+        logger = Logger()
+        logger.t1("Simulation v1.1")
+        toptic = TelescopeOptics(logger=logger)
+        toptic.initial_psf()
+        archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
+        logger.t2("data dir create & config save")
 
-    # logger.t1("Iterator Simulation")
-    # for i in np.arange(2, 6):
-    #     if i >= 4:
-    #         continue
-    #     base_value_setting(i)
-    #     simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
-    #     simite.run(num_star=i, num_galaxy=0, from_archive=True, from_breakpoint=False)
+        # iteration
+        for i in RUN_OPTIONS['iter_star']:
+            logger.t1(f"Iterator Simulation: ITERs{i}")
+            base_value_setting(i)
+            simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
+            simite.run(num_star=i, num_galaxy=0, from_archive=RUN_OPTIONS['from_archive'], from_breakpoint=RUN_OPTIONS['from_breakpoint'])
 
-    # logger.t1("Random Simulation")
-    # simrand = SimRandGenerator(toptic, archiver, logger)
-    # # for i in 100*2**np.linspace(9,10,2,dtype=np.int32):
-    # # for i in 2**np.linspace(17,23,7,dtype=np.int32):
-    # for i in np.arange(2, 11):
-    #     # if i < 4:
-    #     #     continue
-    #     simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=True)
+        # random
+        # for i in 100*2**np.linspace(9,10,2,dtype=np.int32):
+        # for i in 2**np.linspace(17,23,7,dtype=np.int32):
+        for i in RUN_OPTIONS['rand_star']:
+            logger.t1("Random Simulation")
+            simrand = SimRandGenerator(toptic, archiver, logger)
+            simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=RUN_OPTIONS['from_archive'])
 
-    logger.t1("Reference Simulation")
-    simRefrence = SimReference(logger=logger)
-    simRefrence.run()
+        # reference
+        if RUN_OPTIONS['reference']:
+            logger.t1("Reference Simulation")
+            simRefrence = SimReference(logger=logger)
+            simRefrence.run()
 
-    # logger.t1("Save config file")
-    # save_config()
+        # save config file
+        if RUN_OPTIONS['config']:
+            logger.t1("Save config file")
+            save_config()
