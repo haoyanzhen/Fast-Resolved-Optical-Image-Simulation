@@ -830,18 +830,25 @@ class SimReference():
         num_flat = self.frame_num if num_flat is None else num_flat
         num_bias = self.frame_num if num_bias is None else num_bias
         num_dark = self.frame_num if num_dark is None else num_dark
+        num_darks = num_dark//2
+        num_darkL = num_dark - num_dark//2
         self.options = options
         path_root = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'])
 
         flat_set, darks_set, darkl_set, bias_set = torch.empty(0, *self.shape), torch.empty(0, *self.shape), torch.empty(0, *self.shape), torch.empty(0, *self.shape)
+        time_start = time.time()
         for i in range(num_flat):
             flat_set = torch.cat([flat_set, self.sim_flat().value.unsqueeze(0)], dim=0)
-        for i in range(num_dark//2):
+            self.logger.progressbar(f"flat::  {i}/{num_flat}"+"  %.2f%  "%(i/num_flat*100)+"time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
+        for i in range(num_darks):
             darks_set = torch.cat([darks_set, self.sim_dark(exp_time=OBS_OPTIONS['exp_time']).value.unsqueeze(0)], dim=0)
-        for i in range(num_dark - num_dark//2):
+            self.logger.progressbar(f"dark-short::  {i}/{num_darks}"+"  %.2f%  "%(i/num_darks*100)+"time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
+        for i in range(num_darkL):
             darkl_set = torch.cat([darkl_set, self.sim_dark(exp_time=OBS_OPTIONS['exp_time']*10).value.unsqueeze(0)], dim=0)
+            self.logger.progressbar(f"dark-long::  {i}/{num_darkL}"+"  %.2f%  "%(i/num_darkL*100)+"time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
         for i in range(num_bias):
             bias_set = torch.cat([bias_set, self.sim_bias().value.unsqueeze(0)], dim=0)
+            self.logger.progressbar(f"bias::  {i}/{num_bias}"+"  %.2f%  "%(i/num_bias*100)+"time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
 
         self.save_stamp(flat_set,  os.path.join(path_root, 'reference', 'flat%d.fits'%flat_set.size(0)))
         self.save_stamp(darks_set, os.path.join(path_root, 'reference', 'dark_t%d_%d.fits'%(OBS_OPTIONS['exp_time'],darks_set.size(0))))

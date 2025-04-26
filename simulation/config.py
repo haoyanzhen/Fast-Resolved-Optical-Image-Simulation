@@ -12,7 +12,7 @@ FILE_DIR = {
   'image_archive':    os.path.join(current_dir, r'data', r'image_archive'),
   # 'output_root':      os.path.join(current_dir, r'data', r'output'),          # local dir save
   'output_root':      r'd:\\data\\crowdedfield',                                 # self workspace save
-  'output_series':    r'DET16_V1x1_PSF081001_id005',
+  'output_series':    r'DET16_V1x1_PSF081001_id006',
   'temp_root':        os.path.join(current_dir, r'data', r'temp'),
   'qe_file':          '',
 }
@@ -27,7 +27,7 @@ RUN_OPTIONS = {
     'device':           'cpu',  # device, option: ['cpu', 'cuda']
     'from_archive':     True,   # if paint stamp from archive
     'from_breakpoint':  False, # if restart simulation from breakpoint
-    'reference':        False,   # if do reference simulation
+    'reference':        True,   # if do reference simulation
     'config':           True,   # if save config file
 }
 
