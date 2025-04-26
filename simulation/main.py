@@ -478,8 +478,8 @@ class SimIterator():
 
     def run(self, num_star, num_galaxy, options=SIMOPTIONS, from_archive=True, from_breakpoint=False):
         if SIMOPTIONS['if_catdatafile']:
-            self._temp_img = torch.empty(SIMOPTIONS['size_catdatafile'], CHIP_SIM['chip_single_size'][0], CHIP_SIM['chip_single_size'][1])
-            self._temp_cat = torch.empty(SIMOPTIONS['size_catdatafile'], num_star, 3)
+            self._temp_img = torch.zeros(SIMOPTIONS['size_catdatafile'], CHIP_SIM['chip_single_size'][0], CHIP_SIM['chip_single_size'][1])
+            self._temp_cat = torch.zeros(SIMOPTIONS['size_catdatafile'], num_star, 3)
 
         self.id = 0
         star_galaxy_num = [num_star, num_galaxy]
@@ -720,7 +720,8 @@ class SimIterator():
     def iter_complete(self):
         filename = 'CATDATA{:0>6d}'.format(self.id // self.options['size_catdatafile'])
         filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'],  'ITERs%dg%d' %tuple(self.num_star_galaxy))
-        saveimg, savecat = self._temp_img, self._temp_cat
+        subid = self.id % self.options['size_catdatafile']
+        saveimg, savecat = self._temp_img[:subid], self._temp_cat[:subid]
 
         if self.options['if_numsubdir']:
             filepath = path.join(filepath, '{:0>6d}'.format(self.id // self.options['size_numsubdir']), filename+'.fits')
@@ -769,6 +770,8 @@ class SimReference():
         self.logger = (logger if logger is not None else Logger())
         self.logger.t2("Simulation Reference initial")
         self.frame_num = int(1e8) // (self.shape[0]*self.shape[1])
+        if CHIP_SIM['reference_chip_maxnum'] is not None:
+            self.frame_num = min(self.frame_num, CHIP_SIM['reference_chip_maxnum'])
         self.logger.info(f"number of frame is: {self.frame_num}")
 
     def sim_flat(self, shape=None):
