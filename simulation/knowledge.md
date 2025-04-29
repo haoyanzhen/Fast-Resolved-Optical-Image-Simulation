@@ -111,3 +111,83 @@ because: $$\sigma_{total}=\sqrt{\sum_i \sigma_i^2}=\sqrt{\sum_i N_i}=\sqrt{N_{to
 For a telescope, the flux and ADU(Analog-to-Digital Unit, means the value of pixel) follows relationship as $ADU = flux // gain$. So when ignore the number behind point, there is $flux = ADU \cdot gain$.
 So, a dynamic range of mag can be expressed as: $$\Delta mag = mag_{max}-mag_{min} = -2.5\cdot \log{flux_{min}} - (-2.5\cdot \log{flux_{max}}) = 2.5\cdot\log{\frac{ADU_{max}}{ADU_{min}}}$$.
 Therefore, any two parameters known will definitely determine the third parameter. For an example: if $\Delta mag = 8, ADU_{max} = 65535$, then $ADU_{min}$ should be around 40.
+
+## Normalization of functional psf with 2D gaussian
+
+Frist derive 2D gaussian function inifinite integral, according to knowledge in [wiki](https://zh.wikipedia.org/wiki/%E9%AB%98%E6%96%AF%E7%A7%AF%E5%88%86):
+$$\int e^{-\frac{1}{2}\sum_{i,j=1}^n A_{ij}x_i x_j + \sum_{i=1}^n B_i x_i}d^n x = \sqrt{\frac{(2\pi)^n}{det A}} e^{\frac{1}{2}B^TA^{-1}B}$$
+and 2D gaussian function used in functional psf build can change form to this:
+$$I = \int A e^{-\frac{(x-\mu_x)^2}{2\sigma_x^2}-\frac{(y-\mu_y)^2}{2\sigma_y^2}}dx = A\cdot \int e^{-\frac{x^2}{2\sigma_x^2}-\frac{y^2}{2\sigma_y^2}+\frac{\mu_x x}{\sigma_x^2}+\frac{\mu_y y}{\sigma_y^2}-\frac{\mu_x^2}{2\sigma_x^2}-\frac{\mu_y^2}{2\sigma_y^2}}dx=A\cdot e^{-\frac{\mu_x^2}{2\sigma_x^2}-\frac{\mu_y^2}{2\sigma_y^2}}\cdot \sqrt{\frac{(2\pi)^2}{det A_1}}\cdot e^{\frac{1}{2}A_2^TA_1^{-1}A_2}$$
+in which, $A_1=\begin{bmatrix}
+\frac{1}{\sigma_x^2} &, &0 \\
+0 &, & \frac{1}{\sigma_y^2}
+\end{bmatrix}$, $A_2=\begin{bmatrix}
+    \frac{\mu_x}{\sigma_x^2} \\
+    \frac{\mu_y}{\sigma_y^2}
+\end{bmatrix}$, and we can get $A_1^{-1}=\begin{bmatrix}
+    \sigma_x^2 &, &0 \\
+    0 &, &\sigma_y^2
+\end{bmatrix}$ and $det A_1 = \frac{1}{\sigma_x^2 \sigma_y^2}$ so the above **integral** is:
+$$\begin{aligned}
+    I &= A\cdot e^{-\frac{\mu_x^2}{2\sigma_x^2}-\frac{\mu_y^2}{2\sigma_y^2}}\cdot \sqrt{(2\pi)^2\cdot \sigma_x^2 \sigma_y^2} \cdot e^{\frac{1}{2}
+    \begin{bmatrix}
+        \frac{\mu_x}{\sigma_x^2} &\frac{\mu_y}{\sigma_y^2}
+    \end{bmatrix} \cdot
+    \begin{bmatrix}
+        \sigma_x^2 &, &0 \\
+        0 &, &\sigma_y^2
+    \end{bmatrix} \cdot
+    \begin{bmatrix}
+        \frac{\mu_x}{\sigma_x^2} \\
+        \frac{\mu_y}{\sigma_y^2}
+    \end{bmatrix}} \\
+    &= A \cdot e^{-\frac{\mu_x^2}{2\sigma_x^2}-\frac{\mu_y^2}{2\sigma_y^2}} \cdot 2\pi\sigma_x\sigma_y \cdot e^{\frac{1}{2}(\frac{\mu_x^2}{\sigma_x^2}+\frac{\mu_y^2}{\sigma_y^2})} \\
+    &= A\cdot 2\pi\sigma_x\sigma_y
+\end{aligned}$$
+
+If for 2D gaussian with an angle in coordination:
+$$\begin{aligned}
+    I
+    &= \int A e^{-\frac{(x-\mu_x)^2}{2\sigma_x^2} - \frac{\rho(x-\mu_x)(y-\mu_y)}{2\sigma_x\sigma_y}-\frac{(y-\mu_y)^2}{2\sigma_y^2}}dx \\
+    &= A\cdot \int e^{-\frac{1}{2}(\frac{x^2}{\sigma_x^2}+\frac{y^2}{\sigma_y^2}+\frac{\rho x y}{\sigma_x\sigma_y})+(\frac{\mu_x}{\sigma_x^2}+\frac{\rho \mu_y}{2\sigma_x \sigma_y})x + (\frac{\mu_y}{\sigma_y^2}+\frac{\rho\mu_x}{2\sigma_x\sigma_y})-\frac{\mu_x^2}{2\sigma_x^2}-\frac{\mu_y^2}{2\sigma_y^2}-\frac{\rho \mu_x \mu_y}{2 \sigma_x \sigma_y}}dx \\
+    &=A\cdot e^{-\frac{\mu_x^2}{2\sigma_x^2}-\frac{\mu_y^2}{2\sigma_y^2}-\frac{\rho \mu_x \mu_y}{2 \sigma_x \sigma_y}}\cdot \sqrt{\frac{(2\pi)^2}{det A_1}}\cdot e^{\frac{1}{2}A_2^TA_1^{-1}A_2}
+\end{aligned}$$
+In which, $A_1=\begin{bmatrix}
+\frac{1}{\sigma_x^2} &, &\frac{\rho}{2\sigma_x\sigma_y} \\
+\frac{\rho}{2\sigma_x\sigma_y} &, & \frac{1}{\sigma_y^2}
+\end{bmatrix}$, $A_2=\begin{bmatrix}
+    \frac{\mu_x}{\sigma_x^2}+\frac{\rho \mu_y}{2\sigma_x \sigma_y} \\
+    \frac{\mu_y}{\sigma_y^2}+\frac{\rho\mu_x}{2\sigma_x\sigma_y}
+\end{bmatrix}$, and we can get $A_1^{-1}=\frac{4\sigma_x^2 \sigma_y^2}{4-\rho^2}\begin{bmatrix}
+    \frac{1}{\sigma_y^2} &, &-\frac{\rho}{2\sigma_x\sigma_y} \\
+    -\frac{\rho}{2\sigma_x\sigma_y} &, &\frac{1}{\sigma_x^2}
+\end{bmatrix}$ and $det A_1 = \frac{4-\rho^2}{4 \sigma_x^2 \sigma_y^2}$ so the **integral** is:
+$$\begin{aligned}
+    &=A\cdot e^{-\frac{\mu_x^2}{2\sigma_x^2}-\frac{\mu_y^2}{2\sigma_y^2}-\frac{\rho \mu_x \mu_y}{2 \sigma_x \sigma_y}}\cdot \sqrt{\frac{(2\pi)^2}{\frac{4-\rho^2}{4 \sigma_x^2 \sigma_y^2}}} \cdot e^{\frac{1}{2}
+    \begin{bmatrix}
+        \frac{\mu_x}{\sigma_x^2}+\frac{\rho \mu_y}{2\sigma_x \sigma_y}, &\frac{\mu_y}{\sigma_y^2}+\frac{\rho\mu_x}{2\sigma_x\sigma_y}
+    \end{bmatrix} \cdot
+    \frac{4\sigma_x^2 \sigma_y^2}{4-\rho^2}
+    \begin{bmatrix}
+        \frac{1}{\sigma_y^2} &, &-\frac{\rho}{2\sigma_x\sigma_y} \\
+        -\frac{\rho}{2\sigma_x\sigma_y} &, &\frac{1}{\sigma_x^2}
+    \end{bmatrix} \cdot
+    \begin{bmatrix}
+        \frac{\mu_x}{\sigma_x^2}+\frac{\rho \mu_y}{2\sigma_x \sigma_y} \\
+        \frac{\mu_y}{\sigma_y^2}+\frac{\rho\mu_x}{2\sigma_x\sigma_y}
+    \end{bmatrix}} \\
+    &= A \cdot e^{-\frac{\mu_x^2}{2\sigma_x^2}-\frac{\mu_y^2}{2\sigma_y^2}-\frac{\rho \mu_x \mu_y}{2 \sigma_x \sigma_y}} \cdot \frac{4\pi\sigma_x\sigma_y}{\sqrt{4-\rho^2}} \cdot e^{\frac{1}{2}\frac{4\sigma_x^2 \sigma_y^2}{4-\rho^2}\cdot
+        [(\frac{\mu_x}{\sigma_x^2}+\frac{\rho \mu_y}{2\sigma_x \sigma_y})^2\frac{1}{\sigma_y^2} - (\frac{\mu_x}{\sigma_x^2}+\frac{\rho \mu_y}{2\sigma_x \sigma_y})(\frac{\mu_y}{\sigma_y^2}+\frac{\rho\mu_x}{2\sigma_x\sigma_y})\frac{\rho}{\sigma_x\sigma_y}+(\frac{\mu_y}{\sigma_y^2}+\frac{\rho\mu_x}{2\sigma_x\sigma_y})^2\frac{1}{\sigma_x^2}] }\\
+    &= A \cdot e^{-\frac{\mu_x^2}{2\sigma_x^2}-\frac{\mu_y^2}{2\sigma_y^2}-\frac{\rho \mu_x \mu_y}{2 \sigma_x \sigma_y}} \cdot \frac{4\pi\sigma_x\sigma_y}{\sqrt{4-\rho^2}} \cdot e^{\frac{1}{2}\frac{4\sigma_x^2 \sigma_y^2}{4-\rho^2}\cdot
+        [\frac{\mu_x^2}{\sigma_x^4\sigma_y^2}+\frac{\rho\mu_x\mu_y}{\sigma_x^3\sigma_y^3}+\frac{\rho^2\mu_y^2}{4\sigma_x^2\sigma_y^4 }-\frac{\rho\mu_x\mu_y}{\sigma_x^3\sigma_y^3}-\frac{\rho^2\mu_x^2}{2\sigma_x^4\sigma_y^2}-\frac{\rho^2\mu_y^2}{2\sigma_x^2\sigma_y^4}-\frac{\rho^3\mu_x\mu_y}{4\sigma_x^3\sigma_y^3}+\frac{\mu_y^2}{\sigma_x^2\sigma_y^4}+\frac{\rho\mu_x\mu_y}{\sigma_x^3\sigma_y^3}+\frac{\rho^2\mu_x^2}{4\sigma_x^4\sigma_y^2}]}\\
+    &= A \cdot e^{-\frac{\mu_x^2}{2\sigma_x^2}-\frac{\mu_y^2}{2\sigma_y^2}-\frac{\rho \mu_x \mu_y}{2 \sigma_x \sigma_y}} \cdot \frac{4\pi\sigma_x\sigma_y}{\sqrt{4-\rho^2}} \cdot e^{\frac{1}{2}\frac{4\sigma_x^2 \sigma_y^2}{4-\rho^2}\cdot
+        [\frac{4-\rho^2}{4\sigma_x^2\sigma_y^2}\cdot (\frac{\mu_x^2}{\sigma_x^2}+\frac{\mu_y^2}{\sigma_y^2}+\frac{\rho\mu_x\mu_y}{\sigma_x\sigma_y})]}\\
+    &= A \cdot \frac{4\pi\sigma_x\sigma_y}{\sqrt{4-\rho^2}}
+\end{aligned}$$
+
+
+
+
+
+
+

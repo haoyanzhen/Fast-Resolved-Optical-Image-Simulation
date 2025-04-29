@@ -10,7 +10,7 @@ from simulation.config import *
 class Stamp:
     def __init__(self, data, x=0, y=0) -> None:
         if type(data) is tuple or list and len(data) == 2:
-            data = np.empty(data)
+            data = torch.zeros(data)
         self.flush(data, x, y)
 
     def flush(self, data, x=0, y=0):

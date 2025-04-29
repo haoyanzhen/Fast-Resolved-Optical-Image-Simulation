@@ -122,7 +122,7 @@ class TelescopeOptics:
         best_opts[3], best_opts[4] = best_opts[3] * 2/3, best_opts[4] * 2/3
         best_opts[8], best_opts[9] = best_opts[8] * 2/3, best_opts[9] * 2/3
         best_opts[13], best_opts[14] = best_opts[13] * 2/3, best_opts[14] * 2/3
-        self.goptsT = best_opts  # gaussian opts Trible
+        self.goptsT = torch.from_numpy(best_opts)  # gaussian opts Trible
         return best_opts, best_mse
     
     def initial_psf(self, psfinfo=CHIP_SIM['psf'], opts_file=None, auto_save=False, shannon_rebuild=True, trible_gaussian=True, require_mse=False):
