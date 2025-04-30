@@ -143,6 +143,14 @@ class ObjectLocationWarning(UserWarning):
     def __str__(self) -> str:
         return f'ObjectLocationError: {self.message}'
 
+class NormalizationWarning(UserWarning):
+    def __init__(self, message) -> None:
+        self.message = message
+        super().__init__(self.message)
+    
+    def __str__(self) -> str:
+        return f'NormalizationWarning: {self.message}'
+
 
 #############################
 # logger
@@ -250,6 +258,11 @@ def standard_flux():
 
 # turn mag metrix to flux metrix
 def mag2flux(mag, fracmetrix):
+    try:
+        if np.abs(fracmetrix.sum() - 1) > 0.01:
+            raise NormalizationWarning(message="Sum of fracmetrix is far away from 1 at least 0.01. To keep the mag zero point, it's necessary to normalize the fracmatrix.")
+    except ValueError:
+        pass
     return params['standard_flux'] / (10 ** (mag/2.5)) * fracmetrix
 
 # turn flux metrix to mag metrix

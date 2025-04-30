@@ -55,6 +55,7 @@ class TelescopeOptics:
         return self.psf
 
     def fitting_gaussian(self):
+        self.logger.t4('fitting gaussian single')
         x, y = np.meshgrid(np.arange(self.psf.shape[0]), np.arange(self.psf.shape[1]))
         loc = np.concatenate([x.reshape(1,-1),y.reshape(1,-1)], axis=0)
         psf = np.array(self.psf).reshape(-1)
@@ -70,7 +71,8 @@ class TelescopeOptics:
         # variance correction
         popts[3], popts[4] = popts[3] * 2/3, popts[4] * 2/3
 
-        self.goptsS = popts  # gaussian opts Single
+        self.logger.t4('fitting result: best opts: ', popts, 'mse: ', _mse)
+        self.goptsS = torch.from_numpy(popts)  # gaussian opts Single
         return popts, _mse
     
     def fitting_gaussian_trible(self):
