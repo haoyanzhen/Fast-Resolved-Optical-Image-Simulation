@@ -117,13 +117,13 @@ class TelescopeOptics:
                 continue
         self.logger.info(f"fitting_gaussian_trible:: \n_p0: {_p0}\nmse: {best_mse}\nbest opts: {best_opts}")
         # pixel center location correction
-        best_opts[1], best_opts[2] = best_opts[1] + 0.5, best_opts[2] + 0.5
-        best_opts[6], best_opts[7] = best_opts[6] + 0.5, best_opts[7] + 0.5
-        best_opts[11], best_opts[12] = best_opts[11] + 0.5, best_opts[12] + 0.5
+        best_opts[[1,2,6,7,11,12]] += 0.5
         # variance correction
-        best_opts[3], best_opts[4] = best_opts[3] * 2/3, best_opts[4] * 2/3
-        best_opts[8], best_opts[9] = best_opts[8] * 2/3, best_opts[9] * 2/3
-        best_opts[13], best_opts[14] = best_opts[13] * 2/3, best_opts[14] * 2/3
+        sopts, _ = self.fitting_gaussian()  # single gaussian fitting
+        scale_coeff = 1/(2*torch.log(2) * sopts[[3,4]].prod())**0.5
+        best_opts[[3,4,8,9,13,14]] *= scale_coeff
+        # integral normalization
+        best_opts[[0,5,10]] /= scale_coeff**2
         self.goptsT = torch.from_numpy(best_opts)  # gaussian opts Trible
         return best_opts, best_mse
     
