@@ -69,7 +69,7 @@ SIMOPTIONS = {
 # parameters setting
 ################################
 params = {
-  'standard_flux':          14715482031934.375,
+  'standard_flux':          6116974159142.657,
   'bg_slope_max':           0.0005,                 # 0.01 for 16*16; 0.001 for 9k*9k
   'bg_mag':                 26,
   'badpixel_ratio':         1e-4,
