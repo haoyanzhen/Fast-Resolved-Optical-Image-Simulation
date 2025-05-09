@@ -619,7 +619,9 @@ class SimIterator():
                 
                 # angle restriction of loc grid
                 maxtheta = maxtheta_setting[int(maxnum-1)]
-                loc_grid_new = loc_grid_new[(-loc_grid_new[:,0]/(loc_grid_new[:,1]+1e-20)) <= torch.tan(torch.tensor(maxtheta-90)/180*torch.pi)]
+                if not torch.is_tensor(maxtheta):
+                    maxtheta = torch.tensor(maxtheta)
+                loc_grid_new = loc_grid_new[(-loc_grid_new[:,0]/(loc_grid_new[:,1]+1e-20)) <= torch.tan((maxtheta-90)/180*torch.pi)]
 
                 # no repeat restriction of loc grid
                 loc_grid_new = loc_grid_new[(loc_grid_new[:,1] > _loc[1]) | ((loc_grid_new[:,1] == _loc[1]) & (loc_grid_new[:,0] > _loc[0]))]

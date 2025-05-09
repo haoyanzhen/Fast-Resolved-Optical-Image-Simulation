@@ -12,7 +12,7 @@ FILE_DIR = {
   'image_archive':    os.path.join(current_dir, r'data', r'image_archive'),
   # 'output_root':      os.path.join(current_dir, r'data', r'output'),          # local dir save
   'output_root':      r'd:\\data\\crowdedfield',                                 # self workspace save
-  'output_series':    r'DET16_V1x1_PSF081001_id006',
+  'output_series':    r'DET16_V1x1_PSF081001_id005',
   'temp_root':        os.path.join(current_dir, r'data', r'temp'),
   'qe_file':          '',
 }
@@ -27,7 +27,7 @@ RUN_OPTIONS = {
     'device':           'cpu',  # device, option: ['cpu', 'cuda']
     'from_archive':     True,   # if paint stamp from archive
     'from_breakpoint':  False, # if restart simulation from breakpoint
-    'reference':        True,   # if do reference simulation
+    'reference':        False,   # if do reference simulation
     'config':           True,   # if save config file
 }
 
@@ -63,7 +63,6 @@ SIMOPTIONS = {
     # 'num_dark':             1,          # number of simulating dark reference data
     # 'num_bias':             1,          # number of simulating bias reference data
     'rand_loc_mode':        'random',   # mode of distance random choise in SimRandGenerator. Option: ['center', 'random']
-    # 'chip_random_seed':     20241107,       # random seed for chip
 }
 
 ################################
@@ -112,18 +111,18 @@ EFF_OPTIONS = {
   'badline':      False,
   'dark':         True,
   'hotpixel':     False,
-  'cti':          False,
+  'cti':          True,
   'cti_trail':    False,         # not applicated
   'readout_noise':True,
   'gain':         True,
 }
 
 CHIP_SEED = {
-    'qe':       20250423,
-    'badpixel': 20250424,
-    'flat':     20250425,
-    'dark':     20250426,
-    'hotpixel': 20250427,
+    'qe':       20250509,
+    'badpixel': 20250510,
+    'flat':     20250511,
+    'dark':     20250512,
+    'hotpixel': 20250513,
 }
 
 

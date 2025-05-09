@@ -116,6 +116,13 @@ def gaussian2D_trible(loc, a, mu1, mu2, sigma1, sigma2,
             + gaussian2D_s2(loc, ap, mu1p, mu2p, sigma1p, sigma2p)
             + gaussian2D_s2(loc, app, mu1pp, mu2pp, sigma1pp, sigma2pp))
 
+def gaussian2D_tirblex(x, y, a, mu1, mu2, sigma1, sigma2, 
+                           ap, mu1p, mu2p, sigma1p, sigma2p,
+                           app, mu1pp, mu2pp, sigma1pp, sigma2pp):
+    return (gaussian2D_s2x(x, y, a, mu1, mu2, sigma1, sigma2) 
+            + gaussian2D_s2x(x, y, ap, mu1p, mu2p, sigma1p, sigma2p)
+            + gaussian2D_s2x(x, y, app, mu1pp, mu2pp, sigma1pp, sigma2pp))
+
 #############################
 # error class
 #############################
@@ -244,14 +251,17 @@ def s2hms(second):
 # calibration function
 #############################
 # standard flux
-def standard_flux():
+def standard_flux(opts):
+    opts = np.copy(opts)
     from scipy.integrate import dblquad
-    mu0 = 0.5
-    mu1 = 0.5
-    popts = [7.38696757e-02, 1.28004583e+02, 1.27997957e+02, 1.34560345e+00, 1.34817706e+00]
-    popts[1] = mu0
-    popts[2] = mu1
-    flux, _ = dblquad(gaussian2D_s2x, 0, 1, 0, 1, popts)
+    center = 0.5
+    if len(opts) == 5:
+        opts[[1,2]] += center - 128.5
+        flux, _ = dblquad(gaussian2D_s2x, 0, 1, 0, 1, opts)
+    elif len(opts) == 15:
+        opts[[1,2,6,7,11,12]] += center - 128.5
+        flux, _ = dblquad(gaussian2D_tirblex, 0, 1, 0, 1, opts)
+
     # 将18等星位于像素中心时的像素值定为65535， 并将标准流量值定在0等星
     standard_flux_magnumber = (65535/flux) * 10 **(18/2.5)
     return standard_flux_magnumber

@@ -54,7 +54,7 @@ class TelescopeOptics:
         print(f"INFO:: shannon_rebuild_psf:: \psf_size: {psf_size}  > Shannon rebuild succ!")
         return self.psf
 
-    def fitting_gaussian(self):
+    def fitting_gaussian(self, sigma_scale=True):
         self.logger.t4('fitting gaussian single')
         x, y = np.meshgrid(np.arange(self.psf.shape[0]), np.arange(self.psf.shape[1]))
         loc = np.concatenate([x.reshape(1,-1),y.reshape(1,-1)], axis=0)
@@ -69,16 +69,26 @@ class TelescopeOptics:
         # pixel center location correction
         popts[1], popts[2] = popts[1] + 0.5, popts[2] + 0.5
         # variance correction
-        popts[3], popts[4] = popts[3] * 2/3, popts[4] * 2/3
+        self.sigma_scale_coeff = 1/(2*np.log(2) * popts[3] * popts[4])**0.5
+        self.logger.info(f"scale coefficient(new sigma / fit sigma): {self.sigma_scale_coeff}")
+        if sigma_scale:
+            popts[[3,4]] *= self.sigma_scale_coeff
+            # integral normalization
+            popts[[0]] /= self.sigma_scale_coeff**2
+        # calculate standard flux
+        if hasattr(self, "standard_flux"):
+            self.logger.info(f"replace old standard flux: {self.standard_flux}")
+        self.standard_flux = standard_flux(popts)
+        self.logger.info(f"calculate new standard flux: {self.standard_flux}")
 
-        self.logger.t4('fitting result: best opts: ', popts, 'mse: ', _mse)
+        self.logger.info(f'single gaussian fitting result: best opts: {popts}, mse: {_mse}')
         self.goptsS = torch.from_numpy(popts)  # gaussian opts Single
         return popts, _mse
     
-    def fitting_gaussian_trible(self):
+    def fitting_gaussian_trible(self, sigma_scale=True):
         self.logger.t4('fitting gaussian trible')
         psf = self.psf
-        opts, cov = self.fitting_gaussian()
+        opts, _ = self.fitting_gaussian(sigma_scale=False)
 
         x,y = np.meshgrid(np.arange(psf.shape[0]), np.arange(psf.shape[1]))
         loc = np.concatenate([x.reshape(1,-1),y.reshape(1,-1)], axis=0)
@@ -119,11 +129,16 @@ class TelescopeOptics:
         # pixel center location correction
         best_opts[[1,2,6,7,11,12]] += 0.5
         # variance correction
-        sopts, _ = self.fitting_gaussian()  # single gaussian fitting
-        scale_coeff = 1/(2*torch.log(2) * sopts[[3,4]].prod())**0.5
-        best_opts[[3,4,8,9,13,14]] *= scale_coeff
-        # integral normalization
-        best_opts[[0,5,10]] /= scale_coeff**2
+        if sigma_scale:
+            best_opts[[3,4,8,9,13,14]] *= self.sigma_scale_coeff  # sigma_scale_coeff is generated while fitting single gaussian for p0
+            # integral normalization
+            best_opts[[0,5,10]] /= self.sigma_scale_coeff**2
+        # calculate standard flux
+        if hasattr(self, "standard_flux"):
+            self.logger.info(f"replace old standard flux: {self.standard_flux}")
+        self.standard_flux = standard_flux(best_opts)
+        self.logger.info(f"calculate new standard flux: {self.standard_flux}")
+
         self.goptsT = torch.from_numpy(best_opts)  # gaussian opts Trible
         return best_opts, best_mse
     
@@ -142,6 +157,7 @@ class TelescopeOptics:
             opts = np.load(opts_file)
             if self.device is not None:
                 opts = torch.from_numpy(opts).to(self.device)
+                self.standard_flux = standard_flux(opts)
             if trible_gaussian:
                 self.goptsT = opts
             else:
@@ -324,9 +340,8 @@ class TelescopeOptics:
 
         return integrate_stamp
 
-    @staticmethod
-    def paint_with_mag(obj):
-        flux_ratio = params['standard_flux'] / (10 ** (obj.mag/2.5))
+    def paint_with_mag(self, obj):
+        flux_ratio = self.standard_flux / (10 ** (obj.mag/2.5))
         obj.stamp.value = obj.stamp.value * flux_ratio
         return obj.stamp
         
