@@ -22,13 +22,15 @@ FILE_DIR = {
 ################################
 
 RUN_OPTIONS = {
-    'iter_star':        [2,],   # iteration star num for a chip
-    'rand_star':        [],     # random star num for a chip
-    'device':           'cpu',  # device, option: ['cpu', 'cuda']
-    'from_archive':     True,   # if paint stamp from archive
-    'from_breakpoint':  False, # if restart simulation from breakpoint
-    'reference':        False,   # if do reference simulation
-    'config':           True,   # if save config file
+    'iter_star':          [],   # iteration star num for a chip
+    'rand_star':          [],     # random star num for a chip
+    'device':             'cpu',  # device, option: ['cpu', 'cuda']
+    'from_archive':       True,   # if paint stamp from archive
+    'from_breakpoint':    False,  # if restart simulation from breakpoint
+    'reference':          False,  # if do reference simulation
+    'config':             False,   # if save config file
+    'psf_fit':            True,   # if open psf fit mode
+    'archivre_generate':  True,   # if generate archiver
 }
 
 ################################

@@ -87,11 +87,12 @@ gal_sets = {
 
 
 class Image_Archiver:
-    def __init__(self, auto_archive=False, auto_save=False, save_path=None, logger=Logger()):
+    def __init__(self, telescopeOptics=None, auto_archive=False, auto_save=False, save_path=None, logger=Logger()):
         self.logger = logger
         self.logger.t2('Image Archiver')
         if auto_archive:
             self.archive(auto_save, save_path)
+        self.toptic = telescopeOptics
         
         x = torch.linspace(0,1,1001)[:-1]
         loc = torch.stack(torch.meshgrid([x,x])).reshape(2,-1).T
@@ -118,8 +119,9 @@ class Image_Archiver:
             return
 
         # optic psf load
-        self.optic = TelescopeOptics()
-        self.optic.initial_psf()
+        if self.optic is None:
+            self.optic = TelescopeOptics()
+            self.optic.initial_psf()
 
         # loc
         x = torch.linspace(0,1,1001)[:-1]
@@ -132,7 +134,7 @@ class Image_Archiver:
         time_start = time.time()
         for i, _loc in enumerate(loc):
             _star = Star(torch.tensor(CHIP_SIM['object_single_size'])/2+_loc, mag=26)
-            _stamp = self.optic.pixel_integrator_trible(_star, Stamp(np.empty(tuple(np.array(CHIP_SIM['object_single_size']))),0,0), method='taylor')
+            _stamp = self.optic.pixel_integrator_trible(_star, Stamp(np.empty(CHIP_SIM['object_single_size']),0,0), method='taylor')
             _img = torch.tensor(_stamp.value)
             self.img_archive.append(_img)
             if i % 10 == 0:
@@ -876,10 +878,33 @@ if __name__ == "__main__":
     with torch.no_grad():
         logger = Logger()
         logger.t1("Simulation v1.1")
-        toptic = TelescopeOptics(logger=logger)
-        toptic.initial_psf()
-        archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
-        logger.t2("data dir create & config save")
+
+        # fit a series psf
+        if RUN_OPTIONS['psf_fit']:
+            psf_fit_list = [[8], [1,2,3,4], [1,15,30,421,435,450,871,885,900]]
+            toptic = TelescopeOptics(logger=logger)
+            for chipid in psf_fit_list[0]:
+                for w in psf_fit_list[1]:
+                    for locid in psf_fit_list[2]:
+                        psfinfo = [os.path.join(FILE_DIR['psf_dir'], f'psfCube_ccd{chipid}.h5'), f'w_{w}', f'psf_{locid}', 'psfMat']
+                        best_opts, best_mse = toptic.initial_psf(psfinfo=psfinfo, auto_save=True, require_mse=True)
+                        logger.info(f"fit id: {chipid, w, locid} best opts: {best_opts}, mse: {best_mse}")
+        else:
+            toptic = TelescopeOptics(logger=logger)
+            toptic.initial_psf()
+
+        # generate archiver
+        if RUN_OPTIONS['archiver_generate']:
+            archiver_generate_list = [[8], [1], [1]]
+            for chipid in psf_fit_list[0]:
+                for w in psf_fit_list[1]:
+                    for locid in psf_fit_list[2]:
+                        psfinfo = [os.path.join(FILE_DIR['psf_dir'], f'psfCube_ccd{chipid}.h5'), f'w_{w}', f'psf_{locid}', 'psfMat']
+                        toptic.initial_psf(psfinfo=psfinfo)
+                        archiver = Image_Archiver(telescopeOptics=toptic, auto_archive=True, auto_save=True, logger=logger)
+        else:
+            archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
+            logger.t2("data dir create & config save")
 
         # iteration
         for i in RUN_OPTIONS['iter_star']:
