@@ -6,9 +6,11 @@ from scipy.optimize import curve_fit
 from scipy.integrate import quad, dblquad
 from simulation._utils import *
 from simulation.config import CHIP_SIM, FILE_DIR
+from simulation.object import Star
 import os
 import h5py
 import re
+from typing import overload
 
 
 os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE"
@@ -167,12 +169,15 @@ class TelescopeOptics:
                 self.shannon_rebuild_psf()
                 x,y = np.meshgrid(np.arange(self.psf.shape[0]), np.arange(self.psf.shape[1]))
                 loc = np.concatenate([x.reshape(1,-1),y.reshape(1,-1)], axis=0)
-                opts_s = opts
+                opts_s = opts.clone().numpy()
+                # scale back
+                self.fitting_gaussian()  # calculate self.sigma_scale_coeff
                 if len(opts) == 5:
                     # pixel center location anti-correction
                     opts_s[1], opts_s[2] = opts_s[1] - 0.5, opts_s[2] - 0.5
                     # variance anti-correction
-                    opts_s[3], opts_s[4] = opts_s[3] * 3/2, opts_s[4] * 3/2
+                    opts_s[[3,4]] /= self.sigma_scale_coeff
+                    opts_s[0] *= self.sigma_scale_coeff**2
                     # fit value
                     _fit = gaussian2D_s2(loc, *opts).reshape(256,256)
                 elif len(opts) == 15:
@@ -181,11 +186,10 @@ class TelescopeOptics:
                     opts_s[6], opts_s[7] = opts_s[6] - 0.5, opts_s[7] - 0.5
                     opts_s[11], opts_s[12] = opts_s[11] - 0.5, opts_s[12] - 0.5
                     # variance anti-correction
-                    opts_s[3], opts_s[4] = opts_s[3] * 3/2, opts_s[4] * 3/2
-                    opts_s[8], opts_s[9] = opts_s[8] * 3/2, opts_s[9] * 3/2
-                    opts_s[13], opts_s[14] = opts_s[13] * 3/2, opts_s[14] * 3/2
+                    opts_s[[3,4,8,9,13,14]] /= self.sigma_scale_coeff
+                    opts_s[[0,5,10]] *= self.sigma_scale_coeff**2
                     # fit value
-                    _fit = gaussian2D_trible(loc, *opts).reshape(256,256)
+                    _fit = gaussian2D_trible(loc, *opts_s).reshape(256,256)
                 _mse = (self.psf-_fit) ** 2
                 _mse = _mse[118:138,118:138]
                 _mse = _mse.mean() ** 0.5
@@ -226,11 +230,12 @@ class TelescopeOptics:
             integral, error = dblquad(gaussian2D_s2x, y[idx], y[idx]+1, x[idx], x[idx]+1, args=(a, mu1, mu2, sigma1, sigma2))
             pix.append(integral)
         pix = np.array(pix).reshape(stamp.h, stamp.w)
+
+        stamp.flush(pix, stamp.x, stamp.y)
         if replace:
-            stamp.flush(mag2flux(obj.mag, pix.value), stamp.x, stamp.y)
+            stamp.value = self.paint_with_mag(stamp.value, obj.mag)
             obj.load_stamp(stamp)
-        else:
-            stamp = Stamp(pix, stamp.x, stamp.y)
+            
         return stamp
     
     def pixel_taylor_integrator(self, obj, stamp, opts=None, replace=False, center_mask=6, nomask=True, integral_order=2):
@@ -302,11 +307,11 @@ class TelescopeOptics:
         # pixel_integral = np.add.reduceat(np.add.reduceat(grid_integral, np.arange(0, stamp.h * 5, 5), axis=0), np.arange(0, stamp.w * 5, 5), axis=1)
         pixel_integral = grid_integral.unfold(0, 5, 5).unfold(1, 5, 5).sum(dim=(-1, -2))
 
+        stamp.flush(pixel_integral, stamp.x, stamp.y)
         if replace:
-            stamp.flush(mag2flux(obj.mag, pixel_integral.value), stamp.x, stamp.y)
+            stamp.value = self.paint_with_mag(stamp.value, obj.mag)
             obj.load_stamp(stamp)
-        else:
-            stamp = Stamp(pixel_integral, stamp.x, stamp.y)
+
         return stamp
 
     def pixel_integrator_trible(self, obj, stamp, method='taylor', opts=None, replace=False):
@@ -335,15 +340,24 @@ class TelescopeOptics:
         if replace:
             if obj.mag.device != self.device:
                 obj.mag = obj.mag.to(self.device)
-            integrate_stamp.flush(mag2flux(obj.mag, integrate_stamp.value), integrate_stamp.x, integrate_stamp.y)
+            integrate_stamp.value = self.paint_with_mag(integrate_stamp.value, obj.mag)
             obj.load_stamp(integrate_stamp)
 
         return integrate_stamp
 
-    def paint_with_mag(self, obj):
-        flux_ratio = self.standard_flux / (10 ** (obj.mag/2.5))
-        obj.stamp.value = obj.stamp.value * flux_ratio
-        return obj.stamp
+    @overload
+    def paint_with_mag(self, origin: np.ndarray, mag: float): ...
+
+    @overload
+    def paint_with_mag(self, origin: torch.Tensor, mag: float): ...
+
+    def paint_with_mag(self, origin: Star, mag=None):
+        if type(origin) is Star:
+            flux_ratio = self.standard_flux / (10 ** (origin.mag/2.5))
+            origin.stamp.value = origin.stamp.value * flux_ratio
+            return origin.stamp
+        elif mag is not None:
+            return self.standard_flux / (10 ** (mag/2.5)) * origin
         
     def delete_psf_file(self, psfinfo=None, psffile=None, shannon_rebuild=True, trible_gaussian=True):
         if psffile is not None:

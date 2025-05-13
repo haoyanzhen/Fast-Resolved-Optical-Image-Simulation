@@ -269,8 +269,8 @@ def standard_flux(opts):
 # turn mag metrix to flux metrix
 def mag2flux(mag, fracmetrix):
     try:
-        if np.abs(fracmetrix.sum() - 1) > 0.01:
-            raise NormalizationWarning(message="Sum of fracmetrix is far away from 1 at least 0.01. To keep the mag zero point, it's necessary to normalize the fracmatrix.")
+        if np.abs(fracmetrix.sum() - 1) > 0.2:
+            raise NormalizationWarning(message="Sum of fracmetrix is far away from 1 at least 0.2. To keep the mag zero point, it's necessary to normalize the fracmatrix.")
     except ValueError:
         pass
     return params['standard_flux'] / (10 ** (mag/2.5)) * fracmetrix

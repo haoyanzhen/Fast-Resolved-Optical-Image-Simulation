@@ -86,13 +86,13 @@ gal_sets = {
 }
 
 
-class Image_Archiver:
+class Image_Archiver():
     def __init__(self, telescopeOptics=None, auto_archive=False, auto_save=False, save_path=None, logger=Logger()):
         self.logger = logger
         self.logger.t2('Image Archiver')
+        self.optic = telescopeOptics
         if auto_archive:
             self.archive(auto_save, save_path)
-        self.toptic = telescopeOptics
         
         x = torch.linspace(0,1,1001)[:-1]
         loc = torch.stack(torch.meshgrid([x,x])).reshape(2,-1).T
@@ -163,15 +163,19 @@ class Image_Archiver:
         idx = idx.int()
         img = self.img_archive[idx]
         if load:
-            img = params['standard_flux'] / (10 ** (obj.mag/2.5)) * img.float()
-            loc_floor = torch.floor(loc).int()
-            # # only for chip size = 16 and object size = 16*2. Every 32*32 star stamp is clipped to the final 16*16 stamp.
-            # left = 16 - loc_floor[0]
-            # right = left + 16
-            # bottom = 16 - loc_floor[1]
-            # top = bottom + 16
-            # obj.load_stamp(Stamp(img[left:right, bottom:top], 0, 0))
-            obj.load_stamp(Stamp(img, int(loc_floor[0]-CHIP_SIM['object_single_size'][0]/2), int(loc_floor[1]-CHIP_SIM['object_single_size'][1]/2)))
+            if self.optic is not None:
+                obj.load_stamp(Stamp(img, int(loc_floor[0]-CHIP_SIM['object_single_size'][0]/2), int(loc_floor[1]-CHIP_SIM['object_single_size'][1]/2)))
+                img = self.optic.paint_with_mag(obj)
+            else:
+                img = params['standard_flux'] / (10 ** (obj.mag/2.5)) * img.float()
+                loc_floor = torch.floor(loc).int()
+                # # only for chip size = 16 and object size = 16*2. Every 32*32 star stamp is clipped to the final 16*16 stamp.
+                # left = 16 - loc_floor[0]
+                # right = left + 16
+                # bottom = 16 - loc_floor[1]
+                # top = bottom + 16
+                # obj.load_stamp(Stamp(img[left:right, bottom:top], 0, 0))
+                obj.load_stamp(Stamp(img, int(loc_floor[0]-CHIP_SIM['object_single_size'][0]/2), int(loc_floor[1]-CHIP_SIM['object_single_size'][1]/2)))
         return img
 
 
@@ -871,7 +875,7 @@ def save_config(dir=FILE_DIR):
 
 
 if __name__ == "__main__":
-    if len(RUN_OPTIONS['iter_star']) == 0 and len(RUN_OPTIONS['rand_star']) == 0 and not RUN_OPTIONS['reference'] and not RUN_OPTIONS['config']:
+    if len(RUN_OPTIONS['iter_star']) == 0 and len(RUN_OPTIONS['rand_star']) == 0 and not RUN_OPTIONS['reference'] and not RUN_OPTIONS['config'] and not RUN_OPTIONS['psf_fit'] and not RUN_OPTIONS['archiver_generate']:
         raise ValueError("No effective simulation option.")
     
     # set torch auto grad
@@ -881,6 +885,7 @@ if __name__ == "__main__":
 
         # fit a series psf
         if RUN_OPTIONS['psf_fit']:
+            logger.t2("generate psf fitting series")
             psf_fit_list = [[8], [1,2,3,4], [1,15,30,421,435,450,871,885,900]]
             toptic = TelescopeOptics(logger=logger)
             for chipid in psf_fit_list[0]:
@@ -895,10 +900,11 @@ if __name__ == "__main__":
 
         # generate archiver
         if RUN_OPTIONS['archiver_generate']:
+            logger.t2("generate archiver")
             archiver_generate_list = [[8], [1], [1]]
-            for chipid in psf_fit_list[0]:
-                for w in psf_fit_list[1]:
-                    for locid in psf_fit_list[2]:
+            for chipid in archiver_generate_list[0]:
+                for w in archiver_generate_list[1]:
+                    for locid in archiver_generate_list[2]:
                         psfinfo = [os.path.join(FILE_DIR['psf_dir'], f'psfCube_ccd{chipid}.h5'), f'w_{w}', f'psf_{locid}', 'psfMat']
                         toptic.initial_psf(psfinfo=psfinfo)
                         archiver = Image_Archiver(telescopeOptics=toptic, auto_archive=True, auto_save=True, logger=logger)
@@ -908,7 +914,7 @@ if __name__ == "__main__":
 
         # iteration
         for i in RUN_OPTIONS['iter_star']:
-            logger.t1(f"Iterator Simulation: ITERs{i}")
+            logger.t2(f"Iterator Simulation: ITERs{i}")
             base_value_setting(i)
             simite = SimIterator(toptic=toptic, archiver=archiver, logger=logger)
             simite.run(num_star=i, num_galaxy=0, from_archive=RUN_OPTIONS['from_archive'], from_breakpoint=RUN_OPTIONS['from_breakpoint'])
@@ -917,17 +923,17 @@ if __name__ == "__main__":
         # for i in 100*2**np.linspace(9,10,2,dtype=np.int32):
         # for i in 2**np.linspace(17,23,7,dtype=np.int32):
         for i in RUN_OPTIONS['rand_star']:
-            logger.t1("Random Simulation")
+            logger.t2("Random Simulation")
             simrand = SimRandGenerator(toptic, archiver, logger)
             simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=RUN_OPTIONS['from_archive'])
 
         # reference
         if RUN_OPTIONS['reference']:
-            logger.t1("Reference Simulation")
+            logger.t2("Reference Simulation")
             simRefrence = SimReference(logger=logger)
             simRefrence.run()
 
         # save config file
         if RUN_OPTIONS['config']:
-            logger.t1("Save config file")
+            logger.t2("Save config file")
             save_config()
