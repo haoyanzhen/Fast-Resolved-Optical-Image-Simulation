@@ -12,7 +12,7 @@ FILE_DIR = {
   'image_archive':    os.path.join(current_dir, r'data', r'image_archive'),
   # 'output_root':      os.path.join(current_dir, r'data', r'output'),          # local dir save
   'output_root':      r'd:\\data\\crowdedfield',                                 # self workspace save
-  'output_series':    r'DET16_V1x1_PSF081001_id005',
+  'output_series':    r'DET16_V1x1_PSF081001_id003',
   'temp_root':        os.path.join(current_dir, r'data', r'temp'),
   'qe_file':          '',
 }
@@ -120,11 +120,11 @@ EFF_OPTIONS = {
 }
 
 CHIP_SEED = {
-    'qe':       20250509,
-    'badpixel': 20250510,
-    'flat':     20250511,
-    'dark':     20250512,
-    'hotpixel': 20250513,
+    'qe':       20250422,
+    'badpixel': 20250423,
+    'flat':     20250424,
+    'dark':     20250425,
+    'hotpixel': 20250426,
 }
 
 
