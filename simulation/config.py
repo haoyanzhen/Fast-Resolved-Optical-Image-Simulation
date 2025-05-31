@@ -12,7 +12,7 @@ FILE_DIR = {
   'image_archive':    os.path.join(current_dir, r'data', r'image_archive'),
   # 'output_root':      os.path.join(current_dir, r'data', r'output'),          # local dir save
   'output_root':      r'd:\\data\\crowdedfield',                                 # self workspace save
-  'output_series':    r'DET16_V1x1_PSF081001_id003',
+  'output_series':    r'DET16_V1x1_PSF081001_id005',
   'temp_root':        os.path.join(current_dir, r'data', r'temp'),
   'qe_file':          '',
 }
@@ -22,15 +22,15 @@ FILE_DIR = {
 ################################
 
 RUN_OPTIONS = {
-    'iter_star':          [],   # iteration star num for a chip
+    'iter_star':          [2, ],   # iteration star num for a chip, empty for no iterative simulation
     'rand_star':          [],     # random star num for a chip
     'device':             'cpu',  # device, option: ['cpu', 'cuda']
     'from_archive':       True,   # if paint stamp from archive
     'from_breakpoint':    False,  # if restart simulation from breakpoint
     'reference':          False,  # if do reference simulation
-    'config':             False,   # if save config file
+    'config':             True,   # if save config file
     'psf_fit':            False,   # if open psf fit mode
-    'archiver_generate':  True,   # if generate archiver
+    'archiver_generate':  False,   # if generate archiver
 }
 
 ################################
@@ -120,11 +120,11 @@ EFF_OPTIONS = {
 }
 
 CHIP_SEED = {
-    'qe':       20250422,
-    'badpixel': 20250423,
-    'flat':     20250424,
-    'dark':     20250425,
-    'hotpixel': 20250426,
+    'qe':       20250527,
+    'badpixel': 20250528,
+    'flat':     20250529,
+    'dark':     20250530,
+    'hotpixel': 20250531,
 }
 
 

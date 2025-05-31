@@ -115,7 +115,7 @@ class Image_Archiver():
             save_path = os.path.join(FILE_DIR['image_archive'], save_path)
         if os.path.exists(save_path) and save_path.endswith('.pt'):
             self.logger.info(f"load archive from file: {save_path}")
-            self.img_archive = torch.load(save_path)
+            self.img_archive = torch.load(save_path, weights_only=False)
             return
 
         # optic psf load
