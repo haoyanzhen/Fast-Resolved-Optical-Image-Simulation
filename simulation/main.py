@@ -134,7 +134,7 @@ class Image_Archiver():
         time_start = time.time()
         for i, _loc in enumerate(loc):
             _star = Star(torch.tensor(CHIP_SIM['object_single_size'])/2+_loc, mag=26)
-            _stamp = self.optic.pixel_integrator_trible(_star, Stamp(np.empty(CHIP_SIM['object_single_size']),0,0), method='taylor')
+            _stamp = self.optic.pixel_integrator_trible(_star, Stamp(np.empty(CHIP_SIM['object_single_size']),0,0), method='taylor', withmag=False, obj_load_stamp=False)
             _img = torch.tensor(_stamp.value)
             self.img_archive.append(_img)
             if i % 10 == 0:
@@ -163,12 +163,13 @@ class Image_Archiver():
         idx = idx.int()
         img = self.img_archive[idx]
         if load:
+            loc_floor = torch.floor(loc).int()
             if self.optic is not None:
                 obj.load_stamp(Stamp(img, int(loc_floor[0]-CHIP_SIM['object_single_size'][0]/2), int(loc_floor[1]-CHIP_SIM['object_single_size'][1]/2)))
                 img = self.optic.paint_with_mag(obj)
+                img = img.value
             else:
                 img = params['standard_flux'] / (10 ** (obj.mag/2.5)) * img.float()
-                loc_floor = torch.floor(loc).int()
                 # # only for chip size = 16 and object size = 16*2. Every 32*32 star stamp is clipped to the final 16*16 stamp.
                 # left = 16 - loc_floor[0]
                 # right = left + 16
@@ -345,7 +346,7 @@ class SimRandGenerator():
                 self.archiver.read_image(obj, load=True)
             else:
                 self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['object_single_size']), int(torch.floor(obj.x)-CHIP_SIM['object_single_size'][0]/2), int(torch.floor(obj.y)-CHIP_SIM['object_single_size'][1]/2)),
-                                                    method='taylor', replace=True)
+                                                    method='taylor', withmag=True, obj_load_stamp=True)
         if starnum > 10000:
             self.logger.progressbar(f"{_}/{starnum}" + "  100% " +
                                 "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start))
@@ -671,7 +672,7 @@ class SimIterator():
             if from_archive:
                 self.archiver.read_image(obj, load=True)
             else:
-                self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['object_single_size']), int(torch.floor(obj.x)-CHIP_SIM['object_single_size'][0]/2), int(torch.floor(obj.y)-CHIP_SIM['object_single_size'][1]/2)), method='taylor', replace=True)
+                self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['object_single_size']), int(torch.floor(obj.x)-CHIP_SIM['object_single_size'][0]/2), int(torch.floor(obj.y)-CHIP_SIM['object_single_size'][1]/2)), method='taylor', withmag=True, obj_load_stamp=True)
 
         # self.logger.t4("CCD chip effect adding")
         chip = CCDchip([0,0])
@@ -683,7 +684,7 @@ class SimIterator():
             if from_archive:
                 self.archiver.read_image(conferenceSingleStar, load=True)
             else:
-                self.toptic.pixel_integrator_trible(conferenceSingleStar, Stamp(np.empty(CHIP_SIM['object_single_size']), int(torch.floor(obj.x)-CHIP_SIM['object_single_size'][0]/2), int(torch.floor(obj.y)-CHIP_SIM['object_single_size'][1]/2)), method='taylor', replace=True)
+                self.toptic.pixel_integrator_trible(conferenceSingleStar, Stamp(np.empty(CHIP_SIM['object_single_size']), int(torch.floor(obj.x)-CHIP_SIM['object_single_size'][0]/2), int(torch.floor(obj.y)-CHIP_SIM['object_single_size'][1]/2)), method='taylor', withmag=True, obj_load_stamp=True)
             chip._initial()
             stampConference = chip.run(conferenceSSL)
             stamp.flush(torch.concat([stamp.value, stampConference.value], dim=1), x=stamp.x0, y=stamp.y0)

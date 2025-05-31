@@ -215,7 +215,7 @@ class TelescopeOptics:
             else:
                 return opts
     
-    def pixel_scipy_integrator(self, obj, stamp, opts=None, replace=False):
+    def pixel_scipy_integrator(self, obj, stamp, opts=None, withmag=True, obj_load_stamp=False, output_value=False):
         if opts is None:
             opts = self.goptsS
         x, y = np.meshgrid(np.arange(stamp.x, stamp.x+stamp.w), np.arange(stamp.y, stamp.y+stamp.h))
@@ -231,14 +231,20 @@ class TelescopeOptics:
             pix.append(integral)
         pix = np.array(pix).reshape(stamp.h, stamp.w)
 
-        stamp.flush(pix, stamp.x, stamp.y)
-        if replace:
-            stamp.value = self.paint_with_mag(stamp.value, obj.mag)
-            obj.load_stamp(stamp)
-            
-        return stamp
+        if withmag:
+            if obj.mag.device != self.device:
+                obj.mag = obj.mag.to(self.device)
+            pix = self.paint_with_mag(pix, obj.mag)
+        newstamp = Stamp(pix, stamp.x, stamp.y)
+        if obj_load_stamp:
+            obj.load_stamp(newstamp)
+
+        if output_value:
+            return pix
+        else:
+            return newstamp
     
-    def pixel_taylor_integrator(self, obj, stamp, opts=None, replace=False, center_mask=6, nomask=True, integral_order=2):
+    def pixel_taylor_integrator(self, obj, stamp, opts=None, center_mask=6, nomask=True, integral_order=2, withmag=True, obj_load_stamp=False, output_value=False):
         if opts is None:
             opts = self.goptsS
         if opts.device != self.device:
@@ -307,14 +313,20 @@ class TelescopeOptics:
         # pixel_integral = np.add.reduceat(np.add.reduceat(grid_integral, np.arange(0, stamp.h * 5, 5), axis=0), np.arange(0, stamp.w * 5, 5), axis=1)
         pixel_integral = grid_integral.unfold(0, 5, 5).unfold(1, 5, 5).sum(dim=(-1, -2))
 
-        stamp.flush(pixel_integral, stamp.x, stamp.y)
-        if replace:
-            stamp.value = self.paint_with_mag(stamp.value, obj.mag)
-            obj.load_stamp(stamp)
+        if withmag:
+            if obj.mag.device != self.device:
+                obj.mag = obj.mag.to(self.device)
+            pixel_integral = self.paint_with_mag(pixel_integral, obj.mag)
+        newstamp = Stamp(pixel_integral, stamp.x, stamp.y)
+        if obj_load_stamp:
+            obj.load_stamp(newstamp)
 
-        return stamp
+        if output_value:
+            return pixel_integral
+        else:
+            return newstamp
 
-    def pixel_integrator_trible(self, obj, stamp, method='taylor', opts=None, replace=False):
+    def pixel_integrator_trible(self, obj, stamp, method='taylor', opts=None, withmag=True, obj_load_stamp=False, output_value=False):
         # self.logger.t4('pixel integrator trible')
         if opts is None:
             opts = self.goptsT
@@ -335,15 +347,23 @@ class TelescopeOptics:
         # integrate_stamp = integrator(obj, stamp, opts=(a, mu1, mu2, sigma1, sigma2))
         # integrate_stamp = integrate_stamp + integrator(obj, stamp, opts=(ap, mu1p, mu2p, sigma1p, sigma2p))
         # integrate_stamp = integrate_stamp + integrator(obj, stamp, opts=(app, mu1pp, mu2pp, sigma1pp, sigma2pp))
-        integrate_stamp = integrator(obj, stamp, opts=opts1) + integrator(obj, stamp, opts=opts2) + integrator(obj, stamp, opts=opts3)
+        integrate_value1 = integrator(obj, stamp, opts=opts1, output_value=True, withmag=False)
+        integrate_value2 = integrator(obj, stamp, opts=opts2, output_value=True, withmag=False)
+        integrate_value3 = integrator(obj, stamp, opts=opts3, output_value=True, withmag=False)
+        integrate_value = integrate_value1 + integrate_value2 + integrate_value3
 
-        if replace:
+        if withmag:
             if obj.mag.device != self.device:
                 obj.mag = obj.mag.to(self.device)
-            integrate_stamp.value = self.paint_with_mag(integrate_stamp.value, obj.mag)
-            obj.load_stamp(integrate_stamp)
+            integrate_value = self.paint_with_mag(integrate_value, obj.mag)
+        newstamp = Stamp(integrate_value, stamp.x, stamp.y)
+        if obj_load_stamp:
+            obj.load_stamp(newstamp)
 
-        return integrate_stamp
+        if output_value:
+            return integrate_value
+        else:
+            return newstamp
 
     @overload
     def paint_with_mag(self, origin: np.ndarray, mag: float): ...
