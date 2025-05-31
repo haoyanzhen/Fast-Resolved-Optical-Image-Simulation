@@ -347,7 +347,7 @@ class TelescopeOptics:
         # integrate_stamp = integrator(obj, stamp, opts=(a, mu1, mu2, sigma1, sigma2))
         # integrate_stamp = integrate_stamp + integrator(obj, stamp, opts=(ap, mu1p, mu2p, sigma1p, sigma2p))
         # integrate_stamp = integrate_stamp + integrator(obj, stamp, opts=(app, mu1pp, mu2pp, sigma1pp, sigma2pp))
-        integrate_value1 = integrator(obj, stamp, opts=opts1, output_value=True, withmag=False)
+        integrate_value1 = integrator(obj, stamp, opts=opts1, output_value=True, withmag=False)  # avoid stamp change causing wrong calculation
         integrate_value2 = integrator(obj, stamp, opts=opts2, output_value=True, withmag=False)
         integrate_value3 = integrator(obj, stamp, opts=opts3, output_value=True, withmag=False)
         integrate_value = integrate_value1 + integrate_value2 + integrate_value3
