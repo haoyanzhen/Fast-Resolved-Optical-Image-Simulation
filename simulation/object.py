@@ -51,3 +51,22 @@ class Galaxy(Mockobject):
     def load_spec(self):
         pass
 
+class StarList(Mockobject):
+    def __init__(self, tensor, spec=None) -> None:
+        if tensor.size(1) != 3 or tensor.ndim != 2:
+            raise ValueError('In StarList, Input tensor should be 2D with 3 columns')
+        self.params = tensor
+        self.x = tensor[:,0].reshape(-1, 1)
+        self.y = tensor[:,1].reshape(-1, 1)
+        self.mag = tensor[:,2].reshape(-1, 1)
+        self.loc = tensor[:, :2]
+        self.device = tensor.device
+
+    def load_stamp(self, stampset):
+        self.stamp = stampset
+
+    def to(self, device):
+        self.params = self.params.to(device)
+
+    def __len__(self):
+        return len(self.params)

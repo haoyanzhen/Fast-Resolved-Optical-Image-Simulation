@@ -309,9 +309,9 @@ class TelescopeOptics:
         
         grid_integral = undefinite_integral(x_start,y_start) + undefinite_integral(x_end,y_end) \
                         - undefinite_integral(x_start,y_end) - undefinite_integral(x_end, y_start)
-        grid_integral = grid_integral.reshape(stamp.h * 5, stamp.w * 5)
+        grid_integral = grid_integral.reshape(*grid_integral.shape[:-1], stamp.h * 5, stamp.w * 5)
         # pixel_integral = np.add.reduceat(np.add.reduceat(grid_integral, np.arange(0, stamp.h * 5, 5), axis=0), np.arange(0, stamp.w * 5, 5), axis=1)
-        pixel_integral = grid_integral.unfold(0, 5, 5).unfold(1, 5, 5).sum(dim=(-1, -2))
+        pixel_integral = grid_integral.unfold(-2, 5, 5).unfold(-2, 5, 5).sum(dim=(-2,-1))
 
         if withmag:
             if obj.mag.device != self.device:
@@ -373,10 +373,16 @@ class TelescopeOptics:
 
     def paint_with_mag(self, origin: Star, mag=None):
         if type(origin) is Star:
-            flux_ratio = self.standard_flux / (10 ** (origin.mag/2.5))
+            if origin.stamp.value.ndim == 3:
+                mag = origin.mag.reshape(-1, 1, 1)
+            else:
+                mag = origin.mag
+            flux_ratio = self.standard_flux / (10 ** (mag/2.5))
             origin.stamp.value = origin.stamp.value * flux_ratio
             return origin.stamp
         elif mag is not None:
+            if origin.ndim == 3:
+                mag = mag.reshape(-1, 1, 1)
             return self.standard_flux / (10 ** (mag/2.5)) * origin
         
     def delete_psf_file(self, psfinfo=None, psffile=None, shannon_rebuild=True, trible_gaussian=True):

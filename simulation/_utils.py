@@ -9,7 +9,8 @@ from simulation.config import *
 #############################
 class Stamp:
     def __init__(self, data, x=0, y=0) -> None:
-        if type(data) is tuple or list and len(data) == 2:
+        if type(data) in [tuple, list] and len(data) == 2:
+            print(f"type of data in stamp: {type(data)}. Creating new stamp with zeros")
             data = torch.zeros(data)
         self.flush(data, x, y)
 
@@ -22,7 +23,9 @@ class Stamp:
         self.x = x
         self.y = y
         self.loc = (x, y)
-        w, h = data.shape
+        if data.ndim == 3:
+            self.len = data.shape[0]
+        w, h = data.shape[-2:]
         self.w = w
         self.h = h
         self.shape = (w, h)
@@ -43,8 +46,15 @@ class Stamp:
         bottom = max(self.y, stamp.y)
         top = min(self.y+self.h, stamp.y+stamp.h)
         return (right-left) * (top-bottom)
+    
+    def self_add(self):
+        if hasattr(self, 'len') and self.value.ndim == 3:
+            self.value = self.value.sum(dim=0)
+        return self
 
     def add(self, stamp, clip=False, replace=False):
+        if hasattr(self, 'len') and self.value.ndim == 3:
+            self.self_add()
         left = min(self.x, stamp.x)
         right = max(self.x+self.w, stamp.x+stamp.w)
         bottom = min(self.y, stamp.y)
@@ -79,6 +89,7 @@ class Stamp:
     
     def __len__(self):
         return len(self.value)
+
 
 #############################
 # gaussian function
