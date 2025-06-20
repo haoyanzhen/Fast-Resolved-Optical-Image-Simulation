@@ -8,6 +8,7 @@ simulation/data/output/
 simulation/data/psf/
 simulation/data/temp/
 !simulation/data/output/output.log
+*.sh
 
 # mac file
 *.DS_Store
