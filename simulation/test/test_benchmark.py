@@ -13,12 +13,13 @@ def benchmark(device='cuda', repetitions=300):
     tO = TelescopeOptics(device=device)
     tO.initial_psf(psfinfo = DATAOPTIONS['psf'])
     
-    
+    starnum = 1000
+
     # Warm-up
     test_stamp = Stamp(torch.empty((16,16)))
     for _ in range(100):
-        starp = torch.rand(6) * torch.tensor([16,16,8,16,16,8]) + torch.tensor([0,0,18,0,0,18])
-        test_obj = StarList(starp.reshape(2,3))
+        starp = torch.rand(3*starnum) * torch.tensor([16,16,8]*starnum) + torch.tensor([0,0,18]*starnum)
+        test_obj = StarList(starp.reshape(starnum,3))
         _ = tO.pixel_integrator_trible(test_obj, test_stamp, withmag=True)
     
     # 正式测试
@@ -28,8 +29,8 @@ def benchmark(device='cuda', repetitions=300):
     test_stamp = Stamp(torch.empty((16,16)))
     for _ in range(repetitions):
         starter.record()
-        starp = torch.rand(6) * torch.tensor([16,16,8,16,16,8]) + torch.tensor([0,0,18,0,0,18])
-        test_obj = StarList(starp.reshape(2,3))
+        starp = torch.rand(3*starnum) * torch.tensor([16,16,8]*starnum) + torch.tensor([0,0,18]*starnum)
+        test_obj = StarList(starp.reshape(starnum,3))
         _ = tO.pixel_integrator_trible(test_obj, test_stamp, withmag=True)
         ender.record()
         torch.cuda.synchronize()
@@ -46,5 +47,8 @@ if __name__ == '__main__':
     print("CUDA timings: ", np.mean(timings_cuda))
 
     # result in 143 server:
-    # single star: CPU timings:  4.10 ms, CUDA timings:  5.68 ms
-    # double star: CPU timings:  6.01 ms, CUDA timings:  5.80 ms
+    # single star: CPU timings:  4.10 ms,   CUDA timings:  5.68 ms
+    # double star: CPU timings:  6.01 ms,   CUDA timings:  5.80 ms
+    # trible star: CPU timings:  6.03 ms,   CUDA timings:  5.75 ms
+    # 100 stars:   CPU timings:  32.18 ms,  CUDA timings:  5.90 ms
+    # 1000 stars:  CPU timings:  352.32 ms, CUDA timings:  11.01 ms

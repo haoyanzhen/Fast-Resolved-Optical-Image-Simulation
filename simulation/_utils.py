@@ -216,12 +216,26 @@ class Logger():
 # useful function
 #############################
 # check dir exists and create new
-def checkdir(path):
-    dir, name = os.path.split(path)
-    if not os.path.exists(dir):
-        print(f"NO existing dir path: {dir}. A new directory will be made.")
-        os.makedirs(dir)
-    return
+def checkdir(path, makenew=False):
+    if len(path.split('.')) > 1:
+        dir, name = os.path.split(path)
+    elif len(path.split('.')) == 1:
+        dir = path
+    else:
+        print("dir path error in checkdir: ", dir)
+    if os.path.exists(dir):
+        return True
+    else:
+        print(f"NO existing dir path: {dir}.")
+        if makenew:
+            try:
+                os.makedirs(dir)
+                print("make dir: ", dir)
+            except FileNotFoundError:
+                checkdir(dir, makenew=makenew)
+                os.makedirs(dir)
+                print("make dir: ", dir)
+        return False
 
 # 将任意数字编为易读的str格式
 """

@@ -18,7 +18,7 @@ FILE_DIR = {
 }
 
 if not os.path.exists(FILE_DIR['output_root']):
-    FILE_DIR['output_root'] = '~/data/crowdedfield'
+    FILE_DIR['output_root'] = '/home/haoyanzhen/data/crowdedfield'
 
 ################################
 # run options

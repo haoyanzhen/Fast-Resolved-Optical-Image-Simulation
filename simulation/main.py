@@ -425,12 +425,10 @@ class SimIterator():
     
     def _create_data_dir(self, subdir=False):
         data_dir = os.path.join(FILE_DIR['output_root'], FILE_DIR['output_series'])
-        if not os.path.exists(data_dir):
-            os.mkdir(data_dir)
+        checkdir(data_dir, makenew=True)
         if subdir:
             set_dir = os.path.join(data_dir, 'ITERs%dg%d' %tuple(self.num_star_galaxy))
-            if not os.path.exists(set_dir):
-                os.mkdir(set_dir)
+            checkdir(set_dir, makenew=True)
 
     def num_prediction(self):
         num_pred = []
@@ -611,7 +609,7 @@ class SimIterator():
                                                     "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start), end='')
                         self.paint(objps, from_archive=from_archive)
                         self.id += 1
-                    self.logger.progressbar(f"{self.id}/{self.num_pred[star_galaxy_num[0]]}" + "  100% " +
+                    self.logger.progressbar(f"{self.id}/{self.num_pred[star_galaxy_num[0]]}" + f"  {self.id/self.num_pred[star_galaxy_num[0]]*100:.02f}% " +
                                             "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start))
             elif numid < maxnum:
                 # update loc grid
@@ -637,6 +635,7 @@ class SimIterator():
                 loc_grid_new = loc_grid_new.unique(sorted=True, dim=0)
 
                 self.step(star_galaxy_num, objloclist_new, numid+1, maxnum, loc_grid_new, from_archive)
+                return
             elif numid > maxnum:
                 self.logger.error('SimIterator.step: loop error: numid > maxnum')
             else:
@@ -727,6 +726,7 @@ class SimIterator():
         return stamp
 
     def iter_complete(self):
+        self.logger.info("sim-iteration completed.\n")
         filename = 'CATDATA{:0>6d}'.format(self.id // self.options['size_catdatafile'])
         filepath = path.join(FILE_DIR['output_root'], FILE_DIR['output_series'],  'ITERs%dg%d' %tuple(self.num_star_galaxy))
         subid = self.id % self.options['size_catdatafile']
@@ -897,7 +897,7 @@ if __name__ == "__main__":
                         logger.info(f"fit id: {chipid, w, locid} best opts: {best_opts}, mse: {best_mse}")
         else:
             toptic = TelescopeOptics(logger=logger)
-            toptic.initial_psf(read_fit_file=False, auto_save=False)
+            toptic.initial_psf(read_fit_file=True, auto_save=False)
 
         # generate archiver
         if RUN_OPTIONS['archiver_generate']:
