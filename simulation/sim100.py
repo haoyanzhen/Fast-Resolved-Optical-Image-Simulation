@@ -13,7 +13,7 @@ def main():
     # get star params
     setnum = 10
     setdistancelist = torch.arange(setnum)+1
-    for i, _d in enumerate(setdistancelist):
+    for setid, _d in enumerate(setdistancelist):
         star_params = torch.rand([6]) * torch.tensor([16, 16, 6, 16, 16, 6]) + torch.tensor([0, 0, 18, 0, 0, 18])  # [x0, y0, m0, x1, y1, m1]
         star_params[3] = star_params[0] + torch.rand(1)*_d
         star_params[4] = star_params[1] + (_d**2 - (star_params[3]-star_params[0])**2)**0.5
@@ -34,9 +34,8 @@ def main():
             img = chip.run([sl]).value
             imgset[i] = img
         
-        torch.save(imgset, f'D:\data\crowdedfield\DET16_V1x1_PSF081001_R100_id000\imgset{i:03d}.pt')
-        
-        torch.save(star_params.flatten(), f'D:\data\crowdedfield\DET16_V1x1_PSF081001_R100_id000\cat{i:03d}.pt')
+        torch.save(imgset, f'D:\data\crowdedfield\DET16_V1x1_PSF081001_R100_id000\imgset{setid:03d}.pt')
+        torch.save(star_params.flatten(), f'D:\data\crowdedfield\DET16_V1x1_PSF081001_R100_id000\cat{setid:03d}.pt')
 
 if __name__ == '__main__':
     main()

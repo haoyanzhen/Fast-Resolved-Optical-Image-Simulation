@@ -47,7 +47,11 @@ class CCDchip(object):
     def shot_noise(self, stamp=None):
         if stamp is None:
             stamp = self.stamp
-        self.stamp = torch.poisson(stamp)
+        try:
+            self.stamp = torch.poisson(stamp)
+        except RuntimeError as e:
+            self.logger.error(f"RuntimeError in CCDchip.shot_noise: {e}\nstamp value: {stamp}")
+            self.stamp = torch.poisson(stamp.clamp(min=0))
         return self.stamp
         
     def qe(self, objs=None):
