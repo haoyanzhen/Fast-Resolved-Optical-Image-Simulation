@@ -381,8 +381,8 @@ class TelescopeOptics:
             origin.stamp.value = origin.stamp.value * flux_ratio
             return origin.stamp
         elif mag is not None:
-            if origin.ndim == 3:
-                mag = mag.reshape(-1, 1, 1)
+            assert origin.ndim > 2 and origin.ndim - mag.ndim == 1, "input value and mag are not in size as [..., w, g] and [..., 1]"
+            mag = mag.unsqueeze(-1)
             return self.standard_flux / (10 ** (mag/2.5)) * origin
         
     def delete_psf_file(self, psfinfo=None, psffile=None, shannon_rebuild=True, trible_gaussian=True):
