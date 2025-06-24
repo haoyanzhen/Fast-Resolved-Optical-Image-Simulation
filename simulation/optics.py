@@ -381,8 +381,13 @@ class TelescopeOptics:
             origin.stamp.value = origin.stamp.value * flux_ratio
             return origin.stamp
         elif mag is not None:
-            assert origin.ndim > 2 and origin.ndim - mag.ndim == 1, "input value and mag are not in size as [..., w, g] and [..., 1]"
-            mag = mag.unsqueeze(-1)
+            if origin.ndim > 2:
+                assert origin.ndim - mag.ndim == 1, "input value and mag are not in size as [..., w, g] and [..., 1]"
+                mag = mag.unsqueeze(-1)
+            elif origin.ndim == 2:
+                pass
+            else:
+                raise ValueError("Input value has a dim less than 2. Input is expected to be a 2D or higher dimension image data.")
             return self.standard_flux / (10 ** (mag/2.5)) * origin
         
     def delete_psf_file(self, psfinfo=None, psffile=None, shannon_rebuild=True, trible_gaussian=True):
