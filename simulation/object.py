@@ -38,6 +38,7 @@ class Star(Mockobject):
         super().__init__(pixloc, mag)
         self.type = 'star'
         self.spec = self.load_spec
+        self.nstar = 1
     def load_spec(self):
         pass
 
@@ -72,12 +73,28 @@ class StarList(Mockobject):
         self.mag = tensor[:,2].reshape(-1, 1)
         self.loc = tensor[:,:2]
         self.device = tensor.device
+        self.nstar = tensor.shape[0]
 
     def load_stamp(self, stampset):
         self.stamp = stampset
 
     def to(self, device):
         self.params = self.params.to(device)
+
+    def cal_images(self, stampvalues:torch.Tensor=None):
+        """calculate images from stampvalues or self.stamp
+
+        Args:
+            stampvalues (torch.Tensor, optional): listed stamp values, size as (starnum, stampsize0, stampsize1). Defaults to None.
+
+        Returns:
+            torch.Tensor: added imgs, size as (img_num, img_size0, img_size1)
+        """
+        if stampvalues is None:
+            stampvalues = self.stamp.value
+        assert stampvalues.ndim == 3, "stamp values in StarList is expected to be (nstars, h, w)"
+        imgs = stampvalues.sum(dim=0)
+        return imgs
 
     def __len__(self):
         return len(self.params)
@@ -101,19 +118,19 @@ class StarBatch(StarList):
         self.y = tensor[:, :, 1].unsqueeze(-1)
         self.mag = tensor[:, :, 2].unsqueeze(-1)
         self.loc = tensor[:, :, :2]
-        self.img_num = tensor.shape[0]
-        self.star_num = tensor.shape[1]
+        self.nimg = tensor.shape[0]
+        self.nstar = tensor.shape[1]
         self.device = tensor.device
     
     @overload
     def load_stamp(self, stampvalues: Stamp) -> None : ...
 
     def load_stamp(self, stampvalues: torch.Tensor):
-        print("load stamp")
+        # print("load stamp")
         if isinstance(stampvalues, Stamp):
             assert stampvalues.value.ndim == 4, "stampvalues should be sized as [img_num, star_num, img_h, img_w]"
             self.stamp = stampvalues
-            print("self.stamp: ", self.stamp)
+            # print("self.stamp: ", self.stamp)
         elif isinstance(stampvalues, torch.Tensor):
             assert stampvalues.ndim == 4, "stampvalues should be sized as [img_num, star_num, img_h, img_w]"
             self.stamp = Stamp(stampvalues)

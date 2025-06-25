@@ -107,7 +107,10 @@ def gaussian2D_s2(loc, a, mu1, mu2, sigma1, sigma2):
     return a * np.exp(-(loc[0]-mu1)**2/(2*sigma1**2)-(loc[1]-mu2)**2/(2*sigma2**2))
 
 def gaussian2D_s2x(x, y, a, mu1, mu2, sigma1, sigma2):
-    return a * np.exp(-(x-mu1)**2/(2*sigma1**2)-(y-mu2)**2/(2*sigma2**2))
+    if isinstance(a, torch.Tensor):
+        return a * torch.exp(-(x-mu1)**2/(2*sigma1**2)-(y-mu2)**2/(2*sigma2**2)) 
+    elif isinstance(a, np.ndarray):
+        return a * np.exp(-(x-mu1)**2/(2*sigma1**2)-(y-mu2)**2/(2*sigma2**2))
 
 def gaussian2D_s2xt(x, y, a, mu1, mu2, sigma1, sigma2):
     return a * torch.exp(-(x-mu1)**2/(2*sigma1**2)-(y-mu2)**2/(2*sigma2**2))
@@ -277,7 +280,12 @@ def s2hms(second):
 #############################
 # standard flux
 def standard_flux(opts):
-    opts = np.copy(opts)
+    if isinstance(opts, np.ndarray):
+        opts = np.copy(opts)
+    elif isinstance(opts, torch.Tensor):
+        opts = opts.clone()
+    else:
+        opts = opts
     from scipy.integrate import dblquad
     center = 0.5
     if len(opts) == 5:
