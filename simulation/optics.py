@@ -53,7 +53,7 @@ class TelescopeOptics:
                            for n in range(psf_size)]
         shannon_interp_inverse = np.linalg.inv(np.array(shannon_interp))
         self.psf = np.dot(np.dot(shannon_interp_inverse, self.psf), shannon_interp_inverse)
-        print(f"INFO:: shannon_rebuild_psf:: \psf_size: {psf_size}  > Shannon rebuild succ!")
+        print(f"INFO:: shannon_rebuild_psf:: psf_size: {psf_size}  > Shannon rebuild succ!")
         return self.psf
 
     def fitting_gaussian(self, sigma_scale=True):
