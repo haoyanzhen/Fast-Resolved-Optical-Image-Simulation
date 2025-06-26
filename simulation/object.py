@@ -17,7 +17,7 @@ class Mockobject():
             self.mag = mag
         else:
             self.mag = torch.tensor(mag)
-        self.flux = params['standard_flux'] / 10 ** (self.mag/2.5)
+        self.reference_flux = params['standard_flux'] / 10 ** (self.mag/2.5)
         self.id = 0
         self.device = self.x.device
     
@@ -29,7 +29,7 @@ class Mockobject():
         self.x = self.x.to(device)
         self.y = self.y.to(device)
         self.mag = self.mag.to(device)
-        self.flux = self.flux.to(device)
+        self.reference_flux = self.reference_flux.to(device)
         self.device = device
     
         
@@ -74,11 +74,13 @@ class StarList(Mockobject):
         self.loc = tensor[:,:2]
         self.device = tensor.device
         self.nstar = tensor.shape[0]
+        self.reference_flux = params['standard_flux'] / 10 ** (self.mag/2.5)
 
     def load_stamp(self, stampset):
         self.stamp = stampset
 
     def to(self, device):
+        super().to(device)
         self.params = self.params.to(device)
 
     def cal_images(self, stampvalues:torch.Tensor=None):
@@ -121,6 +123,7 @@ class StarBatch(StarList):
         self.nimg = tensor.shape[0]
         self.nstar = tensor.shape[1]
         self.device = tensor.device
+        self.reference_flux = params['standard_flux'] / 10 ** (self.mag/2.5)
     
     @overload
     def load_stamp(self, stampvalues: Stamp) -> None : ...
