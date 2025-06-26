@@ -6,7 +6,7 @@ from scipy.optimize import curve_fit
 from scipy.integrate import quad, dblquad
 from simulation._utils import *
 from simulation.config import CHIP_SIM, FILE_DIR
-from simulation.object import Star
+from simulation.object import *
 import os
 import h5py
 import re
@@ -244,7 +244,7 @@ class TelescopeOptics:
         else:
             return newstamp
     
-    def pixel_taylor_integrator(self, obj, stamp, opts=None, center_mask=6, nomask=True, integral_order=2, withmag=True, obj_load_stamp=False, output_value=False):
+    def pixel_taylor_integrator(self, obj: Mockobject, stamp, opts=None, center_mask=6, nomask=True, integral_order=2, withmag=True, obj_load_stamp=False, output_value=False):
         if opts is None:
             opts = self.goptsS
         if opts.device != self.device:
