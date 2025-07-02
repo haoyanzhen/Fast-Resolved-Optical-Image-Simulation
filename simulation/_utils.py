@@ -109,7 +109,7 @@ def gaussian2D_s2(loc, a, mu1, mu2, sigma1, sigma2):
 def gaussian2D_s2x(x, y, a, mu1, mu2, sigma1, sigma2):
     if isinstance(a, torch.Tensor):
         return a * torch.exp(-(x-mu1)**2/(2*sigma1**2)-(y-mu2)**2/(2*sigma2**2)) 
-    elif isinstance(a, np.ndarray):
+    else:
         return a * np.exp(-(x-mu1)**2/(2*sigma1**2)-(y-mu2)**2/(2*sigma2**2))
 
 def gaussian2D_s2xt(x, y, a, mu1, mu2, sigma1, sigma2):
