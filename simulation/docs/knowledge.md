@@ -93,10 +93,16 @@ so, there is $$10^{PDF(dc)} = 10^{k\cdot log(dc) + b}$$
 $$PDF(dc) = dc^k \cdot 10^b$$
 
 Sample from the above PDF:
-$$CDF(x)=\int_{x_{min}}^x b^* x^k dx = \frac{b^*}{k+1}\cdot(x^{k+1}-x_{min}^{k+1})$$ And, k is the slope in the above graph, which can be evaluated as $k\approx \frac{1.25-5.7}{1}=-4.45$, and $CDF(x_{max})=\frac{b^*}{k+1}\cdot(x_{max}^{k+1}-x_{min}^{k+1})=1$, so $$b^*=\frac{k+1}{x_{max}^{k+1}-x_{min}^{k+1}}$$ So:
-$$x = (\frac{k+1}{b^*}CDF+x_{min}^{k+1})^{\frac{1}{k+1}}=((x_{max}^{k+1}-x_{min}^{k+1}) \cdot CDF+x_{min}^{k+1})^{\frac{1}{k+1}}$$ In which CDF is randomly choosed from $[0,1]$.
-Assume $k=-4.45, x_{min}=0.01, x_{max}=100$, we have: $$x\approx(-7.94\times10^6\cdot CDF+7.94\times 10^6)^{-0.3}$$
-Assume $k=-4.45, x_{min}=0.001, x_{max}=1000$, we have: $$x\approx(-2.24\times 10^{10}\cdot CDF+2.24\times 10^{10})^{-0.3}$$
+$$CDF(x)=\int_{x_{min}}^x b^* x^k dx = \frac{b^*}{k+1}\cdot(x^{k+1}-x_{min}^{k+1})$$
+And, k is the slope in the above graph, which can be evaluated as $k\approx \frac{1.25-5.7}{1}=-4.45$, and $CDF(x_{max})=\frac{b^*}{k+1}\cdot(x_{max}^{k+1}-x_{min}^{k+1})=1$, so:
+$$b^*=\frac{k+1}{x_{max}^{k+1}-x_{min}^{k+1}}$$
+So:
+$$x = (\frac{k+1}{b^*}CDF+x_{min}^{k+1})^{\frac{1}{k+1}}=((x_{max}^{k+1}-x_{min}^{k+1}) \cdot CDF+x_{min}^{k+1})^{\frac{1}{k+1}}$$
+In which CDF is randomly choosed from $[0,1]$.\
+Assume $k=-4.45, x_{min}=0.01, x_{max}=100$, we have:
+$$x\approx(-7.94\times10^6\cdot CDF+7.94\times 10^6)^{-0.3}$$
+Assume $k=-4.45, x_{min}=0.001, x_{max}=1000$, we have:
+$$x\approx(-2.24\times 10^{10}\cdot CDF+2.24\times 10^{10})^{-0.3}$$
 
 ## poisson noise analyse
 
