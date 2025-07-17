@@ -897,7 +897,7 @@ if __name__ == "__main__":
                         logger.info(f"fit id: {chipid, w, locid} best opts: {best_opts}, mse: {best_mse}")
         else:
             toptic = TelescopeOptics(logger=logger)
-            toptic.initial_psf(read_fit_file=True, auto_save=False)
+            toptic.initial_psf(read_fit_file=True, auto_save=False, opts_file=os.path.join(FILE_DIR['psf_fit_dir'], 'psf8_1_1_fit_s3_t1.npy'))
 
         # generate archiver
         if RUN_OPTIONS['archiver_generate']:
