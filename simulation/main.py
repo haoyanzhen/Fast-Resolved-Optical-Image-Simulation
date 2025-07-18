@@ -5,7 +5,7 @@ from os import path
 import sys
 sys.path.append(path.dirname(path.dirname(path.abspath(__file__))))
 from simulation._utils import *
-from simulation.object import Star, Galaxy
+from simulation.object import Star, Galaxy, StarList, StarBatch
 from simulation.config import *
 from simulation.optics import TelescopeOptics
 from simulation.chip import CCDchip
@@ -530,7 +530,7 @@ class SimIterator():
         mag_grid = torch.stack(torch.meshgrid([mag_setting]*maxnum)).reshape(maxnum,-1).T
 
         # iteration    
-        for _loc in loc_grid_use:
+        for _loc in loc_grid_use:  # loc_grad_use: (possible_num_of_this_obj, 2) [[xy],[xy],...]
             # iterate for finding breakpoint
             if self.iterating_breakpoint:
                 if _loc[0] < self.lastest_cat[numid-1, 0]:
@@ -544,10 +544,10 @@ class SimIterator():
                 else:
                     print("itering checkpoint error 1")
             # update obj loc list
-            objloclist_new = torch.cat([objloclist, _loc])
+            objloclist_new = torch.cat([objloclist, _loc])  # objloclist_new: (num_of_previous_obj,2) [xyxy...]
             if numid == maxnum:
                 # add mag grid and generate obj params list
-                objparamslist = torch.cat([objloclist_new.repeat(mag_grid.size(0),1), mag_grid], dim=1)
+                objparamslist = torch.cat([objloclist_new.repeat(mag_grid.size(0),1), mag_grid], dim=1)  # objparamslist: (mag_grid_size0, starnum*3), [xyxyxy...mmm...]
                 if self.options['mode'] == 'param':
                     self.objset[setname] = torch.cat([self.objset[setname], objparamslist])
                     for objps in objparamslist:
@@ -580,7 +580,7 @@ class SimIterator():
                     self.logger.progressbar(f"{self.id}/{self.num_pred[star_galaxy_num[0]]}" + "  100% " +
                                             "time cost: %02dh %02dm %02ds"%s2hms(time.time()-self.time_start))
                 elif self.options['mode'] == 'paint':
-                    for objps in objparamslist:
+                    for objps in objparamslist:  #TODO: change this iteration to a once-done paint by StarBatch
                         # iterate for finding breakpoint
                         if self.iterating_breakpoint:
                             skip_status = 0
@@ -618,7 +618,7 @@ class SimIterator():
                     loc_grid_new = torch.cat([loc_grid, base_grid])
                 else:
                     loc_grid_new = loc_grid.clone()
-                cwd_grid = _loc + torch.cat(torch.meshgrid([distance_cwd,distance_cwd_setting])).reshape(2,-1).T
+                cwd_grid = _loc + torch.cat(torch.meshgrid([distance_cwd,distance_cwd_setting])).reshape(2,-1).T  # [[xxx],[yyy]] -> [[xy],[xy],[xy]]
                 loc_grid_new = torch.cat([loc_grid_new, cwd_grid])
                 loc_grid_new = loc_grid_new[(loc_grid_new[:,0] > 0) & (loc_grid_new[:,1] > 0)]
                 
@@ -663,18 +663,24 @@ class SimIterator():
         return savename
 
     def paint(self, params, from_archive=True):
+        paramslen = len(params)                 # params: x,y,x,y,...,mag,mag,...
+        xy = params[:int(paramslen*2/3)]        # xy: x,y,x,y,...
+        mag = params[int(paramslen*2/3):]
+        x, y = xy.reshape(-1,2).T               # x: x,x,... y: y,y,...
+        params = torch.stack([x,y,mag]).T       # params: [[x,y,m],[x,y,m],...]
+
+        # because each obj has a different obj loc and stamp loc, they can't be simulated simply by StarList or StarBatch which assume all obj were in a same stamp.
         objlist = list()
-        # self.logger.t4("gaussian pixel integral")
-        for obji in range(int(len(params)/3)):
-            obj = Star(params[int(obji*2):int((obji+1)*2)], params[int(obji-len(params)/3)])
+        for objpi in params:
+            obj = Star(objpi[:2], objpi[2])
             objlist.append(obj)
             if from_archive:
                 self.archiver.read_image(obj, load=True)
             else:
-                self.toptic.pixel_integrator_trible(obj, Stamp(np.empty(CHIP_SIM['object_single_size']), int(torch.floor(obj.x)-CHIP_SIM['object_single_size'][0]/2), int(torch.floor(obj.y)-CHIP_SIM['object_single_size'][1]/2)), method='taylor', withmag=True, obj_load_stamp=True)
+                self.toptic.pixel_integrator_trible(obj, Stamp(CHIP_SIM['object_single_size'], int(torch.floor(obj.x)-CHIP_SIM['object_single_size'][0]/2), int(torch.floor(obj.y)-CHIP_SIM['object_single_size'][1]/2)), method='taylor', withmag=True, obj_load_stamp=True)
 
         # self.logger.t4("CCD chip effect adding")
-        chip = CCDchip([0,0])
+        chip = CCDchip()
         stamp = chip.run(objlist)
         
         if self.options['stamp_format'] == 'fits' and self.options['if_conferenceStar']:
@@ -688,11 +694,6 @@ class SimIterator():
             stampConference = chip.run(conferenceSSL)
             stamp.flush(torch.concat([stamp.value, stampConference.value], dim=1), x=stamp.x0, y=stamp.y0)
 
-        paramslen = len(params)
-        xy = params[:int(paramslen*2/3)]
-        mag = params[int(paramslen*2/3):]
-        x, y = xy.reshape(-1,2).T
-        params = torch.stack([x,y,mag]).T
 
         if self.options['stamp_format'] == 'torch' and self.options['if_catdatafile']:
             subid = self.id % self.options['size_catdatafile']

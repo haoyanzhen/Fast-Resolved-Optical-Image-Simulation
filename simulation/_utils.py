@@ -10,7 +10,7 @@ from simulation.config import *
 class Stamp:
     def __init__(self, data, x=0, y=0) -> None:
         if type(data) in [tuple, list] and len(data) == 2:
-            print(f"type of data in stamp: {type(data)}. Creating new stamp with zeros")
+            # print(f"type of data in stamp: {type(data)}. Creating new stamp with zeros")
             data = torch.zeros(data)
         self.flush(data, x, y)
 
@@ -55,19 +55,16 @@ class Stamp:
     def add(self, stamp, clip=False, replace=False):
         if hasattr(self, 'len') and self.value.ndim == 3:
             self.self_add()
-        left = min(self.x, stamp.x)
+        left = min(self.x, stamp.x)  # x对应左，则默认x为第二轴，因为第二轴表示左右
         right = max(self.x+self.w, stamp.x+stamp.w)
         bottom = min(self.y, stamp.y)
         top = max(self.y+self.h, stamp.y+stamp.h)
-        shape = (right-left, top-bottom)
+        shape = (top-bottom, right-left)
         data = torch.zeros(shape, device=self.value.device)
-        data[self.x-left:self.x-left+self.w, self.y -
-             bottom:self.y-bottom+self.h] += self.value
-        data[stamp.x-left:stamp.x-left+stamp.w, stamp.y -
-             bottom:stamp.y-bottom+stamp.h] += stamp.value
+        data[self.y - bottom:self.y-bottom+self.h, self.x-left:self.x-left+self.w] += self.value  # 在2D数据里，第一轴是上下，第二轴才是左右，这里的索引反了
+        data[stamp.y - bottom:stamp.y-bottom+stamp.h, stamp.x-left:stamp.x-left+stamp.w] += stamp.value
         if clip:
-            data = data[self.x-left:self.x-left+self.w, self.y -
-                        bottom:self.y-bottom+self.h]
+            data = data[self.y-bottom:self.y-bottom+self.h, self.x-left:self.x-left+self.w]
             left = self.x
             bottom = self.y
         if replace:

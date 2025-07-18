@@ -11,6 +11,7 @@ import os
 import h5py
 import re
 from typing import overload
+import warnings
 
 
 os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE"
@@ -197,6 +198,8 @@ class TelescopeOptics:
             else:
                 return opts
         else:
+            if opts_file is not None and read_fit_file and not os.path.exists(opts_file):
+                warnings.warn('opts file not exists.')
             self.load_psf(psfinfo)
             if shannon_rebuild:
                 self.shannon_rebuild_psf()

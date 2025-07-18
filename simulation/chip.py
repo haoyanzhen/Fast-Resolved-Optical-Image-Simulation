@@ -1,10 +1,11 @@
 import torch
 from simulation.config import *
+from simulation.object import Mockobject
 from simulation._utils import Stamp, Logger
 
 
 class CCDchip(object):
-    def __init__(self, oloc=[0,0], logger=None, shape=None, random=True, eff_options=None, obs_options=None):
+    def __init__(self, oloc=[0,0], logger=None, shape=None, random=True, eff_options:dict=None, obs_options:dict=None, seed_dict:dict=None):
         self.logger = logger if logger is not None else Logger()
         self._initial(oloc, shape)
         # effect option
@@ -14,7 +15,8 @@ class CCDchip(object):
         self.obs_options = OBS_OPTIONS if obs_options is None else obs_options
 
         # seed
-        self.random_seed = SIMOPTIONS['chip_random_seed'] if not random else torch.randint(2**32-1,size=(1,))
+        self.seed_dict = CHIP_SEED if seed_dict is None else seed_dict
+        self.random_seed = CHIP_SEED['chip_random_seed'] if not random else torch.randint(2**32-1,size=(1,))
         # self.logger.info(f"random seed in chip is: {self.random_seed}")
         torch.manual_seed(self.random_seed)
         
@@ -141,18 +143,21 @@ class CCDchip(object):
         return
 
     def run(self, objs=None):
-        stamps = list()
-        # handle with objs
-        if objs is not None:
-            for obj in objs:
-                # # shot_noise for each object. Be replaced to total shot_noise. Result is the same.
-                # if self.eff_options['shot_noise']:
-                #     obj.stamp.value = self.shot_noise(obj.stamp.value)
-                if self.eff_options['qe']:
-                    self.qe()
-                stamps.append(obj.stamp)
-            # combine all objs and bg to one chip
-            self.to_one_chip(stamps)
+        if type(objs) == list:
+            stamps = list()
+            # handle with objs
+            if objs is not None:
+                for obj in objs:
+                    # # shot_noise for each object. Be replaced to total shot_noise. Result is the same.
+                    # if self.eff_options['shot_noise']:
+                    #     obj.stamp.value = self.shot_noise(obj.stamp.value)
+                    if self.eff_options['qe']:
+                        self.qe()
+                    stamps.append(obj.stamp)
+                # combine all objs and bg to one chip
+                self.to_one_chip(stamps)
+        if type(objs) == Mockobject:
+            self.to_one_chip(objs.stamp)
         # handle with bg
         if self.eff_options['background']:
             self.background()
