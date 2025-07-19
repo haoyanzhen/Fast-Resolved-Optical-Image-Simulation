@@ -775,11 +775,11 @@ class SimIterator():
         
 
 class SimReference():
-    def __init__(self, shape=CHIP_SIM['chip_single_size'], logger=None):
+    def __init__(self, frame_num:int=None, shape=CHIP_SIM['chip_single_size'], logger=None):
         self.shape = shape
         self.logger = (logger if logger is not None else Logger())
         self.logger.t2("Simulation Reference initial")
-        self.frame_num = int(1e8) // (self.shape[0]*self.shape[1])
+        self.frame_num = int(1e8) // (self.shape[0]*self.shape[1]) if frame_num is None else frame_num
         if CHIP_SIM['reference_chip_maxnum'] is not None:
             self.frame_num = min(self.frame_num, CHIP_SIM['reference_chip_maxnum'])
         self.logger.info(f"number of frame is: {self.frame_num}")
@@ -824,14 +824,14 @@ class SimReference():
             # if os.path.exists(filepath):
                 # self.logger.warning(f"fits save path already exists, a new file will overwrite: {filepath}")
             try:
-                checkdir(filepath)
+                checkdir(filepath, makenew=True)
                 hdul.writeto(filepath, overwrite=self.options['file_overwrite'])
             except OSError:
                 pass
             # self.logger.info(f'saved stamp to path: {filepath}')
         elif self.options['stamp_format'] == 'torch':
             try:
-                checkdir(filepath)
+                checkdir(filepath, makenew=True)
                 torch.save(img, filepath[:-5] + '.pt')
             except RuntimeError as e:
                 self.logger.warning(str(e))
@@ -849,16 +849,16 @@ class SimReference():
         time_start = time.time()
         for i in range(num_flat):
             flat_set = torch.cat([flat_set, self.sim_flat().value.unsqueeze(0)], dim=0)
-            self.logger.progressbar(f"flat::  {i}/{num_flat}"+"  %.2f%  "%(i/num_flat*100)+"time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
+            self.logger.progressbar(f"flat::  {i}/{num_flat}"+f"  {i/num_flat*100:.2f}%  "+"time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
         for i in range(num_darks):
             darks_set = torch.cat([darks_set, self.sim_dark(exp_time=OBS_OPTIONS['exp_time']).value.unsqueeze(0)], dim=0)
-            self.logger.progressbar(f"dark-short::  {i}/{num_darks}"+"  %.2f%  "%(i/num_darks*100)+"time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
+            self.logger.progressbar(f"dark-short::  {i}/{num_darks}"+f"  {i/num_darks*100:.2f}%  "+"time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
         for i in range(num_darkL):
             darkl_set = torch.cat([darkl_set, self.sim_dark(exp_time=OBS_OPTIONS['exp_time']*10).value.unsqueeze(0)], dim=0)
-            self.logger.progressbar(f"dark-long::  {i}/{num_darkL}"+"  %.2f%  "%(i/num_darkL*100)+"time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
+            self.logger.progressbar(f"dark-long::  {i}/{num_darkL}"+f"  {i/num_darkL*100:.2f}%  "+"time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
         for i in range(num_bias):
             bias_set = torch.cat([bias_set, self.sim_bias().value.unsqueeze(0)], dim=0)
-            self.logger.progressbar(f"bias::  {i}/{num_bias}"+"  %.2f%  "%(i/num_bias*100)+"time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
+            self.logger.progressbar(f"bias::  {i}/{num_bias}"+f"  {i/num_bias*100:.2f}%  "+"time cost: %02dh %02dm %02ds"%s2hms(time.time()-time_start), end='')
 
         self.save_stamp(flat_set,  os.path.join(path_root, 'reference', 'flat%d.fits'%flat_set.size(0)))
         self.save_stamp(darks_set, os.path.join(path_root, 'reference', 'dark_t%d_%d.fits'%(OBS_OPTIONS['exp_time'],darks_set.size(0))))
@@ -877,7 +877,7 @@ def save_config(dir=FILE_DIR):
 
 
 if __name__ == "__main__":
-    if len(RUN_OPTIONS['iter_star']) == 0 and len(RUN_OPTIONS['rand_star']) == 0 and not RUN_OPTIONS['reference'] and not RUN_OPTIONS['config'] and not RUN_OPTIONS['psf_fit'] and not RUN_OPTIONS['archiver_generate']:
+    if len(RUN_OPTIONS['iter_star']) == 0 and len(RUN_OPTIONS['rand_star']) == 0 and RUN_OPTIONS['reference_num']==0 and not RUN_OPTIONS['config'] and not RUN_OPTIONS['psf_fit'] and not RUN_OPTIONS['archiver_generate']:
         raise ValueError("No effective simulation option.")
     
     # set torch auto grad
@@ -898,7 +898,8 @@ if __name__ == "__main__":
                         logger.info(f"fit id: {chipid, w, locid} best opts: {best_opts}, mse: {best_mse}")
         else:
             toptic = TelescopeOptics(logger=logger)
-            toptic.initial_psf(read_fit_file=True, auto_save=False, opts_file=os.path.join(FILE_DIR['psf_fit_dir'], 'psf8_1_1_fit_s3_t1.npy'))
+            toptic.initial_psf(read_fit_file=True, auto_save=True)
+            # toptic.initial_psf(read_fit_file=True, auto_save=False, opts_file=os.path.join(FILE_DIR['psf_fit_dir'], 'psf8_1_1_fit_s3_t1.npy'))
 
         # generate archiver
         if RUN_OPTIONS['archiver_generate']:
@@ -911,7 +912,7 @@ if __name__ == "__main__":
                         toptic.initial_psf(psfinfo=psfinfo)
                         archiver = Image_Archiver(telescopeOptics=toptic, auto_archive=True, auto_save=True, logger=logger)
         else:
-            archiver = Image_Archiver(auto_archive=True, auto_save=True, logger=logger)
+            archiver = Image_Archiver(auto_archive=False, auto_save=False, logger=logger)
             logger.t2("data dir create & config save")
 
         # iteration
@@ -930,9 +931,10 @@ if __name__ == "__main__":
             simrand.run(i, CHIP_SIM['simrand_stamp_num'], from_archive=RUN_OPTIONS['from_archive'])
 
         # reference
-        if RUN_OPTIONS['reference']:
+        if RUN_OPTIONS['reference_num'] != 0:
+            assert type(RUN_OPTIONS['reference_num']) == int, "reference_num should be int."
             logger.t2("Reference Simulation")
-            simRefrence = SimReference(logger=logger)
+            simRefrence = SimReference(frame_num=RUN_OPTIONS['reference_num'], logger=logger)
             simRefrence.run()
 
         # save config file
