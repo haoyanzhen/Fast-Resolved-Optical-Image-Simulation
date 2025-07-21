@@ -336,6 +336,9 @@ class TelescopeOptics:
         # a, mu1, mu2, sigma1, sigma2, \
         # ap, mu1p, mu2p, sigma1p, sigma2p, \
         # app, mu1pp, mu2pp, sigma1pp, sigma2pp = opts
+        if (opts == 0).any():
+            self.logger.warning('opts is all zero, most likely you are using pyro.sample with multi-chain and batched data, calculation is out of control.')
+            # opts = self.initial_psf()
         opts1, opts2, opts3 = opts.reshape(3, -1)
         if method == 'taylor':
             integrator = self.pixel_taylor_integrator
@@ -346,7 +349,7 @@ class TelescopeOptics:
                 self.logger.error('method should be \'taylor\' or \'scipy\'.')
             else:
                 print('ERROR: method should be \'taylor\' or \'scipy\'.')
-
+                
         # integrate_stamp = integrator(obj, stamp, opts=(a, mu1, mu2, sigma1, sigma2))
         # integrate_stamp = integrate_stamp + integrator(obj, stamp, opts=(ap, mu1p, mu2p, sigma1p, sigma2p))
         # integrate_stamp = integrate_stamp + integrator(obj, stamp, opts=(app, mu1pp, mu2pp, sigma1pp, sigma2pp))
