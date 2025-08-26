@@ -41,7 +41,7 @@ Date:   2024-01-18
     改变psf的加载方式：原本是将psf数据块中提取出单独的一个psf，保存为csv文件，以方便加载。为了更适用，将psf的加载更改为直接根据输入指定，从psf数据块中提取psf。
 3. `shannon_rebuild_psf`: 使用Shannon插值公式重构，将积分采样的PSF图还原回离散采样值的PSF图。详见[实验报告](./experiment.md#采用shannon插值公式重构)
 4. `fitting_gaussian`: 选定高斯函数形式，将PSF图拟合为连续函数，并根据PSF图和望远镜参数对拟合结果进行尺寸放缩
-5. `fitting_gaussian_trible`: 三高斯拟合，功能同上，通过三高斯来获取更多的圆形轮廓信息，残差比单高斯拟合小五倍，详见[实验报告](./experiment.md#多高斯拟合-fitting_gaussian_trible)。 ==关于由于sigma过小导致的拟合问题，详见[测试设计文档](./test/test_design.md/#高斯拟合中sigma过小导致的拟合问题)==。**在高斯拟合或三高斯拟合后，还需对其中心、sigma、幅值进行修正和放缩，并计算标准流量，详见下面对应子标题下的说明**。关于xy作为第几轴的设定，详见_utils中Stamp部分关于xy的说明。
+5. `fitting_gaussian_trible`: 三高斯拟合，功能同上，通过三高斯来获取更多的圆形轮廓信息，残差比单高斯拟合小五倍，详见[实验报告](./experiment.md#多高斯拟合-fitting_gaussian_trible)。 ==关于由于sigma过小导致的拟合问题，详见[测试设计文档](../test/test_design.md/#高斯拟合中sigma过小导致的拟合问题)==。**在高斯拟合或三高斯拟合后，还需对其中心、sigma、幅值进行修正和放缩，并计算标准流量，详见下面对应子标题下的说明**。关于xy作为第几轴的设定，详见_utils中Stamp部分关于xy的说明。
 6. `initial_psf`: 初始化psf，将此条之上所有函数进行了封装，并且可以对psf拟合参数进行存档，默认根据psf的id信息读取已有存档。
 7. `pixel_scipy_integrator`: 通过目标在底片上的位置确定高斯积分的数值节点，根据选用的高斯函数的积分形式，在整块底片上或一块固定大小的底片（尺寸可以通过输入变量调节）上进行积分，返回 `Stamp` 类。计算得到的stamp大小为输入的stamp大小，坐标原点为输入的stamp坐标原点。通过函数选项，可将仿真得到的stamp与该目标的星等进行计算得到真实仿真星象，并通过`MockObject`的`load_stamp`方法载入为目标的类属性。
 8. `pixel_taylor_integrator`: 泰勒展开积分，将比`pixel_scipy_integrator`快一百倍，可以开启边缘阶数截断模式，详见[实验报告](./experiment.md#泰勒展开积分)
