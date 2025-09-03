@@ -174,8 +174,8 @@ class NormalizationWarning(UserWarning):
 # logger
 #############################
 class Logger():
-    def __init__(self) -> None:
-        pass
+    def __init__(self, output_method='default') -> None:
+        self.output_method = output_method
 
     def t1(self, title, **kwargs):
         return self.output(LOG_TITLE['1'] + '\n' + title + '\n' + LOG_TITLE['1'], **kwargs)
@@ -209,7 +209,12 @@ class Logger():
         return self.output("\rprogressbar:: " + msg, **kwargs)
     
     def output(self, msg, **kwargs):
-        return print(msg, **kwargs)
+        if self.output_method == 'default':
+            return print(msg, **kwargs)
+        elif self.output_method == 'file':
+            pass
+        elif self.output_method == 'none':
+            pass
     
 
 #############################
