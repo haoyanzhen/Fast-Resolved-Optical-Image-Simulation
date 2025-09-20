@@ -213,7 +213,7 @@ class Logger():
             return print(msg, **kwargs)
         elif self.output_method == 'file':
             pass
-        elif self.output_method == 'none':
+        elif self.output_method in ['none', 'None', 'no']:
             pass
     
 
