@@ -54,7 +54,7 @@ class TelescopeOptics:
                            for n in range(psf_size)]
         shannon_interp_inverse = np.linalg.inv(np.array(shannon_interp))
         self.psf = np.dot(np.dot(shannon_interp_inverse, self.psf), shannon_interp_inverse)
-        print(f"INFO:: shannon_rebuild_psf:: psf_size: {psf_size}  > Shannon rebuild succ!")
+        self.logger.info(f"shannon_rebuild_psf:: psf_size: {psf_size}  > Shannon rebuild succ!")
         return self.psf
 
     def fitting_gaussian(self, sigma_scale=True):
@@ -199,7 +199,7 @@ class TelescopeOptics:
                 return opts
         else:
             if opts_file is not None and read_fit_file and not os.path.exists(opts_file):
-                warnings.warn('opts file not exists.')
+                warnings.warn(f'opts file not exists: {opts_file}')
             self.load_psf(psfinfo)
             if shannon_rebuild:
                 self.shannon_rebuild_psf()
