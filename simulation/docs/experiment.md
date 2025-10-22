@@ -12,26 +12,26 @@ Date:   2024-04-11
 ### 单高斯拟合残差实验
 
 根据实验，单高斯拟合后的残差图呈现甜甜圈状：
-![single_gaussian_fitting_residual](../media/single_gaussian_fitting_residual.png)
+![single_gaussian_fitting_residual](../../media/single_gaussian_fitting_residual.png)
 
 而双高斯和三高斯可以拟合这个残差：
 双高斯拟合残差后剩余残差：
-![two_gaussian_fitting_res_residual](../media/two_gaussian_fitting_res_residual.png)
+![two_gaussian_fitting_res_residual](../../media/two_gaussian_fitting_res_residual.png)
 三高斯拟合残差后剩余残差：
-![three_gaussian_fitting_res_residual](../media/three_gaussian_fitting_res_residual.png)
+![three_gaussian_fitting_res_residual](../../media/three_gaussian_fitting_res_residual.png)
 
 多高斯拟合残差可以很好地消除甜甜圈状的圆形特征，剩下残余的非圆形特征。因此判断多高斯拟合psf可行。
 
 ### 多高斯拟合实验
 
 三高斯拟合psf，带有初值和边界的结果：
-![three_gaussian_fitting_residual1](../media/three_gaussian_fitting_residual1.png)
+![three_gaussian_fitting_residual1](../../media/three_gaussian_fitting_residual1.png)
 
 三高斯拟合psf，去掉边界的结果：
-![three_gaussian_fitting_residual2](../media/three_gaussian_fitting_residual2.png)
+![three_gaussian_fitting_residual2](../../media/three_gaussian_fitting_residual2.png)
 
 三高斯拟合psf，初值随机撒点的最优选：
-![three_gaussian_fitting_residual3](../media/three_gaussian_fitting_residual3.png)
+![three_gaussian_fitting_residual3](../../media/three_gaussian_fitting_residual3.png)
 
 结论：
 
@@ -88,8 +88,8 @@ $$\int_{x_{start}}^{x_{end}}\int_{y_{start}}^{y_{end}}f(x,y)dxdy = F(x_{start}, 
 ### 泰勒展开积分中心点选取
 
 两种积分中心选取方法如下：黑色框为像素网格，绿色框为与像素同大小的，以目标为中心的网格。黑色点为像素中心，绿色点为目标网格中心。
-![fast_integral_center_point1](../media/fast_integral_center_point1.png)
-![fast_integral_center_point2](../media/fast_integral_center_point2.png)
+![fast_integral_center_point1](../../media/fast_integral_center_point1.png)
+![fast_integral_center_point2](../../media/fast_integral_center_point2.png)
 如图示，若以目标网格中心为积分中心点，则只要高斯函数不变，展开中心的各项参数即固定，每次求像素值时需选取四块不同的积分界限进行叠加。
 若以像素中心为积分中心点，每次展开中心的参数需要重新求，而积分界限固定，每次求像素值只需一次积分，操作较为简单。
 根据计算成本，若为二阶展开，第一种方法的额外计算成本为6次 $(x-x_0)^n\cdot y$ 计算，第二种方法的额外计算成本为新积分中心点的原函数、一阶偏导、二阶偏导，远远高于第一种方法。另外，第二种方法的可扩展性也更低。
@@ -110,17 +110,17 @@ $$\int_{x_{start}}^{x_{end}}\int_{y_{start}}^{y_{end}}f(x,y)dxdy = F(x_{start}, 
 ##### 像素中心展开-精度检验
 
 将其与scipy的二元数值积分进行精度对比，其残差在 $10^{-6}$ 量级，完全满足光学底片的精度要求。
-![gaussian_taylor_integrator_residual](../media/gaussian_taylor_integrator_residual.png)
+![gaussian_taylor_integrator_residual](../../media/gaussian_taylor_integrator_residual.png)
 
 ##### 像素中心展开-耗时对比
 
 如图为100次高斯仿真的耗时，其耗时比scipy的积分函数低两个量级。
-![gaussian_taylor_integrator_timecost](../media/gaussian_taylor_integrator_timecost.png)
+![gaussian_taylor_integrator_timecost](../../media/gaussian_taylor_integrator_timecost.png)
 
 #### 目标中心作为泰勒展开基准
 
 因此，在第二种方法已实现的基础上，进行第一种方法的进一步研究。第一种方法下无需计算每个像素网格的子像素，而可以用目标网格的子像素直接积分。如图所示。
-![fast_integral_center_point3](../media/fast_integral_center_point3.png)
+![fast_integral_center_point3](../../media/fast_integral_center_point3.png)
 
 ##### 目标中心展开-程序设计
 
@@ -166,12 +166,12 @@ $\begin{array}{lll}
 ##### 目标中心展开-精度检验
 
 以目标为中心的泰勒中心网格所形成的拟合残差，具有中心对称的特征。其图案与目标中心所在亚像素中的位置有关，量级与像素中心方法相似。
-![gaussian_taylor_integrator_residual2](../media/gaussian_taylor_integrator_residual2.png)
+![gaussian_taylor_integrator_residual2](../../media/gaussian_taylor_integrator_residual2.png)
 
 ##### 目标中心展开-耗时对比
 
 左图为目标中心展开的10000次仿真，中图为像素中心展开的10000次仿真，右图为scipy二元积分的100次仿真。参数相同。
-![gaussian_taylor_integrator_timecost2](../media/gaussian_taylor_integrator_timecost2.png)
+![gaussian_taylor_integrator_timecost2](../../media/gaussian_taylor_integrator_timecost2.png)
 
 其耗时高于预估的原因解析：新的加速虽然每次都节省了高斯函数的运算，但是每次都多了变量查询复制和插入切片的操作，这些操作的成本超过了计算高斯函数的成本，因此耗时反而高于像素中心。
 
@@ -195,12 +195,12 @@ $\begin{array}{lll}
 #### 变阶数展开-精度检验
 
 其残差为类似中心mask掉的样子。残差大小和mask尺寸与变阶数的尺寸相关。
-![gaussian_taylor_integrator_residual3](../media/gaussian_taylor_integrator_residual3.png)
+![gaussian_taylor_integrator_residual3](../../media/gaussian_taylor_integrator_residual3.png)
 
 #### 变阶数展开-耗时对比
 
 根据实验，该方法比不变阶数的方法耗时略长，分析原因可能是由于该方法中求索引列表的计算量大于求二阶导的计算量。图中左边四列为10000次，右边一列为100次。
-![gaussian_taylor_integrator_timecost3](../media/gaussian_taylor_integrator_timecost3.png)
+![gaussian_taylor_integrator_timecost3](../../media/gaussian_taylor_integrator_timecost3.png)
 
 ## 积分采样转脉冲采样
 
@@ -282,7 +282,7 @@ $$\mathbf{S}(4) = \begin{bmatrix}
 ##### Shannon重构-对理想高斯型函数进行重构，计算各种残差
 
 此条件下，设定PSF为理想高斯函数，PSF函数序列为每像素中心的脉冲采样值，PSF积分序列为每像素的高斯函数积分，PSF香农重构序列为PSF积分序列经过香农插值原理重构后的序列。对这三种PSF分别进行拟合，并对拟合后得到的高斯函数进行函数序列采样和积分序列采样，其残差一览图如下：
-![shannon-rebuild-residual](../media/shannon-rebuild-residual.png)
+![shannon-rebuild-residual](../../media/shannon-rebuild-residual.png)
 由图可得出以下结论：
 
 1. 积分采样与脉冲采样的残差约为2%，且两次积分采样与脉冲采样的残差约为4%，大概为线性叠加。其残差形状为中凹缘凸，也就是积分采样比脉冲采样更矮更胖。
@@ -293,7 +293,7 @@ $$\mathbf{S}(4) = \begin{bmatrix}
 ##### Shannon重构-对PSF数据文件进行单高斯拟合重构，计算各种残差
 
 残差一览图如下：
-![shannon-rebuild-CSST-single-gaussian-residual](../media/shannon-rebuild-CSST-single-gaussian-residual.png)
+![shannon-rebuild-CSST-single-gaussian-residual](../../media/shannon-rebuild-CSST-single-gaussian-residual.png)
 由图可得出结论：
 
 1. 重构的误差主要来自三部分：原PSF非高斯型的偏差、积分值拟合与函数值拟合的偏差、将积分值拟合当作函数值拟合后再次积分的偏差，这其中第三个最大，第一个次之，第二个最小。以下将一一说明。
@@ -304,7 +304,7 @@ $$\mathbf{S}(4) = \begin{bmatrix}
 ##### Shannon重构-对PSF数据进行三高斯拟合重构，计算各种残差
 
 残差一览图如下：
-![shannon-rebuild-CSST-trible-gaussian-residual](../media/shannon-rebuild-CSST-trible-gaussian-residual.png)
+![shannon-rebuild-CSST-trible-gaussian-residual](../../media/shannon-rebuild-CSST-trible-gaussian-residual.png)
 由图可得出结论：
 
 1. 图13中看出原PSF非高斯型的偏差有0.00076
@@ -331,7 +331,7 @@ When $disp_n - disp_{n-1}$ restain itself to a minimum approx to 0, it means $PS
 #### 迭代法重构-程序设计
 
 route:
-![PSF积分采样转脉冲采样的迭代法重构](../media/PSF积分采样转脉冲采样的迭代法重构.png)
+![PSF积分采样转脉冲采样的迭代法重构](../../media/PSF积分采样转脉冲采样的迭代法重构.png)
 
 Assume a gaussian function g, integral it to psf.
 Fitting to psf and get a fit0, integral to re0, then disp0 = 2*psf - re0.
@@ -342,7 +342,7 @@ When disp(i) - disp(i-1) > threshold, repeat disp(i) -> fit(i+1) -> re(i+1) -> d
 ##### 理想高斯函数实验
 
 此条件下，设定PSF为理想高斯函数，PSF函数序列为每像素中心的脉冲采样值，PSF积分序列为每像素的高斯函数积分，PSF重构序列为PSF积分序列经过迭代重构后的序列。对这三种PSF分别进行拟合，并对拟合后得到的高斯函数进行函数序列采样和积分序列采样，其残差一览图如下：
-![iteration-rebuild-residual](../media/iteration-rebuild-residual.png)
+![iteration-rebuild-residual](../../media/iteration-rebuild-residual.png)
 
 从图中可以得出如下结论：
 1. 对高斯函数的离散值进行拟合并积分的残差最小，到1e-15至1e-14的量级。
@@ -350,21 +350,21 @@ When disp(i) - disp(i-1) > threshold, repeat disp(i) -> fit(i+1) -> re(i+1) -> d
 3. 迭代重构的结果残差也很小。disp离散序列的重构和高斯函数离散值的残差有0.0011，而对disp序列的拟合与高斯函数离散值的残差只有4e-10量级，积分和高斯函数积分值的残差也为4e-10量级。
 
 迭代diff下降曲线：
-![iteration-rebuild-lossDecline](../media/iteration-rebuild-lossDecline.png)
+![iteration-rebuild-lossDecline](../../media/iteration-rebuild-lossDecline.png)
 
 因此选取threshold为1e-9
 
 ##### 单高斯拟合实验
 
 迭代diff曲线:
-![](../media/iteration-rebuild-lossDecline-singleFitting.png)
+![](../../media/iteration-rebuild-lossDecline-singleFitting.png)
 
 由于偏离高斯形状的部分，会导致混淆。
 
 ##### 三高斯拟合实验
 
 迭代diff曲线:
-![](../media/iteration-rebuild-lossDecline-tribleFitting.png)
+![](../../media/iteration-rebuild-lossDecline-tribleFitting.png)
 
 如图所示，由于三高斯拟合的自由度过高，此迭代无法收敛。
 

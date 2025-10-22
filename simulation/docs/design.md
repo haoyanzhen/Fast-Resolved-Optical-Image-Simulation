@@ -105,7 +105,7 @@ sigma_new = sigma * 1/(2*np.log(2)*sigma[0]*sigma[1])**0.5
 
 可以考虑的修正方法，包括对PSF函数化后的参数进行重新归一，即根据$\sigma$来调整高斯函数幅度的大小；以及将归一化作为条件之一代入拟合中，保证拟合结果的归一化。
 对于第二种方法，由于非归一化是PSF非高斯部分导致的，因此强行假设归一化，将归一化代入拟合中，会使得拟合时将所有非高斯部分的积分影响在拟合过程中，造成形状的偏离。结果表明，对PSF的单高斯拟合测试中，加入归一化条件会导致残差增加一倍。
-![归一化作为条件进行拟合时的残差](../media/psf-fitting-residual-in-normalized-condition.png)
+![归一化作为条件进行拟合时的残差](../../media/psf-fitting-residual-in-normalized-condition.png)
 对于第一种方法，PSF函数化过程主要体现的是对PSF形状的拟合，而如果对函数化后的参数重新归一，相当于保持了PSF主要形状的不变，但忽略了所有非高斯的部分，即忽略了所有拟合残差的流量贡献。同时，这会放大高斯部分的流量，特别是导致中心流量更加明显，这会对探测能力造成一定的影响：对于暗星，会导致暗星更容易在背景中凸出；对于亮星，其泊松噪声的水平会随着流量而发生根号形式的偏移，无法通过测光零点校准补正进行合适的缩放。
 
 因此，从本质上，提高函数化的精度，减小拟合残差，才是解决这部分归一化问题的最优解决方案，而在无法达成这一点的情况下，优先保证PSF函数化的主要形状不变，因此放弃方法二。而对于方法一，由于其会放大高斯部分的流量，造成利于检测和定心的效果，因此也应不予采纳（实际上使用函数化的PSF已经是对PSF进行了理想化的构建，降低了检测难度，如果再对幅值进行放大以完成归一化，会更进一步降低检测难度，导致定心结果更为失真。）因此，综合以上考虑，应当对拟合过程保持不变，理想情况下应当由后续的测光零点校准进行归一化的补正。
@@ -156,7 +156,7 @@ A_new = A / scale_coeff**2
 11. `hot pixel`: 热像素，暗电流超过正常区间的像素，其暗噪声与时间不成正比。对暗电流超过10e/s的像素，对其暗电流进行放缩，除以曝光时间/标准曝光时间（150s）并乘以一个0~1的随机数。参数设置参考自[astropy指南](https://www.astropy.org/ccd-reduction-and-photometry-guide/v/dev/notebooks/08-01-Identifying-hot-pixels.html)。
 12. `cti`: 转移效率，根据在整块CCD上的原点，乘以转移路径上的每块像素的转移效率
 13. `cti_trail`: 模拟弛豫时间所造成的电荷传输损失率与后移释放并相乘(考虑与psf和亮度的关系，是否作用在psf上)[^5]
-14. `readout_noise`: 读出噪声与光电转化的散粒噪声相同，均为由于粒子性导致的到达时间不同而产生的散粒噪声，其形式为以期望为中心的泊松噪声。已知读出噪声与放大器的采样频率有关。![读出噪声vs采样频率](../media/cds_time.png)至于读出噪声是否包含因为仪器性能导致的电荷损失或其他噪声来源，还需要进一步调研。（CSST目前仿真参数为$\sigma=5e^-/pix$的高斯分布） （更正：读出噪声不应该为泊松噪声，因泊松噪声是无限长序列的散粒到达情况与理想概率的差值，而读出时流过的电子相对选取的时间而言是有限长序列，因此其噪声情况受限。这也是为什么读出噪声会随着读出时间的增长而减弱。同理，如果测量亚像素响应，高精度的脉冲激光也比连续激光更好。）
+14. `readout_noise`: 读出噪声与光电转化的散粒噪声相同，均为由于粒子性导致的到达时间不同而产生的散粒噪声，其形式为以期望为中心的泊松噪声。已知读出噪声与放大器的采样频率有关。![读出噪声vs采样频率](../../media/cds_time.png)至于读出噪声是否包含因为仪器性能导致的电荷损失或其他噪声来源，还需要进一步调研。（CSST目前仿真参数为$\sigma=5e^-/pix$的高斯分布） （更正：读出噪声不应该为泊松噪声，因泊松噪声是无限长序列的散粒到达情况与理想概率的差值，而读出时流过的电子相对选取的时间而言是有限长序列，因此其噪声情况受限。这也是为什么读出噪声会随着读出时间的增长而减弱。同理，如果测量亚像素响应，高精度的脉冲激光也比连续激光更好。）
 15. `gain`: CSST仿真增益服从$mean=1.1, \sigma=1\% $的均匀分布（调研英文文献，[参考](https://kns.cnki.net/kcms2/article/abstract?v=w1Je9LIFm5DPjNn9L1lkdeghZ8xM0UV0UsTq3dViEoTXxbideX24RWSQsV0IWrgkTa3160AkDos0qPXNpYsNY3wDc3WftQTrnPI1m13hp_8IupWpm011BC82Fs-zljg5ZNIBz5EaCL6lgLi7GXivcQ==&uniplatform=NZKPT&language=CHS)。此处由于流量值标准，取均值为1。
 16. `run`: 根据输入的配置文件，依序运行所有子函数
 17. `to_one_chip`: 将所有单目标像斑加在一起，与 `__init__` 中定义的完整底片做最后的加和，并仅截取完整底片的部分
@@ -193,7 +193,7 @@ A_new = A / scale_coeff**2
 
 由于生成时间过长，容易发生中断，因此增加断点重续功能，在程序中断后检测指定仿真保存的最后一个数据的参数，并在下次仿真时跳过已仿真的参数。判断的顺序从第一颗星的x（x1）-> y1 -> x2 -> y2 -> ... -> xn -> yn -> mag1 -> mag2 -> ... -> magn，判断条件为 magn < lastest parameters，满足所有条件小于时跳过该参数不进行仿真；另外满足其他条件小于，唯独magn = lastest parameters 时将查询断点的状态关闭。
 
-![仿真迭代器流程示意](../media/仿真迭代器流程示意.png)
+![仿真迭代器流程示意](../../media/仿真迭代器流程示意.png)
 
 ### 随机生成器
 
@@ -364,7 +364,7 @@ $$\begin{array}{lll}
     - 6颗星： [0, 120]
 4. 星等列表： 18～26均匀分为十个
     - 强度值下限用SNR=3来给出
-5. 星系形状可选列表：`[HLR, Sersic Index, Axis Ratio, Bar Strength, (Number of Arms, Pitch Angle, Arm Attenuation), Clumpiness Factor, Distinction Distribution, Center BH Mass, Merge History]`。星系谱系图分类法可以参考下图：![galaxy classify tree](../media/星系分类树（galaxy%20zoo）.jpeg)
+5. 星系形状可选列表：`[HLR, Sersic Index, Axis Ratio, Bar Strength, (Number of Arms, Pitch Angle, Arm Attenuation), Clumpiness Factor, Distinction Distribution, Center BH Mass, Merge History]`。星系谱系图分类法可以参考下图：![galaxy classify tree](../../media/星系分类树（galaxy%20zoo）.jpeg)
     由于星系的距离、形状细节等通常难以观测与量化，因此只考虑星系形状时，其形状参数通常无足够的数据支撑。此仿真重点考虑星系形状，通过能力范围内搜寻到的数据和文献罗列了目前考虑的参数列表与范围：
 
     1. 半光半径： 像素单位的半光半径通过尺寸单位的半光半径进行换算
