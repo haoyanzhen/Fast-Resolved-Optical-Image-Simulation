@@ -329,6 +329,58 @@ class TelescopeOptics:
         else:
             return newstamp
 
+    def check_device_pixel_taylor_integrator(self, obj: Mockobject, stamp):
+        if opts is None:
+            opts = self.goptsS
+        if opts.device != self.device:
+            opts = opts.to(self.device)
+        if obj.device != self.device:
+            obj.to(self.device)
+        if stamp.value.device != self.device:
+            stamp.to(self.device)
+
+    def core_pixel_taylor_integrator(self, obj: Mockobject, stamp, opts=None, withmag=True, obj_load_stamp=False):
+        x_array = torch.linspace(stamp.x + 0.1, stamp.x + stamp.w - 0.1, stamp.w * 5, device=self.device)
+        y_array = torch.linspace(stamp.y + 0.1, stamp.y + stamp.h - 0.1, stamp.h * 5, device=self.device)
+        x_array,y_array = torch.meshgrid(x_array, y_array, indexing='xy')
+        x_array = x_array.reshape(-1)
+        y_array = y_array.reshape(-1)
+
+        # psf center location correction
+        a, mu1, mu2, sigma1, sigma2 = opts
+        mu1 = obj.x - 128.5 + mu1
+        mu2 = obj.y - 128.5 + mu2
+        f = gaussian2D_s2xt(x_array, y_array, *(a, mu1, mu2, sigma1, sigma2))
+        partial_f_x_1 = f * (-(x_array - mu1)/sigma1**2)
+        partial_f_y_1 = f * (-(y_array - mu2)/sigma2**2)
+        partial_f_x_2 = f * ((-(x_array - mu1)/sigma1**2)**2 + (-1/sigma1**2))
+        partial_f_y_2 = f * ((-(y_array - mu2)/sigma2**2)**2 + (-1/sigma2**2))
+
+        x_start, x_end = x_array - 0.1, x_array + 0.1
+        y_start, y_end = y_array - 0.1, y_array + 0.1
+        
+        def undefinite_integral(x,y):
+            F1 = f*x*y
+            F2 = (x-x_array)**2/2 * y * partial_f_x_1
+            F3 = (y-y_array)**2/2 * x * partial_f_y_1
+            F4 = (x-x_array)**3/6 * y * partial_f_x_2
+            F5 = (y-y_array)**3/6 * x * partial_f_y_2
+            return F1+F2+F3+F4+F5
+        
+        grid_integral = undefinite_integral(x_start,y_start) + undefinite_integral(x_end,y_end) \
+                        - undefinite_integral(x_start,y_end) - undefinite_integral(x_end, y_start)
+        grid_integral = grid_integral.reshape(*grid_integral.shape[:-1], stamp.h * 5, stamp.w * 5)
+        # pixel_integral = np.add.reduceat(np.add.reduceat(grid_integral, np.arange(0, stamp.h * 5, 5), axis=0), np.arange(0, stamp.w * 5, 5), axis=1)
+        pixel_integral = grid_integral.unfold(-2, 5, 5).unfold(-2, 5, 5).sum(dim=(-2,-1))
+
+        if withmag:
+            pixel_integral = self.paint_with_mag(pixel_integral, obj.mag)
+        newstamp = Stamp(pixel_integral, stamp.x, stamp.y)
+        if obj_load_stamp:
+            obj.load_stamp(newstamp)
+
+        return newstamp
+
     def pixel_integrator_trible(self, obj, stamp, method='taylor', opts=None, withmag=True, obj_load_stamp=False, output_value=False):
         # self.logger.t4('pixel integrator trible')
         if opts is None:
