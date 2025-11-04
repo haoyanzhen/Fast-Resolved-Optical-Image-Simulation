@@ -329,7 +329,7 @@ class TelescopeOptics:
         else:
             return newstamp
     
-    """
+    
     def check_device_pixel_taylor_integrator(self, obj: Mockobject, stamp, opts=None):
         if opts is None:
             opts = self.goptsS
@@ -381,7 +381,7 @@ class TelescopeOptics:
         # newstamp = Stamp(pixel_integral, stamp.x, stamp.y)
 
         return pixel_integral
-    """
+    
     
     def pixel_integrator_trible(self, obj, stamp, method='taylor', opts=None, withmag=True, obj_load_stamp=False, output_value=False, ifcore=False):
         # self.logger.t4('pixel integrator trible')
@@ -395,11 +395,11 @@ class TelescopeOptics:
             # opts = self.initial_psf()
         opts1, opts2, opts3 = opts.reshape(3, -1)
         if method == 'taylor':
-            # if ifcore:
-            #     integrator = self.core_pixel_taylor_integrator
-            # else:
-            #     integrator = self.pixel_taylor_integrator
-            integrator = self.pixel_taylor_integrator
+            if ifcore:
+                integrator = self.core_pixel_taylor_integrator
+            else:
+                integrator = self.pixel_taylor_integrator
+            # integrator = self.pixel_taylor_integrator
         elif method == 'scipy':
             integrator = self.pixel_scipy_integrator
         else:
