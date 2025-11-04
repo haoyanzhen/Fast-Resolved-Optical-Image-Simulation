@@ -339,7 +339,7 @@ class TelescopeOptics:
         if stamp.value.device != self.device:
             stamp.to(self.device)
 
-    def core_pixel_taylor_integrator(self, obj: Mockobject, stamp, opts=None, withmag=True, obj_load_stamp=False):
+    def core_pixel_taylor_integrator(self, obj: Mockobject, stamp, opts=None):
         x_array = torch.linspace(stamp.x + 0.1, stamp.x + stamp.w - 0.1, stamp.w * 5, device=self.device)
         y_array = torch.linspace(stamp.y + 0.1, stamp.y + stamp.h - 0.1, stamp.h * 5, device=self.device)
         x_array,y_array = torch.meshgrid(x_array, y_array, indexing='xy')
@@ -373,13 +373,13 @@ class TelescopeOptics:
         # pixel_integral = np.add.reduceat(np.add.reduceat(grid_integral, np.arange(0, stamp.h * 5, 5), axis=0), np.arange(0, stamp.w * 5, 5), axis=1)
         pixel_integral = grid_integral.unfold(-2, 5, 5).unfold(-2, 5, 5).sum(dim=(-2,-1))
 
-        if withmag:
-            pixel_integral = self.paint_with_mag(pixel_integral, obj.mag)
-        newstamp = Stamp(pixel_integral, stamp.x, stamp.y)
-        if obj_load_stamp:
-            obj.load_stamp(newstamp)
+        # paint with mag
+        pixel_integral = self.standard_flux / (10 ** (obj.mag.unsqueeze(-1)/2.5)) * pixel_integral
+    
+        # pixel_integral = self.paint_with_mag(pixel_integral, obj.mag)
+        # newstamp = Stamp(pixel_integral, stamp.x, stamp.y)
 
-        return newstamp
+        return pixel_integral
 
     def pixel_integrator_trible(self, obj, stamp, method='taylor', opts=None, withmag=True, obj_load_stamp=False, output_value=False):
         # self.logger.t4('pixel integrator trible')
@@ -440,7 +440,7 @@ class TelescopeOptics:
             return origin.stamp
         elif mag is not None:
             if origin.ndim > 2:
-                assert origin.ndim - mag.ndim == 1, "input value and mag are not in size as [..., w, g] and [..., 1]"
+                assert origin.ndim - mag.ndim == 1, "input value and mag are not in size as [..., w, h] and [..., 1]"
                 mag = mag.unsqueeze(-1)
             elif origin.ndim == 2:
                 pass
