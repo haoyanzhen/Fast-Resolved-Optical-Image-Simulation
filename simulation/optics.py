@@ -328,8 +328,9 @@ class TelescopeOptics:
             return pixel_integral
         else:
             return newstamp
-
-    def check_device_pixel_taylor_integrator(self, obj: Mockobject, stamp):
+    
+    """
+    def check_device_pixel_taylor_integrator(self, obj: Mockobject, stamp, opts=None):
         if opts is None:
             opts = self.goptsS
         if opts.device != self.device:
@@ -339,7 +340,7 @@ class TelescopeOptics:
         if stamp.value.device != self.device:
             stamp.to(self.device)
 
-    def core_pixel_taylor_integrator(self, obj: Mockobject, stamp, opts=None):
+    def core_pixel_taylor_integrator(self, obj: Mockobject, stamp, opts, **kwargs):
         x_array = torch.linspace(stamp.x + 0.1, stamp.x + stamp.w - 0.1, stamp.w * 5, device=self.device)
         y_array = torch.linspace(stamp.y + 0.1, stamp.y + stamp.h - 0.1, stamp.h * 5, device=self.device)
         x_array,y_array = torch.meshgrid(x_array, y_array, indexing='xy')
@@ -380,8 +381,9 @@ class TelescopeOptics:
         # newstamp = Stamp(pixel_integral, stamp.x, stamp.y)
 
         return pixel_integral
-
-    def pixel_integrator_trible(self, obj, stamp, method='taylor', opts=None, withmag=True, obj_load_stamp=False, output_value=False):
+    """
+    
+    def pixel_integrator_trible(self, obj, stamp, method='taylor', opts=None, withmag=True, obj_load_stamp=False, output_value=False, ifcore=False):
         # self.logger.t4('pixel integrator trible')
         if opts is None:
             opts = self.goptsT
@@ -393,6 +395,10 @@ class TelescopeOptics:
             # opts = self.initial_psf()
         opts1, opts2, opts3 = opts.reshape(3, -1)
         if method == 'taylor':
+            # if ifcore:
+            #     integrator = self.core_pixel_taylor_integrator
+            # else:
+            #     integrator = self.pixel_taylor_integrator
             integrator = self.pixel_taylor_integrator
         elif method == 'scipy':
             integrator = self.pixel_scipy_integrator

@@ -81,7 +81,7 @@ if __name__ == '__main__':
     print("CPU timings: ", np.mean(timings_cpu))
     print("CUDA timings: ", np.mean(timings_cuda))
 
-    # result in 143 server:
+    # result in A100:
     # batchsize=1
     # single star: CPU timings:  4.10 ms,   CUDA timings:  5.68 ms
     # double star: CPU timings:  6.01 ms,   CUDA timings:  5.80 ms
@@ -89,7 +89,7 @@ if __name__ == '__main__':
     # 100 stars:   CPU timings:  32.18 ms,  CUDA timings:  5.90 ms
     # 1000 stars:  CPU timings:  352.32 ms, CUDA timings:  11.01 ms
 
-    # result in 4070TS:
+    # result in RTX4070ST:
     # 100 star 1   batchsize:   CPU timings: 29.25 ms,   CUDA timings: 4.83 ms
     # 500 star 1   batchsize:   CPU timings: 149.7 ms,   CUDA timings: 7.60 ms
     # 100 star 10  batchsize:   CPU timings: 362.4 ms,   CUDA timings: 19.2 ms
