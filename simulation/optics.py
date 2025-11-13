@@ -329,7 +329,6 @@ class TelescopeOptics:
         else:
             return newstamp
     
-    
     def check_device_pixel_taylor_integrator(self, obj: Mockobject, stamp, opts=None):
         if opts is None:
             opts = self.goptsS
