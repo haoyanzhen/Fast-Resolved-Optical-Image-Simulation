@@ -41,6 +41,58 @@ $$\frac{FWHM}{l}=2\sqrt{2\ln2}\cdot\frac{\sigma}{l} > 2\sqrt{2\ln2}\cdot\frac{6}
 $$\frac{FWHM}{l} > 2\sqrt{2\ln2}\cdot\frac{2}{\pi} \approx 1.499$$
 这是符合大多数照相底片设计的情况。
 
+## FFT for integral in pixel
+
+早期推导：
+
+$F\{c\} = -\frac{exp(-i\omega_xm-i\omega_yn)}{\omega_x\omega_y}(e^{-i\omega_x}-1)(e^{-i\omega_y}-1)$
+
+$F\{g\} = A2\pi\sigma_x\sigma_y exp(-i\omega_x\mu_x-\frac{1}{2}\sigma_x^2\omega_x^2-i\omega_y\mu_y-\frac{1}{2}\sigma_y^2\omega_y^2)$
+
+$F\{I\} = F\{c\}F\{g\} = -\frac{A2\pi\sigma_x\sigma_y e^{-i\omega_xm-i\omega_yn}}{\omega_x\omega_y}(e^{-i\omega_x}-1)(e^{-i\omega_y}-1)exp(-i\omega_x\mu_x-\frac{1}{2}\sigma_x^2\omega_x^2-i\omega_y\mu_y-\frac{1}{2}\sigma_y^2\omega_y^2)$
+
+---
+
+在光学CCD成像中，或许可以将理想光学成像过程视为PSF函数与像素二元矩形函数的卷积。
+其中矩形函数$c_{mn}(x,y)$表示第m行第n列个像素随xy分布的强度：
+
+$$c_{mn}(x,y) = \begin{cases}
+& 1, x\in[m, m+1], y\in[n,n+1]; m,n\in[0,N-1]\\
+& 0, otherwise
+\end{cases}$$
+
+像素矩形函数在CCD上构成一个阵列：
+
+$$\mathbb{C}=\begin{bmatrix}
+&c_{00}, &c_{10}, &\cdots, &c_{m0}\\
+&c_{01}, &c_{11}, &\cdots, &c_{m1}\\
+&\vdots &\ddots&&\vdots\\
+&c_{0n}, &c_{1n}, &\cdots, &c_{mn}
+\end{bmatrix}$$
+
+其中对于每个$c_{mn}$，其傅里叶变换为：
+$$F_c(\omega_x,\omega_y)=\cal{F\{c_{mn}\}} = \int_{-\infty}^{\infty}\int_{-\infty}^{\infty}c_{mn}(x,y)e^{-i\omega_x x}e^{-i\omega_y y}dxdy$$
+
+由于卷积定理$$h=f*g=\cal{F^{-1}}\{\cal{F}\{f\}\cdot\cal{F}\{g\}\}=\cal{F^{-1}}\{\rm F\cdot G\}=\cal{F^{-1}} \{\rm H\}$$
+其中$$h(t)=\int f(\tau)\cdot g(t-\tau)d\tau$$
+$$F(w)=\cal{F}\{f\}=\int_{-\infty}^{\infty}f(t)e^{-iwt}dt$$
+$$G(w)=\cal{F}\{g\}=\int_{-\infty}^{\infty}g(t)e^{-iwt}dt$$
+$$H(w)=F(w)\cdot G(w)=\int_{-\infty}^{\infty}f(t)e^{-iwt}dt \int_{-\infty}^{\infty}g(t)e^{-iwt}dt$$
+
+对于像素矩形函数$c(m,n)$和高斯函数$g(x,y)$，其最终的像素分布可写为
+
+$$h_{mn}=\int_{-\infty}^{\infty}\int_{-\infty}^{\infty} c_{mn}(x,y)\cdot g(x,y)dxdy = \int_n^{n+1}\int_m^{m+1} g(x,y) dxdy$$
+$$\mathbb{H}=\begin{bmatrix}
+    &h_{00}, &h_{10}, &\cdots, &h_{m0}\\
+    &h_{01}, &h_{11}, &\cdots, &h_{m1}\\
+    &\vdots, &\ddots, &&\vdots\\
+    &h_{0n}, &\cdots, &&h_{mn}
+\end{bmatrix}$$
+
+问题记录：
+1. 对每个$h_{mn}$，可否写成卷积形式，以利用卷积定理？假设令$$h_{mn}^*(\xi,\eta)=g*c=\int_{-\infty}^{\infty}\int_{-\infty}^{\infty} g(x,y) \cdot c_{mn}(\xi-x,\eta-y) dxdy$$此时:$$h_{mn}=h_{mn}^*(2m+1, 2n+1)=\int_{-\infty}^{\infty}\int_{-\infty}^{\infty} g(x,y) \cdot c_{mn}(2m+1-x,2n+1-y) dxdy=\int_n^{n+1}\int_m^{m+1} g(x,y) dxdy$$
+2. 可否同时对$h_{mn}$做计算以得到$\mathbb{H}$？
+
 ## sample of linearly probability function
 
 Use CDF method:
