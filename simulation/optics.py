@@ -12,6 +12,8 @@ import h5py
 import re
 from typing import overload
 import warnings
+from torch import erf
+import math
 
 
 os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE"
@@ -329,16 +331,6 @@ class TelescopeOptics:
         else:
             return newstamp
     
-    def check_device_pixel_taylor_integrator(self, obj: Mockobject, stamp, opts=None):
-        if opts is None:
-            opts = self.goptsS
-        if opts.device != self.device:
-            opts = opts.to(self.device)
-        if obj.device != self.device:
-            obj.to(self.device)
-        if stamp.value.device != self.device:
-            stamp.to(self.device)
-
     def core_pixel_taylor_integrator(self, obj: Mockobject, stamp, opts, **kwargs):
         x_array = torch.linspace(stamp.x + 0.1, stamp.x + stamp.w - 0.1, stamp.w * 5, device=self.device)
         y_array = torch.linspace(stamp.y + 0.1, stamp.y + stamp.h - 0.1, stamp.h * 5, device=self.device)
@@ -381,7 +373,83 @@ class TelescopeOptics:
 
         return pixel_integral
     
-    
+    def core_pixel_fft_integrator(self, obj: Mockobject, stamp: Stamp, opts, oversample=32, psf_func=gaussian2D_s2xt, withmag=True, **kwargs):
+        h, w = stamp.h, stamp.w
+        
+        # 超分采样
+        h_super, w_super = h * oversample, w * oversample
+        
+        # PSF
+        grid_offset = 0.5  # 超分采样中心偏移到超分像素中心
+        a, mu1, mu2, sigma1, sigma2 = opts
+        a = a / oversample**2
+        mu1 = (obj.x - 128.5 + mu1) * oversample - grid_offset
+        mu2 = (obj.y - 128.5 + mu2) * oversample - grid_offset
+        mu1 = mu1.unsqueeze(-1)
+        mu2 = mu2.unsqueeze(-1)
+        sigma1 = sigma1 * oversample
+        sigma2 = sigma2 * oversample
+        xx_super, yy_super = torch.meshgrid(torch.arange(w_super), torch.arange(h_super), indexing='xy')
+        psf_super = psf_func(xx_super, yy_super, *(a, mu1, mu2, sigma1, sigma2))
+        
+        # pixel
+        pi = torch.zeros((h_super, w_super))
+        pcy_super, pcx_super = h_super // 2, w_super // 2
+        hw = oversample // 2
+        pi[pcy_super - hw : pcy_super + hw + oversample%2, pcx_super - hw : pcx_super + hw + oversample%2] = 1.0
+        
+        # fft-multipy-ifft
+        fft_g = torch.fft.fft2(psf_super)
+        fft_p = torch.fft.fft2(torch.fft.ifftshift(pi))
+        S_spatial = torch.fft.ifft2(fft_g * fft_p).real
+        
+        # downsample
+        start_idx = oversample // 2 - (1 if oversample % 2 == 0 else 0)
+        ccd_output = S_spatial[..., start_idx::oversample, start_idx::oversample]
+        pixel_image = ccd_output[..., :h, :w]
+        if withmag:
+            pixel_image = self.paint_with_mag(origin=pixel_image, mag=obj.mag)
+        return pixel_image
+
+    def core_pixel_erf_integrator(self, obj: Mockobject, stamp: Stamp, opts=None, withmag=True, **kwargs):
+        h, w = stamp.h, stamp.w
+        A, mu_x, mu_y, sigma_x, sigma_y = opts
+        x_edges = torch.arange(0, w + 1)
+        y_edges = torch.arange(0, h + 1)
+        mu_x = obj.x - 128.5 + mu_x
+        mu_y = obj.y - 128.5 + mu_y
+        
+        erf_x = erf((x_edges - mu_x) / (math.sqrt(2) * sigma_x))
+        erf_y = erf((y_edges - mu_y) / (math.sqrt(2) * sigma_y))
+        
+        diff_x = torch.diff(erf_x, dim=-1)  # shape: (nobjs, W)
+        diff_y = torch.diff(erf_y, dim=-1)  # shape: (nobjs, H)
+        images_broadcast = A * sigma_x * sigma_y * math.pi / 2 * diff_y.unsqueeze(-1) * diff_x.unsqueeze(-2)
+
+        if withmag:
+            images_broadcast = self.paint_with_mag(images_broadcast, obj.mag)
+        return images_broadcast
+
+    def pixel_fft_integrator(self, obj: Mockobject, stamp: Stamp, opts=None, oversample=32, psf_func=gaussian2D_s2xt, withmag=True, obj_load_stamp=False, output_value=False):
+        image = self.core_pixel_fft_integrator(obj, stamp, opts, oversample, psf_func, withmag)
+        result_stamp = Stamp(image, stamp.x, stamp.y)
+        if obj_load_stamp:
+            obj.load_stamp(result_stamp)
+        if output_value:
+            return image
+        else:
+            return result_stamp
+
+    def pixel_erf_integrator(self, obj: Mockobject, stamp: Stamp, opts=None, withmag=True, obj_load_stamp=False, output_value=False):
+        image = self.core_pixel_erf_integrator(obj, stamp, opts, withmag)
+        result_stamp = Stamp(image, stamp.x, stamp.y)
+        if obj_load_stamp:
+            obj.load_stamp(result_stamp)
+        if output_value:
+            return image
+        else:
+            return result_stamp
+
     def pixel_integrator_trible(self, obj, stamp, method='taylor', opts=None, withmag=True, obj_load_stamp=False, output_value=False, ifcore=False):
         # self.logger.t4('pixel integrator trible')
         if opts is None:
@@ -401,6 +469,10 @@ class TelescopeOptics:
             # integrator = self.pixel_taylor_integrator
         elif method == 'scipy':
             integrator = self.pixel_scipy_integrator
+        elif method == 'fft':
+            integrator = self.core_pixel_fft_integrator
+        elif method == 'erf':
+            integrator = self.core_pixel_erf_integrator
         else:
             if self.logger:
                 self.logger.error('method should be \'taylor\' or \'scipy\'.')
