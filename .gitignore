@@ -7,7 +7,8 @@ simulation/data/log/
 simulation/data/output/
 simulation/data/psf/
 simulation/data/temp/
-!simulation/data/output/output.log
+# !simulation/data/output/output.log
+simulation/*.log
 rsync.sh
 
 # mac file
