@@ -13,7 +13,6 @@ import time
 from typing import List, Dict, Tuple
 import pickle
 
-
 def benchmark_stampsize_performance():
     """测试不同stamp尺寸下的性能"""
     # 测试配置
@@ -65,6 +64,11 @@ def benchmark_stampsize_performance():
         
         for method, device in available_configs:
             config_name = f"{method}-{device}"
+            
+            # 检查是否跳过fft-cuda的大尺寸测试
+            if method == 'fft' and device == 'cuda' and stamp_size in [64, 128]:
+                print(f"  跳过 {config_name} (stamp_size={stamp_size}，显存不足)")
+                continue
             
             if config_name not in scaling_results:
                 scaling_results[config_name] = {'stamp_sizes': [], 'times': []}
@@ -127,7 +131,7 @@ def benchmark_stampsize_performance():
 def plot_stampsize_performance(scaling_results):
     """绘制stamp尺寸性能趋势图"""
     # 绘制趋势图
-    fig, ax = plt.subplots(1, 2, figsize=(16, 6))
+    fig, ax = plt.subplots(figsize=(12, 8))
     
     # 颜色和线型
     colors = {
@@ -154,6 +158,11 @@ def plot_stampsize_performance(scaling_results):
             
         stamp_sizes = scaling_results[config_name]['stamp_sizes']
         times = scaling_results[config_name]['times']
+        
+        # 检查是否有数据
+        if not stamp_sizes or not times:
+            print(f"警告: {config_name} 没有有效数据，跳过绘图")
+            continue
         
         # 排序
         sorted_indices = np.argsort(stamp_sizes)
@@ -191,43 +200,59 @@ def plot_stampsize_performance(scaling_results):
         stamp_sizes = scaling_results[config_name]['stamp_sizes']
         times = scaling_results[config_name]['times']
         
-        if len(stamp_sizes) > 1:
-            # 计算从最小到最大的缩放因子
-            min_time = min(times)
-            max_time = max(times)
-            min_size = stamp_sizes[times.index(min_time)]
-            max_size = stamp_sizes[times.index(max_time)]
-            scaling_factor = max_time / min_time if min_time > 0 else 0
-            
-            time_unit = "ms/star" if method not in ['scipy', 'galsim'] else "ms"
-            
-            print(f"\n{config_name}:")
-            print(f"  最小时间: {min_time:.4f} {time_unit} (size={min_size})")
-            print(f"  最大时间: {max_time:.4f} {time_unit} (size={max_size})")
-            print(f"  缩放因子: {scaling_factor:.2f}x")
-            
-            # 计算复杂度趋势
-            if scaling_factor < 4:  # 小于尺寸增长的平方
-                print(f"  复杂度: 亚线性增长")
-            elif scaling_factor < 16:  # 接近尺寸增长的平方
-                print(f"  复杂度: 接近平方增长")
-            else:  # 大于尺寸增长的平方
-                print(f"  复杂度: 超平方增长")
+        # 检查是否有足够数据
+        if len(stamp_sizes) < 2:
+            print(f"\n{config_name}: 数据不足，无法分析缩放特性")
+            continue
+        
+        # 计算从最小到最大的缩放因子
+        min_time = min(times)
+        max_time = max(times)
+        min_size = stamp_sizes[times.index(min_time)]
+        max_size = stamp_sizes[times.index(max_time)]
+        scaling_factor = max_time / min_time if min_time > 0 else 0
+        
+        time_unit = "ms/star" if method not in ['scipy', 'galsim'] else "ms"
+        
+        print(f"\n{config_name}:")
+        print(f"  最小时间: {min_time:.4f} {time_unit} (size={min_size})")
+        print(f"  最大时间: {max_time:.4f} {time_unit} (size={max_size})")
+        print(f"  缩放因子: {scaling_factor:.2f}x")
+        
+        # 计算复杂度趋势
+        if scaling_factor < 4:  # 小于尺寸增长的平方
+            print(f"  复杂度: 亚线性增长")
+        elif scaling_factor < 16:  # 接近尺寸增长的平方
+            print(f"  复杂度: 接近平方增长")
+        else:  # 大于尺寸增长的平方
+            print(f"  复杂度: 超平方增长")
     
     return fig
-
 
 if __name__ == '__main__':
     # 运行stamp尺寸性能测试
     results = benchmark_stampsize_performance()
+    
+    # 打印测试完成信息
+    print("\n" + "="*80)
+    print("测试完成")
+    print("="*80)
+    
+    # 显示实际测试的配置和尺寸
+    print("实际测试的配置:")
+    for config_name in sorted(results.keys()):
+        sizes = results[config_name]['stamp_sizes']
+        print(f"  {config_name}: stamp_sizes={sizes}")
+    
+    # 绘制图表
     fig = plot_stampsize_performance(results)
-
+    
     # 保存结果
     pickle_filename = f"./stamp_size_results.pkl"
     with open(pickle_filename, 'wb') as f:
         pickle.dump(results, f)
-    print(f"完整结果已保存至pickle文件: {pickle_filename}")
-
+    print(f"\n完整结果已保存至pickle文件: {pickle_filename}")
+    
     # 保存图像
     plot_filename = f"./stamp_size_performance_figure.png"
     plt.savefig(plot_filename, dpi=300, bbox_inches='tight')
