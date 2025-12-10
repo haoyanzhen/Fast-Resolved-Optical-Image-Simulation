@@ -1,6 +1,6 @@
 import torch
-from simulation.config import *
-from simulation._utils import Stamp
+from .config import *
+from ._utils import Stamp
 from typing import overload
 
 

@@ -1,20 +1,33 @@
 from setuptools import setup, find_packages
 
 setup(
-    name='crowdedfield',
-    version='0.0',
-    description='Setting up crowded field analyse code',
-    author='Haoyanzhen',
-    author_email='haoyanzhen@shao.ac.cn',
-    url='',
-    packages=find_packages(include=['simulation']),
-    install_requires=[
-        'astropy>=5.1.1',
-        'numpy>=1.23.5',
-        'pandas>=1.5.1',
-        'scipy>=1.11.3',
-        'torch>=2.1.2',
+    name="frois",
+    version="2.0",
+    description="fast resolved optical image simulation",
+    long_description=open("README.md", encoding="utf-8").read(),
+    long_description_content_type="text/markdown",
+    author="Hao Yan-Zhen",
+    author_email="haoyanzhen@shao.ac.cn",
+    url="https://github.com/haoyanzhen/Fast-Resolved-Optical-Image-Simulation",
+    license="MIT",
+
+    packages=find_packages(where="src"),
+    package_dir={"": "src"},
+
+    python_requires=">=3.8",
+
+    install_requires = [
+        "astropy",
+        "h5py",
+        "numpy",
+        "pandas",
+        "scipy",
+        "torch",
     ],
-    setup_requires=['pytest-runner', 'flake8'],
-    package_data={'simulation': ['simulation/data/gaussian_fitting/*']}
+
+    classifiers=[
+        "Programming Language :: Python :: 3",
+        "License :: OSI Approved :: MIT License",
+        "Operating System :: OS Independent",
+    ],
 )

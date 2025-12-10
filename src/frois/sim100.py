@@ -1,12 +1,10 @@
 import torch
 from os import path
-import sys
-sys.path.append(path.dirname(path.dirname(path.abspath(__file__))))
-from simulation._utils import *
-from simulation.object import Star, StarList
-from simulation.config import *
-from simulation.optics import TelescopeOptics
-from simulation.chip import CCDchip
+from ._utils import *
+from .object import Star, StarList
+from .config import *
+from .optics import TelescopeOptics
+from .chip import CCDchip
 
 
 def main():

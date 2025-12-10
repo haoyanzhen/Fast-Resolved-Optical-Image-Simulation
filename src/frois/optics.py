@@ -4,9 +4,9 @@ import pandas as pd
 import numpy as np
 from scipy.optimize import curve_fit
 from scipy.integrate import quad, dblquad
-from simulation._utils import *
-from simulation.config import CHIP_SIM, FILE_DIR
-from simulation.object import *
+from ._utils import *
+from .config import CHIP_SIM, FILE_DIR
+from .object import *
 import os
 import h5py
 import re
@@ -220,6 +220,20 @@ class TelescopeOptics:
             else:
                 return opts
     
+    def load_gopts(self, gopts, full_exposure_mag):
+        if len(gopts) == 5:
+            self.goptsS = gopts.float() if torch.is_tensor(gopts) else torch.tensor(gopts).float()
+            self.goptsS[1:3] = self.goptsS[1:3] + 128.5
+            self.standard_flux = standard_flux(self.goptsS, full_exposure_mag)
+        elif len(gopts) == 15:
+            self.goptsT = gopts.float() if torch.is_tensor(gopts) else torch.tensor(gopts).float()
+            self.goptsT[1::5] = self.goptsT[1::5] + 128.5
+            self.goptsT[2::5] = self.goptsT[2::5] + 128.5
+            self.standard_flux = standard_flux(self.goptsT, full_exposure_mag)
+        else:
+            raise ValueError("gopts should have length of 5 or 15, sperately meaning single & trible gaussian function. [A, mu_x, mu_y, sigma_x, sigma_y]")
+        return print("load gaussian opts success.")
+
     def pixel_scipy_integrator(self, obj, stamp, opts=None, withmag=True, obj_load_stamp=False, output_value=False):
         if opts is None:
             opts = self.goptsS
@@ -431,6 +445,7 @@ class TelescopeOptics:
         return images_broadcast
 
     def pixel_fft_integrator(self, obj: Mockobject, stamp: Stamp, opts=None, oversample=32, psf_func=gaussian2D_s2xt, withmag=True, obj_load_stamp=False, output_value=False):
+        opts = opts if opts is not None else self.goptsS
         image = self.core_pixel_fft_integrator(obj, stamp, opts, oversample, psf_func, withmag)
         result_stamp = Stamp(image, stamp.x, stamp.y)
         if obj_load_stamp:
@@ -441,6 +456,7 @@ class TelescopeOptics:
             return result_stamp
 
     def pixel_erf_integrator(self, obj: Mockobject, stamp: Stamp, opts=None, withmag=True, obj_load_stamp=False, output_value=False):
+        opts = opts if opts is not None else self.goptsS
         image = self.core_pixel_erf_integrator(obj, stamp, opts, withmag)
         result_stamp = Stamp(image, stamp.x, stamp.y)
         if obj_load_stamp:

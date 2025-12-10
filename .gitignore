@@ -1,5 +1,4 @@
 # self defined
-detection/data
 simulation/data/
 simulation/data/gaussian_fitting/
 simulation/data/image_archive/
@@ -9,7 +8,6 @@ simulation/data/psf/
 simulation/data/temp/
 # !simulation/data/output/output.log
 simulation/*.log
-rsync.sh
 
 # mac file
 *.DS_Store

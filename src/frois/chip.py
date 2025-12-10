@@ -1,7 +1,7 @@
 import torch
-from simulation.config import *
-from simulation.object import Mockobject
-from simulation._utils import Stamp, Logger
+from .config import *
+from .object import Mockobject
+from ._utils import Stamp, Logger
 
 
 class CCDchip(object):

@@ -1,7 +1,7 @@
 import numpy as np
 import torch
 import os
-from simulation.config import *
+from .config import *
 
 
 #############################
@@ -281,7 +281,7 @@ def s2hms(second):
 # calibration function
 #############################
 # standard flux
-def standard_flux(opts):
+def standard_flux(opts, full_exposure_mag=18):
     if isinstance(opts, np.ndarray):
         opts = np.copy(opts)
     elif isinstance(opts, torch.Tensor):
@@ -298,7 +298,7 @@ def standard_flux(opts):
         flux, _ = dblquad(gaussian2D_tirblex, 0, 1, 0, 1, opts)
 
     # 将18等星位于像素中心时的像素值定为65535， 并将标准流量值定在0等星
-    standard_flux_magnumber = (65535/flux) * 10 **(18/2.5)
+    standard_flux_magnumber = (65535/flux) * 10 **(full_exposure_mag/2.5)
     return standard_flux_magnumber
 
 # turn mag metrix to flux metrix
