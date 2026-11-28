@@ -1,6 +1,6 @@
 import torch
 from .config import *
-from .object import Mockobject
+from .object import Mockobject, StarList
 from ._utils import Stamp, Logger
 
 
@@ -156,8 +156,11 @@ class CCDchip(object):
                     stamps.append(obj.stamp)
                 # combine all objs and bg to one chip
                 self.to_one_chip(stamps)
-        if type(objs) == Mockobject:
-            self.to_one_chip(objs.stamp)
+        elif type(objs) == StarList:
+            self.to_one_chip([Stamp(objs.cal_images(), objs.stamp.x, objs.stamp.y)])
+        elif isinstance(objs, Mockobject) and not isinstance(objs, StarList):
+            self.to_one_chip([objs.stamp])
+
         # handle with bg
         if self.eff_options['background']:
             self.background()
