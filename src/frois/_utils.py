@@ -25,7 +25,8 @@ class Stamp:
         self.loc = (x, y)
         if data.ndim == 3:
             self.len = data.shape[0]
-        w, h = data.shape[-2:]
+        # Tensor axes are (y, x); geometric dimensions are (width, height).
+        h, w = data.shape[-2:]
         self.w = w
         self.h = h
         self.shape = (w, h)
