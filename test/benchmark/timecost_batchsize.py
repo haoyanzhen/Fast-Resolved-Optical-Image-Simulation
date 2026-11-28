@@ -1,13 +1,11 @@
+import os
 import numpy as np
 import matplotlib.pyplot as plt
 import torch
 import sys
-sys.path.append('/home/haoyanzhen/work/crowdedfield')
-sys.path.append('e:\work\crowdedfield')
-from simulation.optics import TelescopeOptics
-from simulation.object import Star, Mockobject, StarList, StarBatch
-from simulation._utils import Stamp, standard_flux
-from detection._utils import totalflux2mag, imshow_residual_matrix
+from frois.optics import TelescopeOptics
+from frois.object import Star, Mockobject, StarList, StarBatch
+from frois._utils import Stamp, standard_flux
 import math
 import time
 from typing import List, Dict, Tuple
@@ -17,10 +15,10 @@ def benchmark_batchsize_performance():
     # 测试配置
     test_configs = [
         ('taylor', 'cpu'),
-        ('taylor', 'cuda'),
         ('fft', 'cpu'),
-        ('fft', 'cuda'),
         ('erf', 'cpu'),
+        ('taylor', 'cuda'),
+        ('fft', 'cuda'),
         ('erf', 'cuda'),
     ]
     
@@ -48,7 +46,7 @@ def benchmark_batchsize_performance():
         stamp = Stamp((16, 16))
         starlist = StarList(torch.rand(n_list, 3) * torch.tensor([*stamp.shape, 8]) + torch.tensor([0, 0, 18]))
         toptic = TelescopeOptics()
-        toptic.initial_psf()
+        toptic.initial_psf(opts_file=os.environ.get("FROIS_PSF_FIT"))
         
         for method, device in available_configs:
             config_name = f"{method}-{device}"
@@ -57,23 +55,40 @@ def benchmark_batchsize_performance():
                 scaling_results[config_name] = {'n_list': [], 'times': []}
             
             # 设置设备
+            torch.cuda.empty_cache()  # 清空缓存
             torch.set_default_device(device)
             starlist.to(device)
             stamp.to(device)
             toptic.device = device
             toptic.goptsT = toptic.goptsT.to(device)
+            is_cuda = (device == 'cuda')
             
             # 预热运行
-            for _ in range(3):
+            for _ in range(20):
                 _ = toptic.pixel_integrator_trible(starlist, stamp, method=method)
             
+            if is_cuda:
+                torch.cuda.synchronize()  # 确保预热任务全部完成
+
             # 执行测试
             times = []
             for i in range(n_runs):
-                start_time = time.perf_counter()
-                _ = toptic.pixel_integrator_trible(starlist, stamp, method=method, output_value=True)
-                elapsed = (time.perf_counter() - start_time) * 1000 / n_list  # 每星平均时间
-                times.append(elapsed)
+                if is_cuda:
+                    # GPU 计时
+                    starter, ender = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+                    starter.record()
+                    _ = toptic.pixel_integrator_trible(starlist, stamp, method=method, output_value=True)
+                    ender.record()
+                    torch.cuda.synchronize()  # 强制同步
+                    elapsed = starter.elapsed_time(ender)
+                    times.append(elapsed / n_list)  # 每星平均时间
+
+                else:
+                    # CPU 计时
+                    start_time = time.perf_counter()
+                    _ = toptic.pixel_integrator_trible(starlist, stamp, method=method, output_value=True)
+                    elapsed = (time.perf_counter() - start_time) * 1000   # 转化为ms
+                    times.append(elapsed / n_list)
             
             # 计算平均时间
             avg_time = np.mean(times)
@@ -128,7 +143,7 @@ def plot_scaling_performance(scaling_results):
         
         # 添加数据点标签
         for i, (x, y) in enumerate(zip(n_list_sorted, times_sorted)):
-            ax.text(x, y, f'{y:.3f}', 
+            ax.text(x, y, f'{y:.4f}',
                     fontsize=12, ha='center', va='bottom')
     
     # 设置图表属性
@@ -171,8 +186,11 @@ def plot_scaling_performance(scaling_results):
             else:
                 print(f"  特性: 较差的缩放性 (时间随星数增加明显)")
 
+    return fig
+
 
 if __name__ == '__main__':
     # 运行缩放性能测试
     results = benchmark_batchsize_performance()
-    plot_scaling_performance(results)
+    fig = plot_scaling_performance(results)
+    fig.savefig('benchmark_batchsize_performance.png', dpi=300)

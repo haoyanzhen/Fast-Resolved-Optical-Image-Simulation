@@ -1,13 +1,12 @@
+"""原有计时基准，使用 --accuracy 检查像素积分精度。"""
+
+import os
 import numpy as np
-import matplotlib.pyplot as plt
 import torch
 import sys
-sys.path.append('/home/haoyanzhen/work/crowdedfield')
-sys.path.append('e:\work\crowdedfield')
-from simulation.optics import TelescopeOptics
-from simulation.object import Star, Mockobject, StarList, StarBatch
-from simulation._utils import Stamp, standard_flux
-from detection._utils import totalflux2mag, imshow_residual_matrix
+from frois.optics import TelescopeOptics
+from frois.object import Star, Mockobject, StarList, StarBatch
+from frois._utils import Stamp, standard_flux
 import math
 import time
 from typing import List, Dict, Tuple
@@ -25,7 +24,7 @@ def benchmark_functions(starlist, stamp, toptic, n_runs=100, n_list=1000):
         n_list: 星表大小
     """
     # 获取PSF参数
-    toptic.initial_psf()
+    toptic.initial_psf(opts_file=os.environ.get("FROIS_PSF_FIT"))
     
     # 创建单星实例用于scipy测试
     obj = Star(starlist.params[0][:2], starlist.params[0][2])
@@ -68,15 +67,17 @@ def benchmark_functions(starlist, stamp, toptic, n_runs=100, n_list=1000):
         print(f"{'='*60}")
         
         # 设置设备
+        torch.cuda.empty_cache()  # 清空缓存
         torch.set_default_device(device)
         starlist.to(device)
         stamp.to(device)
         toptic.device = device
         toptic.goptsT = toptic.goptsT.to(device)
+        is_cuda = (device == 'cuda')
 
         # 预热运行
         print("预热运行...")
-        for _ in range(5):
+        for _ in range(20):
             if method == 'scipy':
                 _ = toptic.pixel_integrator_trible(obj, stamp, method='scipy')
             elif method == 'galsim':
@@ -89,16 +90,26 @@ def benchmark_functions(starlist, stamp, toptic, n_runs=100, n_list=1000):
             else:
                 _ = toptic.pixel_integrator_trible(starlist, stamp, method=method)
         
+        if is_cuda:
+            torch.cuda.synchronize()  # 确保预热任务全部完成
+
         # 执行测试
         times = []
         results_list = []
+
         
         for i in range(n_runs):
-            start_time = time.perf_counter()
+            if is_cuda:
+                # GPU 专用高精度计时，防time只记入CPU指令时间
+                starter, ender = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+                starter.record()
+            else:
+                # CPU 计时
+                t_start = time.perf_counter()
             
             if method == 'scipy':
                 result = toptic.pixel_integrator_trible(obj, stamp, method='scipy', output_value=True)
-                elapsed = (time.perf_counter() - start_time) * 1000  # 单星时间
+                div_factor = 1.0
             elif method == 'galsim':
                 image = galsim.ImageF(*stamp.shape, scale=1)
                 psf = galsim.Gaussian(sigma=1.)
@@ -107,12 +118,22 @@ def benchmark_functions(starlist, stamp, toptic, n_runs=100, n_list=1000):
                 final = galsim.Convolve(star, psf)
                 final.drawImage(image, method='fft', offset=[0.5,0.5])
                 result = torch.tensor(image.array, dtype=torch.float32)
-                elapsed = (time.perf_counter() - start_time) * 1000  # 单星时间
+                div_factor = 1.0
             else:
                 result = toptic.pixel_integrator_trible(starlist, stamp, method=method, output_value=True)
-                elapsed = (time.perf_counter() - start_time) * 1000 / n_list  # 每星平均时间
+                div_factor = n_list
             
-            times.append(elapsed)
+            if is_cuda:
+                ender.record()
+                torch.cuda.synchronize()  # 强制同步
+                elapsed = starter.elapsed_time(ender)
+            else:
+                t_end = time.perf_counter()
+                elapsed = (t_end - t_start) * 1000  # 转换为 ms
+
+
+            times.append(elapsed / div_factor)  # 每星平均时间
+
             if result is not None:
                 results_list.append(result.cpu())
             
@@ -176,6 +197,8 @@ def benchmark_functions(starlist, stamp, toptic, n_runs=100, n_list=1000):
 
 def plot_speedup_comparison(results: Dict):
     """绘制加速比对比图 - 所有配置一起对比"""
+    import matplotlib.pyplot as plt
+
     # 提取所有配置
     configs = sorted(results.keys())
     if not configs:
@@ -260,34 +283,9 @@ def plot_speedup_comparison(results: Dict):
     # ax.set_xlim(0,2e5)
     
     plt.tight_layout()
-    plt.show()
+    # plt.show()
 
-def plot_error_comparison(results: Dict):
-    """绘制所有有效配置的误差对比图"""
-    # 收集所有有效配置的结果
-    valid_configs = []
-    valid_results = []
-    for config_name in results.keys():
-        if config_name != 'scipy-cpu':
-            valid_configs.append(config_name)
-            if config_name == 'galsim-cpu':
-                valid_results.append(results[config_name]['results'][0])
-            else:
-                valid_results.append(results[config_name]['results'][0][0])
-    
-    # 使用scipy-cpu作为基准
-    baseline_result = results['scipy-cpu']['results'][0]
-    
-    # 调用残差矩阵显示函数
-    imshow_residual_matrix(
-        baseline_result.unsqueeze(0), 
-        torch.stack(valid_results), 
-        coltitles=['scipy-cpu'], 
-        rowtitles=valid_configs, 
-        iferror=True
-    )
-
-    plt.imshow()
+    return fig
 
 def run_comprehensive_benchmark(n_runs=100, n_list=1000):
     """运行全面的基准测试"""
@@ -307,14 +305,18 @@ def run_comprehensive_benchmark(n_runs=100, n_list=1000):
     results = benchmark_functions(starlist, stamp, toptic, n_runs, n_list)
     
     # 绘制加速比对比图
-    plot_speedup_comparison(results)
+    fig1 = plot_speedup_comparison(results)
 
-    # 绘制图像误差对比图
-    plot_error_comparison(results)
+    # 保存
+    fig1.savefig('benchmark_speedup_comparison.png', dpi=300)
     
     return results
 
 
 if __name__ == "__main__":
-    # 运行基准测试
-    results = run_comprehensive_benchmark(n_runs=100, n_list=5000)
+    if sys.argv[1:2] == ["--accuracy"]:
+        from test.benchmark.accuracy import main
+
+        raise SystemExit(main(sys.argv[2:]))
+
+    results = run_comprehensive_benchmark(n_runs=100, n_list=1000)
