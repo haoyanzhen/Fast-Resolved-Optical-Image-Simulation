@@ -25,7 +25,8 @@ class Stamp:
         self.loc = (x, y)
         if data.ndim == 3:
             self.len = data.shape[0]
-        w, h = data.shape[-2:]
+        # Tensor axes are (y, x); geometric dimensions are (width, height).
+        h, w = data.shape[-2:]
         self.w = w
         self.h = h
         self.shape = (w, h)
@@ -33,12 +34,6 @@ class Stamp:
         self.cy = y + h/2
         self.center = (self.cx, self.cy)
         self.area = w * h
-
-    def to(self, device):
-        value = self.value.to(device)
-        x = self.x.to(device)
-        y = self.y.to(device)
-        self.flush(value, x, y)
 
     def overlaparea(self, stamp):
         left = max(self.x, stamp.x)
@@ -71,8 +66,9 @@ class Stamp:
             self.flush(data, left, bottom)
         return Stamp(data, left, bottom)
     
-    def to(self, dtype):
-        self.value = self.value.to(dtype)
+    def to(self, *args, **kwargs):
+        """Move or cast pixels in place and return the tensor as in the legacy API."""
+        self.value = self.value.to(*args, **kwargs)
         return self.value
     
     def copy(self):
