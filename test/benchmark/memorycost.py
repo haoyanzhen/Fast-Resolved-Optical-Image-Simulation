@@ -2,12 +2,9 @@ import numpy as np
 import matplotlib.pyplot as plt
 import torch
 import sys
-sys.path.append('/home/haoyanzhen/work/crowdedfield')
-sys.path.append('e:\work\crowdedfield')
-from simulation.optics import TelescopeOptics
-from simulation.object import Star, Mockobject, StarList, StarBatch
-from simulation._utils import Stamp, standard_flux
-from detection._utils import totalflux2mag, imshow_residual_matrix
+from frois.optics import TelescopeOptics
+from frois.object import Star, Mockobject, StarList, StarBatch
+from frois._utils import Stamp, standard_flux
 import math
 import time
 from typing import List, Dict, Tuple
