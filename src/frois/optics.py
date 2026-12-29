@@ -491,7 +491,7 @@ class TelescopeOptics:
         return renderer
 
     def render_batch(self, renderer, obj, stamp, withmag=True, obj_load_stamp=False):
-        """Render Star or StarList via a prepared fit while preserving native photometry."""
+        """Render Star, StarList or StarBatch, preserving grouping and native photometry."""
         if stamp.value.shape[-2:] != renderer.shape:
             raise ValueError("Stamp size differs from prepared renderer")
         # Subtract before reducing precision: a small offset can vanish at CCD scale.
@@ -502,7 +502,9 @@ class TelescopeOptics:
             flux = flux * (self.standard_flux / (10 ** (obj.mag.reshape(-1) / 2.5)))
         stars = torch.stack((x, y, flux), dim=1).to(renderer.device, renderer.dtype)
         values = renderer(stars)
-        if obj.x.ndim == 0:
+        if isinstance(obj, StarBatch):
+            values = values.reshape(obj.nimg, obj.nstar, *renderer.shape)
+        elif obj.x.ndim == 0:
             values = values[0]
         result = Stamp(values, stamp.x, stamp.y)
         if obj_load_stamp:
