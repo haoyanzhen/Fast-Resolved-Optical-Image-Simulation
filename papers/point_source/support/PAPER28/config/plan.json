@@ -1,0 +1,1 @@
+{"batches":[1,8,32,128,512,1000,2500,5000,8192,10000,12288,16384],"periods":{"fft_xy":26,"fft_2d":26,"jax":27},"band":3,"subpixels":2,"stars_seed":20261118,"epsilon":1e-5,"memory_warmup":2,"torch_memory_samples":7,"jax_memory_samples":3,"kernel_warmup":2,"kernel_samples":7,"max_gib":38}

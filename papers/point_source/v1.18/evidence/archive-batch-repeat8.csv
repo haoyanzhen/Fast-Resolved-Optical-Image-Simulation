@@ -1,0 +1,2 @@
+batch,templates,build_us_star,lookup_us_star,direct_us_star,prediction_ratio,approx_b_eq_d_ratio,observed_lower_ratio,observed_upper_ratio,cross_resolution_ratio,lower_stars,upper_stars,resolution_stars,measured_status,max_tested_stars,prediction_build_s,observed_build_s
+8,4194304,46.71672763850721,11.174174142070115,45.49320146907121,1.3612485923152025,1.3143886142899173,1.3612747192382812,1.374887466430664,0.013612747192382812,5709600,5766696,57096,crossed,5766696,195.94415760110132,196.10537661705166

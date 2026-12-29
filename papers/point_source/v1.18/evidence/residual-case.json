@@ -1,0 +1,14 @@
+{
+  "case": 6,
+  "selection": "nearest holdout star to geometric image center",
+  "star": [
+    7.958551566177862,
+    7.8477002135845835,
+    1.0
+  ],
+  "peak_quantiles": [
+    2.0255382389412064e-07,
+    3.275693633031107e-07,
+    4.1819790492982337e-07
+  ]
+}

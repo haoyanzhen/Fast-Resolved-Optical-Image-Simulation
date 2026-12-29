@@ -1,0 +1,637 @@
+{
+  "backend": "cuda",
+  "engine": "torch",
+  "engine_version": "2.13.0+cu132",
+  "host": "shao-NF5280M6",
+  "affinity": [
+    12
+  ],
+  "seed": 20261118,
+  "fit_sha256": "781607966b28298f7f5830747283395332fc074d71cee14bea767dc18e6c02c0",
+  "shape": [
+    16,
+    16
+  ],
+  "warmups": 2,
+  "samples": 7,
+  "nvtx": true,
+  "rows": [
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_2d",
+      "batch": 1,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        1.195776,
+        4.240524,
+        1.192939,
+        1.177315,
+        4.240775,
+        1.183394,
+        4.22819
+      ],
+      "peak_error": 5.070773811382263e-07,
+      "flux_error": 1.3072083453976063e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 231424,
+      "peak_reserved_bytes": 2097152
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_2d",
+      "batch": 8,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        1.196748,
+        1.189631,
+        1.187472,
+        1.18151,
+        1.197396,
+        1.344343,
+        1.185659
+      ],
+      "peak_error": 5.476188872669156e-07,
+      "flux_error": 1.3072083453976063e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 882688,
+      "peak_reserved_bytes": 2097152
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_2d",
+      "batch": 32,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        1.200414,
+        1.188556,
+        1.183503,
+        1.220479,
+        1.189029,
+        1.187596,
+        1.179842
+      ],
+      "peak_error": 5.070773811382263e-07,
+      "flux_error": 1.500192713300485e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 3278848,
+      "peak_reserved_bytes": 23068672
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_2d",
+      "batch": 128,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        1.203214,
+        1.201714,
+        1.198233,
+        1.196472,
+        1.200094,
+        1.189616,
+        1.191229
+      ],
+      "peak_error": 5.070773811382263e-07,
+      "flux_error": 1.3072083453976063e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 12865536,
+      "peak_reserved_bytes": 25165824
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_2d",
+      "batch": 512,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        1.237442,
+        1.249162,
+        1.265308,
+        1.250794,
+        1.244131,
+        1.258374,
+        1.254787
+      ],
+      "peak_error": 5.835752362962336e-07,
+      "flux_error": 1.432183668371231e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 51213312,
+      "peak_reserved_bytes": 52428800
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_2d",
+      "batch": 1000,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        1.350864,
+        1.385674,
+        1.368559,
+        1.366335,
+        1.362706,
+        1.388011,
+        1.353946
+      ],
+      "peak_error": 5.070773811382263e-07,
+      "flux_error": 1.3072083453976063e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 100537344,
+      "peak_reserved_bytes": 104857600
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_2d",
+      "batch": 2500,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        1.701044,
+        1.72514,
+        1.723279,
+        1.726388,
+        1.713854,
+        1.716927,
+        1.72923
+      ],
+      "peak_error": 5.070773811382263e-07,
+      "flux_error": 1.3072083453976063e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 249972736,
+      "peak_reserved_bytes": 270532608
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_2d",
+      "batch": 5000,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        2.277536,
+        2.308289,
+        2.310602,
+        2.321028,
+        2.299812,
+        2.29815,
+        2.302443
+      ],
+      "peak_error": 5.663034392978127e-07,
+      "flux_error": 1.3852700551563334e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 500714496,
+      "peak_reserved_bytes": 515899392
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_2d",
+      "batch": 8192,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        3.030928,
+        3.039571,
+        3.038412,
+        3.035717,
+        3.054976,
+        3.037289,
+        3.063652
+      ],
+      "peak_error": 5.070773811382263e-07,
+      "flux_error": 1.497929764503829e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 818168832,
+      "peak_reserved_bytes": 828375040
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_2d",
+      "batch": 10000,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        3.43474,
+        3.448668,
+        3.461413,
+        3.453155,
+        3.456625,
+        3.452135,
+        3.459372
+      ],
+      "peak_error": 5.070773811382263e-07,
+      "flux_error": 1.3072083453976063e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 999641088,
+      "peak_reserved_bytes": 1029701632
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_2d",
+      "batch": 16384,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        5.593508,
+        5.624569,
+        5.613101,
+        5.606561,
+        5.624851,
+        5.614836,
+        5.610907
+      ],
+      "peak_error": 5.070773811382263e-07,
+      "flux_error": 1.3830337169468786e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 1636254720,
+      "peak_reserved_bytes": 1650458624
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_xy",
+      "batch": 1,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        1.515283,
+        1.51043,
+        1.501972,
+        1.49888,
+        1.492045,
+        1.503707,
+        1.491016
+      ],
+      "peak_error": 5.852449712950341e-07,
+      "flux_error": 1.438110695182573e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 15360,
+      "peak_reserved_bytes": 2097152
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_xy",
+      "batch": 8,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        4.572329,
+        1.521183,
+        4.58014,
+        1.507243,
+        4.578503,
+        1.510601,
+        4.568807
+      ],
+      "peak_error": 5.852449712950341e-07,
+      "flux_error": 1.438110695182573e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 47104,
+      "peak_reserved_bytes": 2097152
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_xy",
+      "batch": 32,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        1.528067,
+        1.556598,
+        1.584809,
+        1.516568,
+        1.511542,
+        1.507213,
+        1.507549
+      ],
+      "peak_error": 6.539886247758232e-07,
+      "flux_error": 1.438110695182573e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 157696,
+      "peak_reserved_bytes": 2097152
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_xy",
+      "batch": 128,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        1.532354,
+        1.542485,
+        1.522627,
+        1.52838,
+        1.514302,
+        1.52568,
+        1.523039
+      ],
+      "peak_error": 5.852449712950341e-07,
+      "flux_error": 1.438110695182573e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 602112,
+      "peak_reserved_bytes": 2097152
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_xy",
+      "batch": 512,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        1.597929,
+        1.579831,
+        1.606495,
+        1.582195,
+        1.584012,
+        1.580205,
+        1.572968
+      ],
+      "peak_error": 5.852449712950341e-07,
+      "flux_error": 1.438110695182573e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 2380800,
+      "peak_reserved_bytes": 4194304
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_xy",
+      "batch": 1000,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        1.662093,
+        1.635524,
+        1.650315,
+        1.63651,
+        1.658568,
+        1.644278,
+        1.626264
+      ],
+      "peak_error": 5.852449712950341e-07,
+      "flux_error": 1.438110695182573e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 4641792,
+      "peak_reserved_bytes": 6291456
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_xy",
+      "batch": 2500,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        1.721332,
+        1.729358,
+        1.741945,
+        1.736467,
+        1.74307,
+        1.728456,
+        1.736
+      ],
+      "peak_error": 5.852449712950341e-07,
+      "flux_error": 1.438110695182573e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 11589632,
+      "peak_reserved_bytes": 23068672
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_xy",
+      "batch": 5000,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        1.867786,
+        1.897737,
+        1.891164,
+        1.890309,
+        1.898069,
+        1.908159,
+        1.89672
+      ],
+      "peak_error": 5.852449712950341e-07,
+      "flux_error": 1.438110695182573e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 23170048,
+      "peak_reserved_bytes": 44040192
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_xy",
+      "batch": 8192,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        2.059101,
+        2.106894,
+        2.081041,
+        2.084451,
+        2.074204,
+        2.069459,
+        2.074169
+      ],
+      "peak_error": 5.852449712950341e-07,
+      "flux_error": 1.438110695182573e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 37954560,
+      "peak_reserved_bytes": 65011712
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_xy",
+      "batch": 10000,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        2.170578,
+        2.190574,
+        2.180524,
+        2.190986,
+        2.172768,
+        2.195794,
+        2.175772
+      ],
+      "peak_error": 5.852449712950341e-07,
+      "flux_error": 1.438110695182573e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 46821376,
+      "peak_reserved_bytes": 65011712
+    },
+    {
+      "backend": "cuda",
+      "mode": "matched",
+      "method": "fft_xy",
+      "batch": 16384,
+      "oversample": null,
+      "taylor_order": null,
+      "dtype": "float32",
+      "status": "ok",
+      "wall_ms": [
+        8.628497,
+        2.620665,
+        8.679989,
+        7.910776,
+        5.604058,
+        5.652886,
+        3.835073
+      ],
+      "peak_error": 5.852449712950341e-07,
+      "flux_error": 1.6092030347770332e-07,
+      "grid": [
+        32,
+        32,
+        3
+      ],
+      "peak_allocated_bytes": 75899904,
+      "peak_reserved_bytes": 94371840
+    }
+  ],
+  "status": "ok"
+}

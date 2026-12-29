@@ -1,0 +1,1586 @@
+{
+  "matched:fft_2d:1": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.191553,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 191553,
+      "kernel_overlap": false,
+      "range_start_ns": 2186201454,
+      "range_end_ns": 2187434935
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.190722,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 190722,
+      "kernel_overlap": false,
+      "range_start_ns": 2187450450,
+      "range_end_ns": 2188619378
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.191011,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 191011,
+      "kernel_overlap": false,
+      "range_start_ns": 2188628240,
+      "range_end_ns": 2192855714
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.19133,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 191330,
+      "kernel_overlap": false,
+      "range_start_ns": 2192865231,
+      "range_end_ns": 2194019374
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.191493,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 191493,
+      "kernel_overlap": false,
+      "range_start_ns": 2194027809,
+      "range_end_ns": 2196438879
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.191652,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 191652,
+      "kernel_overlap": false,
+      "range_start_ns": 2196447789,
+      "range_end_ns": 2197590692
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.191652,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 191652,
+      "kernel_overlap": false,
+      "range_start_ns": 2197598621,
+      "range_end_ns": 2198742781
+    }
+  ],
+  "matched:fft_2d:8": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.20186,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 201860,
+      "kernel_overlap": false,
+      "range_start_ns": 2215554410,
+      "range_end_ns": 2216747961
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.201635,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 201635,
+      "kernel_overlap": false,
+      "range_start_ns": 2216756943,
+      "range_end_ns": 2217918856
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.201954,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 201954,
+      "kernel_overlap": false,
+      "range_start_ns": 2217926953,
+      "range_end_ns": 2219075952
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.201602,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 201602,
+      "kernel_overlap": false,
+      "range_start_ns": 2219084010,
+      "range_end_ns": 2220231109
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.201922,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 201922,
+      "kernel_overlap": false,
+      "range_start_ns": 2220239289,
+      "range_end_ns": 2221390696
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.201441,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 201441,
+      "kernel_overlap": false,
+      "range_start_ns": 2221398556,
+      "range_end_ns": 2222542966
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.201252,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 201252,
+      "kernel_overlap": false,
+      "range_start_ns": 2222595157,
+      "range_end_ns": 2223765974
+    }
+  ],
+  "matched:fft_2d:32": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.206533,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 206533,
+      "kernel_overlap": false,
+      "range_start_ns": 2240221875,
+      "range_end_ns": 2241405011
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.206275,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 206275,
+      "kernel_overlap": false,
+      "range_start_ns": 2241414083,
+      "range_end_ns": 2242563619
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.206276,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 206276,
+      "kernel_overlap": false,
+      "range_start_ns": 2242571715,
+      "range_end_ns": 2243727756
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.205667,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 205667,
+      "kernel_overlap": false,
+      "range_start_ns": 2243735803,
+      "range_end_ns": 2244878143
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.205764,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 205764,
+      "kernel_overlap": false,
+      "range_start_ns": 2244886016,
+      "range_end_ns": 2246032205
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.205989,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 205989,
+      "kernel_overlap": false,
+      "range_start_ns": 2246039800,
+      "range_end_ns": 2247180757
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.206341,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 206341,
+      "kernel_overlap": false,
+      "range_start_ns": 2247188603,
+      "range_end_ns": 2248331190
+    }
+  ],
+  "matched:fft_2d:128": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.221859,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 221859,
+      "kernel_overlap": false,
+      "range_start_ns": 2270885783,
+      "range_end_ns": 2272160880
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.221349,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 221349,
+      "kernel_overlap": false,
+      "range_start_ns": 2272174839,
+      "range_end_ns": 2273352763
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.222594,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 222594,
+      "kernel_overlap": false,
+      "range_start_ns": 2273361334,
+      "range_end_ns": 2274509944
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.22311,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 223110,
+      "kernel_overlap": false,
+      "range_start_ns": 2274517930,
+      "range_end_ns": 2275669486
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.222434,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 222434,
+      "kernel_overlap": false,
+      "range_start_ns": 2275677682,
+      "range_end_ns": 2276831841
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.222659,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 222659,
+      "kernel_overlap": false,
+      "range_start_ns": 2276843080,
+      "range_end_ns": 2277995105
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.222114,
+      "kernel_count": 79,
+      "stream_count": 1,
+      "union_ns": 222114,
+      "kernel_overlap": false,
+      "range_start_ns": 2278003081,
+      "range_end_ns": 2279151524
+    }
+  ],
+  "matched:fft_2d:512": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.283429,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 283429,
+      "kernel_overlap": false,
+      "range_start_ns": 2297096179,
+      "range_end_ns": 2298302529
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.284259,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 284259,
+      "kernel_overlap": false,
+      "range_start_ns": 2298311748,
+      "range_end_ns": 2299483417
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.286883,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 286883,
+      "kernel_overlap": false,
+      "range_start_ns": 2299491675,
+      "range_end_ns": 2300658638
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.286758,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 286758,
+      "kernel_overlap": false,
+      "range_start_ns": 2300667066,
+      "range_end_ns": 2301830815
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.286339,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 286339,
+      "kernel_overlap": false,
+      "range_start_ns": 2301838585,
+      "range_end_ns": 2302992874
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.285539,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 285539,
+      "kernel_overlap": false,
+      "range_start_ns": 2303000794,
+      "range_end_ns": 2304148737
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.284869,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 284869,
+      "kernel_overlap": false,
+      "range_start_ns": 2304156693,
+      "range_end_ns": 2305312909
+    }
+  ],
+  "matched:fft_2d:1000": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.379396,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 379396,
+      "kernel_overlap": false,
+      "range_start_ns": 2324804945,
+      "range_end_ns": 2326096368
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.37703,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 377030,
+      "kernel_overlap": false,
+      "range_start_ns": 2326105999,
+      "range_end_ns": 2327321504
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.377669,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 377669,
+      "kernel_overlap": false,
+      "range_start_ns": 2327329597,
+      "range_end_ns": 2328530979
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.37722,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 377220,
+      "kernel_overlap": false,
+      "range_start_ns": 2328538549,
+      "range_end_ns": 2329734304
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.378021,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 378021,
+      "kernel_overlap": false,
+      "range_start_ns": 2329742005,
+      "range_end_ns": 2330944258
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.378566,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 378566,
+      "kernel_overlap": false,
+      "range_start_ns": 2330951889,
+      "range_end_ns": 2332157805
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.378759,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 378759,
+      "kernel_overlap": false,
+      "range_start_ns": 2332165545,
+      "range_end_ns": 2333367486
+    }
+  ],
+  "matched:fft_2d:2500": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.637385,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 637385,
+      "kernel_overlap": false,
+      "range_start_ns": 2357003728,
+      "range_end_ns": 2358518940
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.636458,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 636458,
+      "kernel_overlap": false,
+      "range_start_ns": 2358528264,
+      "range_end_ns": 2360005359
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.637193,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 637193,
+      "kernel_overlap": false,
+      "range_start_ns": 2360013206,
+      "range_end_ns": 2361488408
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.634731,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 634731,
+      "kernel_overlap": false,
+      "range_start_ns": 2361527609,
+      "range_end_ns": 2363003876
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.63553,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 635530,
+      "kernel_overlap": false,
+      "range_start_ns": 2363011732,
+      "range_end_ns": 2364476446
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.635625,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 635625,
+      "kernel_overlap": false,
+      "range_start_ns": 2364484096,
+      "range_end_ns": 2365947536
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.635529,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 635529,
+      "kernel_overlap": false,
+      "range_start_ns": 2365955456,
+      "range_end_ns": 2367418402
+    }
+  ],
+  "matched:fft_2d:5000": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 1.075665,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1075665,
+      "kernel_overlap": false,
+      "range_start_ns": 2400809010,
+      "range_end_ns": 2402791622
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 1.076559,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1076559,
+      "kernel_overlap": false,
+      "range_start_ns": 2402801351,
+      "range_end_ns": 2404704543
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 1.073135,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1073135,
+      "kernel_overlap": false,
+      "range_start_ns": 2404712969,
+      "range_end_ns": 2406609467
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 1.071919,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1071919,
+      "kernel_overlap": false,
+      "range_start_ns": 2406620731,
+      "range_end_ns": 2408515903
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 1.07352,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1073520,
+      "kernel_overlap": false,
+      "range_start_ns": 2408523731,
+      "range_end_ns": 2410412873
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 1.073711,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1073711,
+      "kernel_overlap": false,
+      "range_start_ns": 2410420741,
+      "range_end_ns": 2412312137
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 1.075922,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1075922,
+      "kernel_overlap": false,
+      "range_start_ns": 2412320042,
+      "range_end_ns": 2414208467
+    }
+  ],
+  "matched:fft_2d:8192": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 1.628601,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1628601,
+      "kernel_overlap": false,
+      "range_start_ns": 2460571048,
+      "range_end_ns": 2463124744
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 1.627191,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1627191,
+      "kernel_overlap": false,
+      "range_start_ns": 2463138523,
+      "range_end_ns": 2465591846
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 1.62956,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1629560,
+      "kernel_overlap": false,
+      "range_start_ns": 2465600176,
+      "range_end_ns": 2468043052
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 1.625943,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1625943,
+      "kernel_overlap": false,
+      "range_start_ns": 2468051564,
+      "range_end_ns": 2470490666
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 1.631034,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1631034,
+      "kernel_overlap": false,
+      "range_start_ns": 2470498740,
+      "range_end_ns": 2472937526
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 1.627222,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1627222,
+      "kernel_overlap": false,
+      "range_start_ns": 2472945479,
+      "range_end_ns": 2475381069
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 1.62863,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1628630,
+      "kernel_overlap": false,
+      "range_start_ns": 2475389060,
+      "range_end_ns": 2477839545
+    }
+  ],
+  "matched:fft_2d:10000": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 1.938623,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1938623,
+      "kernel_overlap": false,
+      "range_start_ns": 2529962543,
+      "range_end_ns": 2532794022
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 1.938815,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1938815,
+      "kernel_overlap": false,
+      "range_start_ns": 2532803160,
+      "range_end_ns": 2535562506
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 1.935932,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1935932,
+      "kernel_overlap": false,
+      "range_start_ns": 2535570805,
+      "range_end_ns": 2538312276
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 1.939356,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1939356,
+      "kernel_overlap": false,
+      "range_start_ns": 2538320283,
+      "range_end_ns": 2541073990
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 1.940638,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1940638,
+      "kernel_overlap": false,
+      "range_start_ns": 2541082130,
+      "range_end_ns": 2543829353
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 1.940795,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1940795,
+      "kernel_overlap": false,
+      "range_start_ns": 2543837467,
+      "range_end_ns": 2546578107
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 1.935327,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 1935327,
+      "kernel_overlap": false,
+      "range_start_ns": 2546586233,
+      "range_end_ns": 2549328501
+    }
+  ],
+  "matched:fft_2d:16384": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 3.042192,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 3042192,
+      "kernel_overlap": false,
+      "range_start_ns": 2629194872,
+      "range_end_ns": 2633118301
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 3.039691,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 3039691,
+      "kernel_overlap": false,
+      "range_start_ns": 2633128318,
+      "range_end_ns": 2636979674
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 3.038255,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 3038255,
+      "kernel_overlap": false,
+      "range_start_ns": 2636988216,
+      "range_end_ns": 2640821226
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 3.040846,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 3040846,
+      "kernel_overlap": false,
+      "range_start_ns": 2640829422,
+      "range_end_ns": 2644671751
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 3.042127,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 3042127,
+      "kernel_overlap": false,
+      "range_start_ns": 2644679789,
+      "range_end_ns": 2648517680
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 3.041133,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 3041133,
+      "kernel_overlap": false,
+      "range_start_ns": 2648526152,
+      "range_end_ns": 2652363260
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 3.039758,
+      "kernel_count": 78,
+      "stream_count": 1,
+      "union_ns": 3039758,
+      "kernel_overlap": false,
+      "range_start_ns": 2652371435,
+      "range_end_ns": 2656210288
+    }
+  ],
+  "matched:fft_xy:1": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.235235,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 235235,
+      "kernel_overlap": false,
+      "range_start_ns": 2678405720,
+      "range_end_ns": 2679958750
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.234593,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 234593,
+      "kernel_overlap": false,
+      "range_start_ns": 2679968471,
+      "range_end_ns": 2681446023
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.234628,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 234628,
+      "kernel_overlap": false,
+      "range_start_ns": 2681453965,
+      "range_end_ns": 2682925311
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.235012,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 235012,
+      "kernel_overlap": false,
+      "range_start_ns": 2682933125,
+      "range_end_ns": 2684400493
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.235174,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 235174,
+      "kernel_overlap": false,
+      "range_start_ns": 2684408222,
+      "range_end_ns": 2685871997
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.2353,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 235300,
+      "kernel_overlap": false,
+      "range_start_ns": 2685879823,
+      "range_end_ns": 2687343958
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.235108,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 235108,
+      "kernel_overlap": false,
+      "range_start_ns": 2687354879,
+      "range_end_ns": 2688832050
+    }
+  ],
+  "matched:fft_xy:8": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.246183,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 246183,
+      "kernel_overlap": false,
+      "range_start_ns": 2726109795,
+      "range_end_ns": 2727692773
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.250149,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 250149,
+      "kernel_overlap": false,
+      "range_start_ns": 2727702140,
+      "range_end_ns": 2732250164
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.250787,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 250787,
+      "kernel_overlap": false,
+      "range_start_ns": 2732258673,
+      "range_end_ns": 2733752436
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.247975,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 247975,
+      "kernel_overlap": false,
+      "range_start_ns": 2733760275,
+      "range_end_ns": 2738302078
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.245667,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 245667,
+      "kernel_overlap": false,
+      "range_start_ns": 2738314115,
+      "range_end_ns": 2739801452
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.245954,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 245954,
+      "kernel_overlap": false,
+      "range_start_ns": 2739809347,
+      "range_end_ns": 2743557695
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.250371,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 250371,
+      "kernel_overlap": false,
+      "range_start_ns": 2743566165,
+      "range_end_ns": 2745053991
+    }
+  ],
+  "matched:fft_xy:32": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.257221,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 257221,
+      "kernel_overlap": false,
+      "range_start_ns": 2765503543,
+      "range_end_ns": 2767064187
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.257474,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 257474,
+      "kernel_overlap": false,
+      "range_start_ns": 2767073720,
+      "range_end_ns": 2768559646
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.257123,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 257123,
+      "kernel_overlap": false,
+      "range_start_ns": 2768567634,
+      "range_end_ns": 2770062763
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.256768,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 256768,
+      "kernel_overlap": false,
+      "range_start_ns": 2770070735,
+      "range_end_ns": 2771545840
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.256612,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 256612,
+      "kernel_overlap": false,
+      "range_start_ns": 2771553580,
+      "range_end_ns": 2773031249
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.257155,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 257155,
+      "kernel_overlap": false,
+      "range_start_ns": 2773039017,
+      "range_end_ns": 2775859491
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.257508,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 257508,
+      "kernel_overlap": false,
+      "range_start_ns": 2775868017,
+      "range_end_ns": 2777338570
+    }
+  ],
+  "matched:fft_xy:128": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.260293,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 260293,
+      "kernel_overlap": false,
+      "range_start_ns": 2797775761,
+      "range_end_ns": 2799325154
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.259907,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 259907,
+      "kernel_overlap": false,
+      "range_start_ns": 2799334536,
+      "range_end_ns": 2800823229
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.260388,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 260388,
+      "kernel_overlap": false,
+      "range_start_ns": 2800831268,
+      "range_end_ns": 2802320147
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.260517,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 260517,
+      "kernel_overlap": false,
+      "range_start_ns": 2802360102,
+      "range_end_ns": 2803866122
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.260231,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 260231,
+      "kernel_overlap": false,
+      "range_start_ns": 2803874102,
+      "range_end_ns": 2805358369
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.259908,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 259908,
+      "kernel_overlap": false,
+      "range_start_ns": 2805366237,
+      "range_end_ns": 2806859334
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.260423,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 260423,
+      "kernel_overlap": false,
+      "range_start_ns": 2806867176,
+      "range_end_ns": 2808339605
+    }
+  ],
+  "matched:fft_xy:512": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.265672,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 265672,
+      "kernel_overlap": false,
+      "range_start_ns": 2829499504,
+      "range_end_ns": 2831051676
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.26557,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 265570,
+      "kernel_overlap": false,
+      "range_start_ns": 2831060769,
+      "range_end_ns": 2832558547
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.268069,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 268069,
+      "kernel_overlap": false,
+      "range_start_ns": 2832566590,
+      "range_end_ns": 2834053003
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.268516,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 268516,
+      "kernel_overlap": false,
+      "range_start_ns": 2834060447,
+      "range_end_ns": 2835543473
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.26634,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 266340,
+      "kernel_overlap": false,
+      "range_start_ns": 2835551152,
+      "range_end_ns": 2837053696
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.265026,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 265026,
+      "kernel_overlap": false,
+      "range_start_ns": 2837061269,
+      "range_end_ns": 2838537363
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.265189,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 265189,
+      "kernel_overlap": false,
+      "range_start_ns": 2838579256,
+      "range_end_ns": 2840093589
+    }
+  ],
+  "matched:fft_xy:1000": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.273605,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 273605,
+      "kernel_overlap": false,
+      "range_start_ns": 2861946203,
+      "range_end_ns": 2863494026
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.271172,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 271172,
+      "kernel_overlap": false,
+      "range_start_ns": 2863503420,
+      "range_end_ns": 2864997860
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.27133,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 271330,
+      "kernel_overlap": false,
+      "range_start_ns": 2865009606,
+      "range_end_ns": 2866494277
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.271556,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 271556,
+      "kernel_overlap": false,
+      "range_start_ns": 2866502230,
+      "range_end_ns": 2867990504
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.273157,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 273157,
+      "kernel_overlap": false,
+      "range_start_ns": 2867998324,
+      "range_end_ns": 2869471498
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.273507,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 273507,
+      "kernel_overlap": false,
+      "range_start_ns": 2869479057,
+      "range_end_ns": 2870989382
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.272869,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 272869,
+      "kernel_overlap": false,
+      "range_start_ns": 2870997202,
+      "range_end_ns": 2872483959
+    }
+  ],
+  "matched:fft_xy:2500": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.294915,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 294915,
+      "kernel_overlap": false,
+      "range_start_ns": 2895373249,
+      "range_end_ns": 2896949377
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.294343,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 294343,
+      "kernel_overlap": false,
+      "range_start_ns": 2896959279,
+      "range_end_ns": 2898450630
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.294308,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 294308,
+      "kernel_overlap": false,
+      "range_start_ns": 2898458615,
+      "range_end_ns": 2899943095
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.294053,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 294053,
+      "kernel_overlap": false,
+      "range_start_ns": 2899950922,
+      "range_end_ns": 2901432991
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.295331,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 295331,
+      "kernel_overlap": false,
+      "range_start_ns": 2901440805,
+      "range_end_ns": 2902929968
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.294981,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 294981,
+      "kernel_overlap": false,
+      "range_start_ns": 2902937976,
+      "range_end_ns": 2904419702
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.29418,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 294180,
+      "kernel_overlap": false,
+      "range_start_ns": 2904427405,
+      "range_end_ns": 2905904803
+    }
+  ],
+  "matched:fft_xy:5000": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.342182,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 342182,
+      "kernel_overlap": false,
+      "range_start_ns": 2930846352,
+      "range_end_ns": 2932360741
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.342244,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 342244,
+      "kernel_overlap": false,
+      "range_start_ns": 2932402110,
+      "range_end_ns": 2933907894
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.34119,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 341190,
+      "kernel_overlap": false,
+      "range_start_ns": 2933916208,
+      "range_end_ns": 2935386756
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.338123,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 338123,
+      "kernel_overlap": false,
+      "range_start_ns": 2935394658,
+      "range_end_ns": 2936876466
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.338949,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 338949,
+      "kernel_overlap": false,
+      "range_start_ns": 2936884516,
+      "range_end_ns": 2938346142
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.340199,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 340199,
+      "kernel_overlap": false,
+      "range_start_ns": 2938353875,
+      "range_end_ns": 2939834342
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.340614,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 340614,
+      "kernel_overlap": false,
+      "range_start_ns": 2939842168,
+      "range_end_ns": 2941309023
+    }
+  ],
+  "matched:fft_xy:8192": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.417991,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 417991,
+      "kernel_overlap": false,
+      "range_start_ns": 2969671060,
+      "range_end_ns": 2971239132
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.41988,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 419880,
+      "kernel_overlap": false,
+      "range_start_ns": 2971248682,
+      "range_end_ns": 2972755565
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.418948,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 418948,
+      "kernel_overlap": false,
+      "range_start_ns": 2972763816,
+      "range_end_ns": 2974241927
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.419335,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 419335,
+      "kernel_overlap": false,
+      "range_start_ns": 2974249730,
+      "range_end_ns": 2975726119
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.418347,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 418347,
+      "kernel_overlap": false,
+      "range_start_ns": 2975733985,
+      "range_end_ns": 2977212676
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.418408,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 418408,
+      "kernel_overlap": false,
+      "range_start_ns": 2977220460,
+      "range_end_ns": 2978696347
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.418467,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 418467,
+      "kernel_overlap": false,
+      "range_start_ns": 2978704139,
+      "range_end_ns": 2980175750
+    }
+  ],
+  "matched:fft_xy:10000": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.458631,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 458631,
+      "kernel_overlap": false,
+      "range_start_ns": 3009860180,
+      "range_end_ns": 3011416450
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.458023,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 458023,
+      "kernel_overlap": false,
+      "range_start_ns": 3011425870,
+      "range_end_ns": 3012921716
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.454599,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 454599,
+      "kernel_overlap": false,
+      "range_start_ns": 3012929808,
+      "range_end_ns": 3014498261
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.455338,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 455338,
+      "kernel_overlap": false,
+      "range_start_ns": 3014506532,
+      "range_end_ns": 3016028986
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.458022,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 458022,
+      "kernel_overlap": false,
+      "range_start_ns": 3016036778,
+      "range_end_ns": 3017517720
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.459782,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 459782,
+      "kernel_overlap": false,
+      "range_start_ns": 3017528984,
+      "range_end_ns": 3019037868
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.458567,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 458567,
+      "kernel_overlap": false,
+      "range_start_ns": 3019045792,
+      "range_end_ns": 3020521696
+    }
+  ],
+  "matched:fft_xy:16384": [
+    {
+      "sample": 0,
+      "kernel_sum_ms": 0.603145,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 603145,
+      "kernel_overlap": false,
+      "range_start_ns": 3107417835,
+      "range_end_ns": 3109040402
+    },
+    {
+      "sample": 1,
+      "kernel_sum_ms": 0.608778,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 608778,
+      "kernel_overlap": false,
+      "range_start_ns": 3109053277,
+      "range_end_ns": 3110579497
+    },
+    {
+      "sample": 2,
+      "kernel_sum_ms": 0.608745,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 608745,
+      "kernel_overlap": false,
+      "range_start_ns": 3110588959,
+      "range_end_ns": 3112119065
+    },
+    {
+      "sample": 3,
+      "kernel_sum_ms": 0.608232,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 608232,
+      "kernel_overlap": false,
+      "range_start_ns": 3112128416,
+      "range_end_ns": 3113658787
+    },
+    {
+      "sample": 4,
+      "kernel_sum_ms": 0.605161,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 605161,
+      "kernel_overlap": false,
+      "range_start_ns": 3113667288,
+      "range_end_ns": 3115175514
+    },
+    {
+      "sample": 5,
+      "kernel_sum_ms": 0.605417,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 605417,
+      "kernel_overlap": false,
+      "range_start_ns": 3115184059,
+      "range_end_ns": 3116688427
+    },
+    {
+      "sample": 6,
+      "kernel_sum_ms": 0.60702,
+      "kernel_count": 96,
+      "stream_count": 1,
+      "union_ns": 607020,
+      "kernel_overlap": false,
+      "range_start_ns": 3116696977,
+      "range_end_ns": 3118212819
+    }
+  ]
+}

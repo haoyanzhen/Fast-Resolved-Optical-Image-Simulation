@@ -1,0 +1,85 @@
+{
+  "scipy": "1.18.1",
+  "checks": [
+    {
+      "config": "paper11_accuracy.json",
+      "fixture": "axis_aligned_elliptical",
+      "stage": "screen",
+      "cases": 15,
+      "peak_normalized_disagreement": 4.740875097572767e-16,
+      "relative_flux_disagreement": 3.728762939325056e-16
+    },
+    {
+      "config": "paper11_accuracy.json",
+      "fixture": "axis_aligned_elliptical",
+      "stage": "holdout",
+      "cases": 24,
+      "peak_normalized_disagreement": 7.279996305631518e-16,
+      "relative_flux_disagreement": 2.718642766155489e-16
+    },
+    {
+      "config": "paper11_accuracy.json",
+      "fixture": "three_gaussian_project",
+      "stage": "screen",
+      "cases": 15,
+      "peak_normalized_disagreement": 4.909178336289344e-16,
+      "relative_flux_disagreement": 3.3977823157884273e-16
+    },
+    {
+      "config": "paper11_accuracy.json",
+      "fixture": "three_gaussian_project",
+      "stage": "holdout",
+      "cases": 24,
+      "peak_normalized_disagreement": 5.795537301231557e-16,
+      "relative_flux_disagreement": 2.249397991560283e-16
+    },
+    {
+      "config": "paper11_accuracy.json",
+      "fixture": "moffat_beta2.5",
+      "stage": "screen",
+      "cases": 15,
+      "peak_normalized_disagreement": 3.891850144492551e-16,
+      "relative_flux_disagreement": 2.3614807568993376e-16
+    },
+    {
+      "config": "paper11_accuracy.json",
+      "fixture": "moffat_beta2.5",
+      "stage": "holdout",
+      "cases": 24,
+      "peak_normalized_disagreement": 6.89136211007956e-16,
+      "relative_flux_disagreement": 2.074448415305461e-16
+    },
+    {
+      "config": "paper11_accuracy.json",
+      "fixture": "sampled_optical",
+      "stage": "screen",
+      "cases": 15,
+      "peak_normalized_disagreement": 0.0,
+      "relative_flux_disagreement": 0.0
+    },
+    {
+      "config": "paper11_accuracy.json",
+      "fixture": "sampled_optical",
+      "stage": "holdout",
+      "cases": 24,
+      "peak_normalized_disagreement": 0.0,
+      "relative_flux_disagreement": 0.0
+    },
+    {
+      "config": "paper11_numeric_confirmation.json",
+      "fixture": "sampled_optical",
+      "stage": "screen",
+      "cases": 15,
+      "peak_normalized_disagreement": 0.0,
+      "relative_flux_disagreement": 0.0
+    },
+    {
+      "config": "paper11_numeric_confirmation.json",
+      "fixture": "sampled_optical",
+      "stage": "holdout",
+      "cases": 24,
+      "peak_normalized_disagreement": 0.0,
+      "relative_flux_disagreement": 0.0
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"periods":[26,27,28,30,32],"batches":[1,8,32,128,512,1000,2500,5000,8192,10000,12288,16384],"fft_band":3,"jax_subpixels":2,"limit":0.00001,"seed":20261118,"warmups":2,"torch_samples":7,"jax_samples":3,"scan":{"jax_trials":3,"torch_trials":1},"repeat":{"jax_trials":5,"torch_trials":5},"torch_gib":38,"jax_gib":38}

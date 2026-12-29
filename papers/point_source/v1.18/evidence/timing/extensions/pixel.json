@@ -1,0 +1,39 @@
+{
+  "shape_yx": [
+    16,
+    16
+  ],
+  "psf": "project_triple_gaussian",
+  "dtype": "float64",
+  "seed": 20261118,
+  "taylor_candidates": [
+    10,
+    20,
+    40
+  ],
+  "sampling_candidates": [
+    10,
+    20,
+    40,
+    60,
+    80,
+    120,
+    160,
+    240
+  ],
+  "batches": [
+    1,
+    8,
+    32,
+    128,
+    512,
+    1000,
+    2500,
+    5000,
+    8192,
+    12000
+  ],
+  "error_limit": 1e-05,
+  "warmups": 2,
+  "repetitions": 7
+}

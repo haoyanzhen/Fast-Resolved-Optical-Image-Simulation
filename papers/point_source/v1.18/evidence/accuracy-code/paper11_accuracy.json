@@ -1,0 +1,18 @@
+{
+  "experiment_id": "PAPER11",
+  "fixture_names": ["axis_aligned_elliptical", "three_gaussian_project", "moffat_beta2.5", "sampled_optical"],
+  "limit_each": 1e-5,
+  "shape_yx": [16, 16],
+  "dtype": "float32",
+  "reference_order": 24,
+  "reference_audit_order": 32,
+  "reference_audit_limit_each": 1e-12,
+  "screen_phases_xy": [[0, 0], [0.5, 0.5], [0.13, 0.73], [0.91, 0.27], [0.999999, 0.000001]],
+  "holdout_seed": 2026112405,
+  "holdout_per_position": 8,
+  "flux_levels": [1.0, 1000.0, 1000000.0],
+  "quadrature_candidates": [128, 160, 192, 256, 320],
+  "taylor_gaussian_candidates": [[5, 2], [5, 4], [10, 4]],
+  "taylor_moffat_candidates": [[5, 2], [10, 2], [20, 2]],
+  "threads": 2
+}
