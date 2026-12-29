@@ -1,6 +1,5 @@
 import torch
 from torch import Tensor
-import pandas as pd
 import numpy as np
 from scipy.optimize import curve_fit
 from scipy.integrate import quad, dblquad
@@ -8,7 +7,6 @@ from ._utils import *
 from .config import CHIP_SIM, FILE_DIR
 from .object import *
 import os
-import h5py
 import re
 from typing import overload
 import warnings
@@ -16,7 +14,6 @@ from torch import erf
 import math
 
 
-os.environ["KMP_DUPLICATE_LIB_OK"]="TRUE"
 class TelescopeOptics:
     def __init__(self, logger=None, device='cpu'):
         # self.load_psf(self)
@@ -40,11 +37,13 @@ class TelescopeOptics:
 
     def load_psf(self, psfinfo='./psf8_1_1.csv'):
         if psfinfo == './psf8_1_1.csv':
+            import pandas as pd
             self.psf = pd.read_csv(psfinfo, index_col=0)
             self.psf = self.psf.to_numpy()
         elif type(psfinfo) == list:
             psf_file, *psf_keys = psfinfo
             psf_key = "/".join(psf_keys)
+            import h5py
             with h5py.File(psf_file, 'r') as f:
                 self.psf = f[psf_key][:]
         return self.psf

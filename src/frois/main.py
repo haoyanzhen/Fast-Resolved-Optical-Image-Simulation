@@ -1,5 +1,4 @@
 import numpy as np
-import pandas as pd
 import torch
 from os import path
 from ._utils import *
@@ -7,7 +6,6 @@ from .object import Star, Galaxy, StarList, StarBatch
 from .config import *
 from .optics import TelescopeOptics
 from .chip import CCDchip
-from astropy.io import fits
 import re
 import time
 
@@ -384,6 +382,7 @@ class SimRandGenerator():
     def save_stamp(self, img, filepath):
         # self.logger.t4(f"saveing stamp: {filepath}")
         if self.options['stamp_format'] == 'fits':
+            from astropy.io import fits
             hdu0 = fits.PrimaryHDU()
             hdu1 = fits.ImageHDU(data=img)
             hdul = fits.HDUList([hdu0, hdu1])
@@ -403,6 +402,7 @@ class SimRandGenerator():
     
     def save_catalog(self, params, savepath):
         if self.options['stamp_format'] == 'fits':
+            import pandas as pd
             cat = pd.DataFrame(params, columns=['x','y','mag'])
             cat.to_csv(savepath[:-5] + '_cat.csv', sep=' ', index=False)
         elif self.options['stamp_format'] == 'torch':
@@ -468,6 +468,7 @@ class SimIterator():
             if len(lastest_cat.size()) == 3:
                 lastest_cat = lastest_cat[-1]
         elif self.options['stamp_format'] == 'fits':
+            import pandas as pd
             lastest_cat = pd.read_csv(latest_datafile[:-5] + '.csv', sep=' ')
             lastest_cat = torch.tensor(lastest_cat.to_numpy())
         
@@ -745,6 +746,7 @@ class SimIterator():
     def save_stamp(self, img, filepath):
         # self.logger.t4(f"saveing stamp: {filepath}")
         if self.options['stamp_format'] == 'fits':
+            from astropy.io import fits
             hdu0 = fits.PrimaryHDU()
             hdu1 = fits.ImageHDU(data=img)
             hdul = fits.HDUList([hdu0, hdu1])
@@ -763,6 +765,7 @@ class SimIterator():
     
     def save_catalog(self, params, savepath):
         if self.options['stamp_format'] == 'fits':
+            import pandas as pd
             cat = pd.DataFrame(params, columns=['x','y','mag'])
             cat.to_csv(savepath[:-5] + '_cat.csv', sep=' ', index=False)
         elif self.options['stamp_format'] == 'torch':
@@ -816,6 +819,7 @@ class SimReference():
     def save_stamp(self, img, filepath):
         # self.logger.t4(f"saveing stamp: {filepath}")
         if self.options['stamp_format'] == 'fits':
+            from astropy.io import fits
             hdu0 = fits.PrimaryHDU()
             hdu1 = fits.ImageHDU(data=img)
             hdul = fits.HDUList([hdu0, hdu1])
