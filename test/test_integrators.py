@@ -3,7 +3,7 @@ import unittest
 import torch
 
 from frois import (CCDchip, GaussianPSF, MoffatPSF, PhaseArchive, SampledPSF, Stamp,
-                   Star, StarList, TelescopeOptics, prepare)
+                   Star, StarBatch, StarList, TelescopeOptics, prepare)
 
 
 class OperatorTests(unittest.TestCase):
@@ -62,6 +62,33 @@ class OperatorTests(unittest.TestCase):
                 torch.testing.assert_close(image.value, expected, rtol=1e-10, atol=1e-10)
                 result = opt.pixel_integrator_trible(obj, stamp, method=name, output_value=True)
                 torch.testing.assert_close(result, expected, rtol=1e-5, atol=1e-5)
+
+    def test_multiple_images_preserve_groups(self):
+        optics = TelescopeOptics()
+        optics.standard_flux = 100.
+        optics.goptsT = torch.tensor([1., 128.5, 128.5, .9, .7], dtype=torch.float64)
+        params = torch.stack([self.stars, self.stars.flip(0), self.stars * .75])
+        obj = StarBatch(params)
+        stamp = Stamp(self.shape)
+        image = optics.pixel_integrator_trible(obj, stamp, method='fft_xy', obj_load_stamp=True)
+        self.assertIs(image, obj.stamp)
+        self.assertEqual(image.value.shape, (3, 2, *self.shape))
+        singles = [optics.pixel_integrator_trible(StarList(row), stamp, method='fft_xy',
+                                                 output_value=True) for row in params]
+        torch.testing.assert_close(image.value, torch.stack(singles))
+        torch.testing.assert_close(obj.cal_images(), torch.stack(singles).sum(1))
+
+    def test_operator_only_import(self):
+        import subprocess
+        import sys
+        subprocess.run([sys.executable, '-c', """
+import sys, os
+sys.modules.update(dict.fromkeys(('astropy', 'h5py', 'pandas')))
+os.environ.pop('KMP_DUPLICATE_LIB_OK', None)
+import frois
+assert 'KMP_DUPLICATE_LIB_OK' not in os.environ
+assert frois.prepare('erf', frois.GaussianPSF([(1,0,0,1,1)]), (4,4)).shape == (4,4)
+"""], check=True)
 
     def test_ccd_composition(self):
         from frois.config import EFF_OPTIONS
