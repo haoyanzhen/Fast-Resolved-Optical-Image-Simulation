@@ -1,18 +1,14 @@
 import torch
-from frois import Stamp, Star, TelescopeOptics, CCDchip, Image_Archiver, SimRandGenerator
 
+from frois import CCDchip, Image_Archiver, SimRandGenerator, Stamp, TelescopeOptics
 
-# config
-size = torch.Tensor([1000,1000])
+size = (64, 64)
+optics = TelescopeOptics()
+optics.load_gopts([1, 0, 0, 1, 1], full_exposure_mag=18)
+generator = SimRandGenerator(toptic=optics, archiver=Image_Archiver())
+generator.loc0 = torch.tensor(size) / 2
+stars = generator.rand_objs(num=16)
+for star in stars:
+    optics.pixel_erf_integrator(star, Stamp(size), obj_load_stamp=True)
 
-starlist = SimRandGenerator(archiver=Image_Archiver()).rand_objs(num=torch.randint(1000))  # need archiver finished!!!
-for i in starlist:
-    i = Star(torch.rand(2)*size, i.mag)
-
-toptic = TelescopeOptics()
-toptic.initial_psf()
-for i in starlist:
-    toptic.pixel_integrator_trible(i, stamp=Stamp(size, 0, 0), method='taylor', replace=True)
-
-ccd = CCDchip(shape=size)
-img = ccd.run(starlist)
+img = CCDchip(shape=size).run(stars)

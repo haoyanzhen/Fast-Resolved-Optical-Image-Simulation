@@ -4,7 +4,7 @@ import torch
 starloc = (10,10)
 starmag = 20
 
-gaussian_opts = torch.tensor((1,128.5,128.5,1,1))
+gaussian_opts = torch.tensor((1,0,0,1,1))
 full_exposure_mag = 18
 
 stamp = Stamp((16,16))
