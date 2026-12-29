@@ -1,8 +1,13 @@
+from pathlib import Path
+
 from setuptools import setup, find_packages
+
+metadata = {}
+exec(Path("src/frois/_version.py").read_text(), metadata)
 
 setup(
     name="frois",
-    version="2.0",
+    version=metadata["__version__"],
     description="fast resolved optical image simulation",
     long_description=open("README.md", encoding="utf-8").read(),
     long_description_content_type="text/markdown",
@@ -22,7 +27,7 @@ setup(
         "numpy",
         "pandas",
         "scipy",
-        "torch",
+        "torch>=1.11",
     ],
 
     classifiers=[
