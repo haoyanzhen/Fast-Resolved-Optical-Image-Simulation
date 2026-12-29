@@ -272,62 +272,28 @@ class TelescopeOptics:
             obj.to(self.device)
         if stamp.value.device != self.device:
             stamp.to(self.device)
-        x_array = torch.linspace(stamp.x + 0.1, stamp.x + stamp.w - 0.1, stamp.w * 5, device=self.device)
-        y_array = torch.linspace(stamp.y + 0.1, stamp.y + stamp.h - 0.1, stamp.h * 5, device=self.device)
-        x_array,y_array = torch.meshgrid(x_array, y_array, indexing='xy')
-        x_array = x_array.reshape(-1)
-        y_array = y_array.reshape(-1)
-
-        # psf center location correction
+        # Evaluate in local coordinates to avoid cancellation at large CCD origins.
         a, mu1, mu2, sigma1, sigma2 = opts
-        mu1 = obj.x - 128.5 + mu1
-        mu2 = obj.y - 128.5 + mu2
+        mu1 = (obj.x - stamp.x) + (mu1 - 128.5)
+        mu2 = (obj.y - stamp.y) + (mu2 - 128.5)
+        x_array = (torch.arange(stamp.w * 5, device=self.device, dtype=opts.dtype) + .5) / 5
+        y_array = (torch.arange(stamp.h * 5, device=self.device, dtype=opts.dtype) + .5) / 5
+        x_array, y_array = torch.meshgrid(x_array, y_array, indexing='xy')
+        x_array, y_array = x_array.flatten(), y_array.flatten()
         f = gaussian2D_s2xt(x_array, y_array, *(a, mu1, mu2, sigma1, sigma2))
-        partial_f_x_1 = f * (-(x_array - mu1)/sigma1**2)
-        partial_f_y_1 = f * (-(y_array - mu2)/sigma2**2)
-
-        if nomask:
-            partial_f_x_2 = f * ((-(x_array - mu1)/sigma1**2)**2 + (-1/sigma1**2))
-            partial_f_y_2 = f * ((-(y_array - mu2)/sigma2**2)**2 + (-1/sigma2**2))
-        else:
-            # zero partial f_x order 2
-            partial_f_x_2 = torch.zeros_like(partial_f_x_1)
-            partial_f_y_2 = torch.zeros_like(partial_f_y_1)
-            # get center index
-            x_obj_nearest_idx = torch.round((obj.x - (stamp.x+0.1)) / 0.2).astype(torch.int32)
-            y_obj_nearest_idx = torch.round((obj.y - (stamp.y+0.1)) / 0.2).astype(torch.int32)
-            cblock_idx = stamp.w * 5 * y_obj_nearest_idx + x_obj_nearest_idx
-            cblock_idx = torch.arange(cblock_idx - min(center_mask*5, x_obj_nearest_idx), cblock_idx + min(center_mask*5, stamp.w*5-x_obj_nearest_idx), 1)
-            cblock_idx = torch.concatenate([cblock_idx + i for i in np.arange(-min(center_mask*5, y_obj_nearest_idx), min(center_mask*5, stamp.h*5-y_obj_nearest_idx), 1) * stamp.w*5])
-            # get center partial f_x order 2
-            partial_f_x_2[cblock_idx] = f[cblock_idx] * (((x_array[cblock_idx] - mu1)/sigma1**2)**2 - 1/sigma1**2)
-            partial_f_y_2[cblock_idx] = f[cblock_idx] * (((y_array[cblock_idx] - mu2)/sigma2**2)**2 - 1/sigma2**2)
-
-        x_start, x_end = x_array - 0.1, x_array + 0.1
-        y_start, y_end = y_array - 0.1, y_array + 0.1
-
-        def undefinite_integral1(x,y):
-            F1 = f*x*y
-            F2 = (x-x_array)**2/2 * y * partial_f_x_1
-            F3 = (y-y_array)**2/2 * x * partial_f_y_1
-            return F1+F2+F3
-        
-        def undefinite_integral2(x,y):
-            F1 = f*x*y
-            F2 = (x-x_array)**2/2 * y * partial_f_x_1
-            F3 = (y-y_array)**2/2 * x * partial_f_y_1
-            F4 = (x-x_array)**3/6 * y * partial_f_x_2
-            F5 = (y-y_array)**3/6 * x * partial_f_y_2
-            return F1+F2+F3+F4+F5
-        
-        def undefinite_integral(x,y):
-            if integral_order == 1:
-                return undefinite_integral1(x,y)
-            elif integral_order == 2:
-                return undefinite_integral2(x,y)
-        
-        grid_integral = undefinite_integral(x_start,y_start) + undefinite_integral(x_end,y_end) \
-                        - undefinite_integral(x_start,y_end) - undefinite_integral(x_end, y_start)
+        if integral_order not in (1, 2):
+            raise ValueError("Expected integral_order 1 or 2")
+        # On a symmetric subcell the first moments vanish.
+        step = 1 / 5
+        grid_integral = f * step**2
+        if integral_order == 2:
+            lap = ((x_array - mu1).square() / sigma1**4 - 1 / sigma1**2
+                   + (y_array - mu2).square() / sigma2**4 - 1 / sigma2**2)
+            if not nomask:
+                mask = ((x_array - (obj.x - stamp.x)).abs() <= center_mask) & (
+                    (y_array - (obj.y - stamp.y)).abs() <= center_mask)
+                lap = torch.where(mask, lap, 0.)
+            grid_integral = grid_integral + f * lap * (step**4 / 24)
         grid_integral = grid_integral.reshape(*grid_integral.shape[:-1], stamp.h * 5, stamp.w * 5)
         # pixel_integral = np.add.reduceat(np.add.reduceat(grid_integral, np.arange(0, stamp.h * 5, 5), axis=0), np.arange(0, stamp.w * 5, 5), axis=1)
         pixel_integral = grid_integral.unfold(-2, 5, 5).unfold(-2, 5, 5).sum(dim=(-2,-1))
@@ -388,7 +354,8 @@ class TelescopeOptics:
         return pixel_integral
     
     def core_pixel_fft_integrator(self, obj: Mockobject, stamp: Stamp, opts, oversample=32, psf_func=gaussian2D_s2xt, withmag=True, **kwargs):
-        h, w = stamp.h, stamp.w
+        # 图像按 [y, x] 排列，直接从张量读取高和宽
+        h, w = stamp.value.shape[-2:]
         
         # 超分采样
         h_super, w_super = h * oversample, w * oversample
@@ -397,8 +364,9 @@ class TelescopeOptics:
         grid_offset = 0.5  # 超分采样中心偏移到超分像素中心
         a, mu1, mu2, sigma1, sigma2 = opts
         a = a / oversample**2
-        mu1 = (obj.x - 128.5 + mu1) * oversample - grid_offset
-        mu2 = (obj.y - 128.5 + mu2) * oversample - grid_offset
+        # 将星坐标转换到 stamp 的超采样网格
+        mu1 = (obj.x - stamp.x + (mu1 - 128.5)) * oversample - grid_offset
+        mu2 = (obj.y - stamp.y + (mu2 - 128.5)) * oversample - grid_offset
         mu1 = mu1.unsqueeze(-1)
         mu2 = mu2.unsqueeze(-1)
         sigma1 = sigma1 * oversample
@@ -425,13 +393,59 @@ class TelescopeOptics:
             pixel_image = self.paint_with_mag(origin=pixel_image, mag=obj.mag)
         return pixel_image
 
+    def core_pixel_fft_separable_integrator(self, obj: Mockobject, stamp: Stamp, opts, oversample=64, withmag=True, **kwargs):
+        h, w = stamp.value.shape[-2:]
+        a, mu_x, mu_y, sigma_x, sigma_y = opts
+
+        def axis_average(position, origin, offset, sigma, pixels):
+            grid = torch.arange(pixels * oversample, device=position.device)
+            center = (position - origin + (offset - 128.5)) * oversample - 0.5
+            z = (grid - center) / (sigma * oversample)
+            samples = torch.exp(-0.5 * z.square())
+            return samples.unflatten(-1, (pixels, oversample)).mean(-1)
+
+        # 沿两轴分别计算 FFT 像素积分对应的中点平均，再做外积
+        x = axis_average(obj.x, stamp.x, mu_x, sigma_x, w)
+        y = axis_average(obj.y, stamp.y, mu_y, sigma_y, h)
+        pixel_integral = a * y.unsqueeze(-1) * x.unsqueeze(-2)
+        if withmag:
+            pixel_integral = self.paint_with_mag(pixel_integral, obj.mag)
+        return pixel_integral
+
+    def core_pixel_taylor_separable_integrator(self, obj: Mockobject, stamp: Stamp, opts, oversample=5, withmag=True, **kwargs):
+        h, w = stamp.value.shape[-2:]
+        a, mu_x, mu_y, sigma_x, sigma_y = opts
+
+        def axis_averages(position, origin, offset, sigma, pixels):
+            center = position - origin + (offset - 128.5)
+            grid = torch.arange(pixels * oversample, device=center.device, dtype=center.dtype)
+            z = ((grid + 0.5) / oversample - center) / sigma
+            gaussian = torch.exp(-0.5 * z.square())
+            second_derivative = gaussian * (z.square() - 1) / sigma.square()
+            return (
+                gaussian.unflatten(-1, (pixels, oversample)).mean(-1),
+                second_derivative.unflatten(-1, (pixels, oversample)).mean(-1),
+            )
+
+        x, partial_f_x_2 = axis_averages(obj.x, stamp.x, mu_x, sigma_x, w)
+        y, partial_f_y_2 = axis_averages(obj.y, stamp.y, mu_y, sigma_y, h)
+        x, partial_f_x_2 = x.unsqueeze(-2), partial_f_x_2.unsqueeze(-2)
+        y, partial_f_y_2 = y.unsqueeze(-1), partial_f_y_2.unsqueeze(-1)
+
+        # 子像素内对称积分，一阶项抵消，二阶项系数为步长平方 / 24
+        pixel_integral = a * (y * x + (y * partial_f_x_2 + partial_f_y_2 * x) / (24 * oversample**2))
+        if withmag:
+            pixel_integral = self.paint_with_mag(pixel_integral, obj.mag)
+        return pixel_integral
+
     def core_pixel_erf_integrator(self, obj: Mockobject, stamp: Stamp, opts=None, withmag=True, **kwargs):
         h, w = stamp.h, stamp.w
         A, mu_x, mu_y, sigma_x, sigma_y = opts
         x_edges = torch.arange(0, w + 1)
         y_edges = torch.arange(0, h + 1)
-        mu_x = obj.x - 128.5 + mu_x
-        mu_y = obj.y - 128.5 + mu_y
+        # 将星坐标转换到 stamp 的局部坐标
+        mu_x = obj.x - stamp.x + (mu_x - 128.5)
+        mu_y = obj.y - stamp.y + (mu_y - 128.5)
         
         erf_x = erf((x_edges - mu_x) / (math.sqrt(2) * sigma_x))
         erf_y = erf((y_edges - mu_y) / (math.sqrt(2) * sigma_y))
@@ -466,10 +480,55 @@ class TelescopeOptics:
         else:
             return result_stamp
 
+    def prepare_batch(self, method, shape, opts=None, dtype=torch.float32, **kwargs):
+        """Adapt peak-amplitude Gaussian fits to a total-flux batch renderer."""
+        from .integrators import GaussianPSF, prepare
+        if opts is None:
+            opts = self.goptsT
+        rows = torch.as_tensor(opts, dtype=torch.float64).reshape(-1, 5).tolist()
+        renderer = prepare(method, GaussianPSF.from_fit(rows), shape, self.device, dtype, **kwargs)
+        renderer.fit_flux = 2 * math.pi * math.fsum(a*sx*sy for a, _, _, sx, sy in rows)
+        return renderer
+
+    def render_batch(self, renderer, obj, stamp, withmag=True, obj_load_stamp=False):
+        """Render Star or StarList via a prepared fit while preserving native photometry."""
+        if stamp.value.shape[-2:] != renderer.shape:
+            raise ValueError("Stamp size differs from prepared renderer")
+        # Subtract before reducing precision: a small offset can vanish at CCD scale.
+        x = (obj.x - stamp.x).reshape(-1)
+        y = (obj.y - stamp.y).reshape(-1)
+        flux = torch.full_like(x, renderer.fit_flux, dtype=renderer.dtype)
+        if withmag:
+            flux = flux * (self.standard_flux / (10 ** (obj.mag.reshape(-1) / 2.5)))
+        stars = torch.stack((x, y, flux), dim=1).to(renderer.device, renderer.dtype)
+        values = renderer(stars)
+        if obj.x.ndim == 0:
+            values = values[0]
+        result = Stamp(values, stamp.x, stamp.y)
+        if obj_load_stamp:
+            obj.load_stamp(result)
+        return result
+
     def pixel_integrator_trible(self, obj, stamp, method='taylor', opts=None, withmag=True, obj_load_stamp=False, output_value=False, ifcore=False):
+        """按指定方法对三高斯分量做像素积分并求和。
+
+        fft_separable 每轴取 64 个子像素中点，taylor_separable 每轴取 5 个子像素并保留二阶项。
+        """
+        if method in ('fft_xy', 'fft_2d', 'fft_sampled', 'midpoint_xy', 'midpoint_2d',
+                      'taylor_2d', 'taylor_xy'):
+            dtype = obj.x.dtype if obj.x.is_floating_point() else torch.float32
+            render = self.prepare_batch(method, stamp.value.shape[-2:], opts, dtype)
+            result = self.render_batch(render, obj, stamp, withmag, obj_load_stamp)
+            return result.value if output_value else result
         # self.logger.t4('pixel integrator trible')
         if opts is None:
             opts = self.goptsT
+        if opts.device != self.device:
+            opts = opts.to(self.device)
+        if obj.device != self.device:
+            obj.to(self.device)
+        if stamp.value.device != self.device:
+            stamp.to(self.device)
         # a, mu1, mu2, sigma1, sigma2, \
         # ap, mu1p, mu2p, sigma1p, sigma2p, \
         # app, mu1pp, mu2pp, sigma1pp, sigma2pp = opts
@@ -487,13 +546,14 @@ class TelescopeOptics:
             integrator = self.pixel_scipy_integrator
         elif method == 'fft':
             integrator = self.core_pixel_fft_integrator
+        elif method in ('fft_separable', 'midpoint_separable', 'separable'):
+            integrator = self.core_pixel_fft_separable_integrator
+        elif method == 'taylor_separable':
+            integrator = self.core_pixel_taylor_separable_integrator
         elif method == 'erf':
             integrator = self.core_pixel_erf_integrator
         else:
-            if self.logger:
-                self.logger.error('method should be \'taylor\' or \'scipy\'.')
-            else:
-                print('ERROR: method should be \'taylor\' or \'scipy\'.')
+            raise ValueError(f'Unknown pixel integrator: {method!r}')
                 
         # integrate_stamp = integrator(obj, stamp, opts=(a, mu1, mu2, sigma1, sigma2))
         # integrate_stamp = integrate_stamp + integrator(obj, stamp, opts=(ap, mu1p, mu2p, sigma1p, sigma2p))
