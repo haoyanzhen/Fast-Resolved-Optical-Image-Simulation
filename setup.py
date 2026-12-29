@@ -30,6 +30,8 @@ setup(
         "torch>=1.11",
     ],
 
+    extras_require={"plots": ["matplotlib"]},
+
     classifiers=[
         "Programming Language :: Python :: 3",
         "License :: OSI Approved :: MIT License",
