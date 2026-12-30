@@ -1,8 +1,23 @@
 # FROIS · Fast Resolved Optical Image Simulation
 
+**3.1.0** · [Version history](CHANGELOG.md) · [中文使用手册](docs/manual.md) · [A100 evaluation](docs/cuda-validation.md)
+
 FROIS renders point sources with optical PSFs and provides telescope and CCD simulation tools.
 Install from the repository root with `python -m pip install .` and run
 `python src/examples/batch_integrals.py` for a self-contained CPU/GPU example.
+
+From the source checkout, run the examples with the installed package.
+The first two commands use CPU PyTorch. The last two require an A100.
+
+```sh
+python src/examples/batch_integrals.py --device cpu
+python src/examples/grouped_stamps.py
+python src/examples/batch_integrals.py --backend cuda --method fft_2d
+python src/examples/grouped_stamps.py --backend cuda
+```
+
+Use `--device cuda --backend torch` in the first example to run the reference
+operators on GPU. Selecting a GPU alone keeps the PyTorch implementation.
 
 ## Pixel integrals
 
@@ -87,7 +102,7 @@ requires `subdivisions=160` for both midpoint methods. See the
 
 `TelescopeOptics.prepare_batch(method, shape, opts, dtype, **kwargs)` accepts
 the fitted parameters used by the legacy simulator. Use
-`optics.render_batch(renderer, obj, stamp)` with a Star or StarList to
+`optics.render_batch(renderer, obj, stamp)` with a Star, StarList or StarBatch to
 convert native magnitudes and return a Stamp. The legacy
 `pixel_integrator_trible` also accepts the new method names. Its original
 `fft` dispatch still uses sampled convolution. The legacy `fft_separable`,

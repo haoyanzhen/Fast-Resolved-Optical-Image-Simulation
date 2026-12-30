@@ -1,0 +1,100 @@
+[
+  {
+    "group": "triple",
+    "method": "erf",
+    "count": 1054,
+    "peak": 2.827056516350866e-07,
+    "flux": 2.183990495954914e-07
+  },
+  {
+    "group": "triple",
+    "method": "taylor_xy",
+    "count": 1054,
+    "peak": 2.235660490590777e-06,
+    "flux": 5.553210519331852e-07
+  },
+  {
+    "group": "triple",
+    "method": "midpoint_xy",
+    "count": 1054,
+    "peak": 6.988601247620172e-06,
+    "flux": 2.0950217350669868e-06
+  },
+  {
+    "group": "triple",
+    "method": "fft_xy",
+    "count": 1054,
+    "peak": 1.0397300817716956e-06,
+    "flux": 1.1711680858996145e-06
+  },
+  {
+    "group": "triple",
+    "method": "taylor_2d",
+    "count": 1054,
+    "peak": 2.2433678834872524e-06,
+    "flux": 5.850574142311872e-07
+  },
+  {
+    "group": "triple",
+    "method": "midpoint_2d",
+    "count": 1054,
+    "peak": 6.818348271212001e-06,
+    "flux": 2.093208801552881e-06
+  },
+  {
+    "group": "triple",
+    "method": "fft_2d",
+    "count": 1054,
+    "peak": 1.1423811995429237e-06,
+    "flux": 1.2931911362304986e-06
+  },
+  {
+    "group": "ellipse",
+    "method": "erf",
+    "count": 39,
+    "peak": 5.350070962168838e-07,
+    "flux": 2.639595974869702e-07
+  },
+  {
+    "group": "ellipse",
+    "method": "taylor_xy",
+    "count": 39,
+    "peak": 5.550668219323898e-06,
+    "flux": 1.894737060705598e-06
+  },
+  {
+    "group": "ellipse",
+    "method": "midpoint_xy",
+    "count": 39,
+    "peak": 7.504128362699575e-06,
+    "flux": 3.0684585470485206e-06
+  },
+  {
+    "group": "ellipse",
+    "method": "fft_xy",
+    "count": 39,
+    "peak": 2.7114071545142946e-06,
+    "flux": 1.3371950808622254e-06
+  },
+  {
+    "group": "ellipse",
+    "method": "taylor_2d",
+    "count": 39,
+    "peak": 5.452995676221324e-06,
+    "flux": 1.8716948048221111e-06
+  },
+  {
+    "group": "ellipse",
+    "method": "midpoint_2d",
+    "count": 39,
+    "peak": 6.917865624305421e-06,
+    "flux": 3.074912526326847e-06
+  },
+  {
+    "group": "ellipse",
+    "method": "fft_2d",
+    "count": 39,
+    "peak": 2.7114071545142946e-06,
+    "flux": 1.362342615599979e-06
+  }
+]

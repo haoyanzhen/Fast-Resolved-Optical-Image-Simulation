@@ -1,7 +1,39 @@
 # 使用手册
 
 Author: haoyanzhen
-Date:   2025-01-03
+## FROIS 3.1.0 快速上手
+
+在源码根目录执行 `python -m pip install .`，也可以安装 `frois-3.1.0-py3-none-any.whl`。示例随源码发布。单高斯示例输入为局部坐标和总流量，分组示例输入为全局坐标和星等。
+
+```sh
+python src/examples/batch_integrals.py --device cpu
+python src/examples/batch_integrals.py --device cuda --backend torch
+python src/examples/batch_integrals.py --backend cuda --method fft_2d
+python src/examples/grouped_stamps.py --backend cuda
+```
+
+`device` 选择硬件，`backend` 选择实现。原调用保持 PyTorch 默认行为。使用专用 CUDA 核需要 Linux、A100、支持 CUDA 的 PyTorch 和含 nvcc 的 CUDA Toolkit。将 `CUDA_HOME` 指向工具包根目录，或将 nvcc 放入 PATH。首次准备时在用户缓存目录编译，计时时先预热。
+
+```python
+import torch
+from frois import GaussianPSF, prepare
+
+psf = GaussianPSF([(1., 0., 0., .9, .8)])
+render = prepare("erf", psf, (16, 16), device="cuda", backend="cuda")
+stars = torch.tensor([[8.25, 8.1, 1000.]], dtype=torch.float32, device="cuda")
+images = render(stars)  # [星数, 高, 宽]
+```
+
+高斯参数依次为相对积分权重、中心偏移 dx 和 dy、标准差 σx 和 σy。带拟合峰值的参数用 `GaussianPSF.from_fit` 或 `TelescopeOptics.prepare_batch`。局部像素边界从 0 开始，先扣除图像原点再转换为 FP32。输出保留在 GPU，传入 `out=` 可以复用主机接收缓冲。分组输出为 [图像数, 每图星数, 高, 宽]，沿第二维求和得到每张图像。
+
+| CUDA 方法 | 参数 |
+|---|---|
+| `erf` | 解析积分，可作精度核对 |
+| `taylor_xy`、`taylor_2d` | 每轴 8 格，二阶 |
+| `midpoint_xy`、`midpoint_2d` | 默认每轴 128 格，验证中的窄椭圆高斯需指定 `subdivisions=160` |
+| `fft_xy`、`fft_2d` | 带宽 3，周期为边长加 24 |
+
+CUDA 支持 1 至 3 个轴对齐高斯分量、16×16 或 32×32、FP32 前向计算。其他尺寸、FP64 和非高斯模型请按 [PyTorch 方法表](../README.md#pixel-integrals) 选用支持的组合。无效 CUDA 参数会报错。详见[评估报告](cuda-validation.md)与[版本记录](../CHANGELOG.md)。
 
 ## 分轴像素积分
 

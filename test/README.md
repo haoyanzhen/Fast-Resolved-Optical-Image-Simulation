@@ -1,5 +1,13 @@
 # PSF regression and benchmarks
 
+## FROIS 3.1.0
+
+Run `python -m unittest test.test_integrators test.test_cuda` after installation.
+On A100, run the [matched performance comparison and accuracy checks](../docs/cuda-validation.md).
+The examples in [src/examples](../src/examples) include standalone flux rows and grouped telescope photometry.
+
+## Reference benchmarks
+
 Run the module commands from the checkout root with FROIS installed or with PYTHONPATH=src. Plotting requires Matplotlib. GalSim is needed for GalSim comparisons. For the engineering accuracy check, supply the path to a NumPy file containing the 15 fitted Gaussian parameters.
 
 ```sh
