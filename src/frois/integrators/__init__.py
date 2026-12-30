@@ -7,9 +7,10 @@ from .spectral import prepare_spectral
 
 
 def prepare(method, psf, shape, device="cpu", dtype=torch.float32, *,
-            subdivisions=None, order=2, bandwidth=None, period=None):
+            subdivisions=None, order=2, bandwidth=None, period=None, backend='torch'):
     """Return render(stars, out=None) for [x, y, flux] rows in local edge coordinates.
 
+    backend='cuda' selects the optional sm_80 Gaussian forward kernels.
     Shape is (height, width). Bandwidth is the total two-sided frequency span
     in cycles per pixel. Period is the square transform period in pixels.
     Subdivisions denotes samples per pixel per axis for spatial methods.
@@ -31,8 +32,13 @@ def prepare(method, psf, shape, device="cpu", dtype=torch.float32, *,
     if order not in (2, 4) or (order == 4 and
             (not isinstance(psf, GaussianPSF) or method not in ('taylor_xy', 'taylor_2d'))):
         raise ValueError("Fourth order is only available for Gaussian Taylor integration")
+    if backend not in ('torch', 'cuda'):
+        raise ValueError("Expected backend='torch' or 'cuda'")
     target = torch.empty(0, device=device).device
-    if method in ('fft_xy', 'fft_2d'):
+    if backend == 'cuda':
+        from .cuda import prepare_cuda
+        op = prepare_cuda(method, psf, shape, target, dtype, subdivisions, order, bandwidth, period)
+    elif method in ('fft_xy', 'fft_2d'):
         if subdivisions is not None or (period is not None and period < max(shape)):
             raise ValueError("Use bandwidth for analytic FFT and a period covering the stamp")
         op = prepare_spectral(method, psf, shape, target, dtype, bandwidth, period)
@@ -54,6 +60,7 @@ def prepare(method, psf, shape, device="cpu", dtype=torch.float32, *,
         result = op(stars) if len(stars) else stars.new_empty(size)
         return result if out is None else out.copy_(result)
 
+    render.backend = backend
     render.grid = getattr(op, 'grid', None)
     render.device, render.dtype, render.shape = target, dtype, shape
     return render

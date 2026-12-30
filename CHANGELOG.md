@@ -1,3 +1,8 @@
+# FROIS 2.2.0.dev0
+
+- Add an optional CUDA backend for seven forward Gaussian integrators on A100. The default PyTorch backend and its grid settings are unchanged.
+- Include the CUDA source in the wheel and compile on first use. See the [validation report](docs/cuda-validation.md).
+
 # FROIS 2.1.0
 
 ## Optical rendering

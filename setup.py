@@ -17,6 +17,7 @@ setup(
     license="MIT",
 
     packages=find_packages(where="src"),
+    package_data={"frois.integrators": ["gaussian.cu"]},
     package_dir={"": "src"},
 
     python_requires=">=3.8",

@@ -47,6 +47,42 @@ Explicit values can introduce aliasing or wraparound. Validate them for your PSF
 The paper used period 26 and bandwidth 3 for its 16×16 A100 three-Gaussian case.
 For large 2-D sampling grids, split the star list into memory-sized batches.
 
+## Optional A100 backend
+
+Install the package as usual on Linux with CUDA-enabled PyTorch. Set
+`CUDA_HOME` to the toolkit directory or put `nvcc` on PATH. The first
+CUDA preparation compiles the bundled source into the user's cache
+(`$XDG_CACHE_HOME/frois` or `~/.cache/frois`). The default backend remains
+`torch` on both CPU and GPU and needs no compiler.
+
+```python
+import torch
+from frois import GaussianPSF, prepare
+
+psf = GaussianPSF([(1., 0., 0., .9, .8)])
+render = prepare("erf", psf, (16, 16), device="cuda", backend="cuda")
+stars = torch.tensor([[8.25, 8.1, 1000.]], device="cuda", dtype=torch.float32)
+images = render(stars)
+```
+
+For fitted peaks, use `TelescopeOptics(device="cuda")` and pass
+`backend="cuda"` to its `prepare_batch` method. Use `render_batch` as usual.
+The native backend accepts one to three axis-aligned Gaussian components,
+16×16 or 32×32 stamps, and FP32 forward calls on compute capability 8.0.
+Each call uses the current stream and returns an independent tensor unless
+you pass `out=`. Unsupported requests raise an error.
+
+| Method | CUDA settings |
+|---|---|
+| `erf` | Analytic edge differences |
+| `midpoint_xy`, `midpoint_2d` | 128 subdivisions per axis by default, also supports 160 |
+| `taylor_xy`, `taylor_2d` | 8 subdivisions, second order |
+| `fft_xy`, `fft_2d` | Bandwidth 3, period equal to stamp side plus 24 |
+
+For narrow profiles verify the grid against `erf`. The reference ellipse
+requires `subdivisions=160` for both midpoint methods. See the
+[A100 validation report](docs/cuda-validation.md).
+
 ## Integration with the simulator
 
 `TelescopeOptics.prepare_batch(method, shape, opts, dtype, **kwargs)` accepts
