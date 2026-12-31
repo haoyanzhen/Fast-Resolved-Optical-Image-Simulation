@@ -7,6 +7,11 @@
 | 2.x | Measured the best observed performance of the reference operators under common accuracy criteria. The [paper tables](papers/point_source/v2.1/evidence/table2.csv) record the hardware-specific results. |
 | 3.x | Implemented dedicated CUDA kernels and integrated them into the prepared renderer and telescope simulator. |
 
+## 3.1.1
+
+- Reuse shared host output buffers and rotate method order in the A100 benchmark. Report pageable and pinned timings separately for both backends.
+- Document how GPU-to-host transfer time affected the Taylor comparison and include the [updated measurements](docs/cuda-validation.md). Rendering code and defaults are unchanged from 3.1.0.
+
 ## 3.1.0
 
 - Select the optional A100 backend with `backend="cuda"` for seven Gaussian integrators. The PyTorch backend remains the default.

@@ -1,5 +1,8 @@
 # A100 Gaussian integration validation
 
+FROIS 3.1.1 updates the benchmark and report. The rendering code is unchanged.
+The measurements below were collected with the 3.1.0 wheel.
+
 FROIS 3.1.0, Linux, NVIDIA A100 80 GB PCIe, CUDA Toolkit 13.2,
 PyTorch 2.13.0+cu132. The Python wheel includes Gaussian CUDA source.
 The test process imported the unpacked wheel and compiled the source on first use.

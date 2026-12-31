@@ -1,6 +1,6 @@
 # PSF regression and benchmarks
 
-## FROIS 3.1.0
+## FROIS 3.1.1
 
 Run `python -m unittest test.test_integrators test.test_cuda` after installation.
 On A100, run the [matched performance comparison and accuracy checks](../docs/cuda-validation.md).

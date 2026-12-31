@@ -1,6 +1,6 @@
 # FROIS · Fast Resolved Optical Image Simulation
 
-**3.1.0** · [Version history](CHANGELOG.md) · [中文使用手册](docs/manual.md) · [A100 evaluation](docs/cuda-validation.md)
+**3.1.1** · [Version history](CHANGELOG.md) · [中文使用手册](docs/manual.md) · [A100 evaluation](docs/cuda-validation.md)
 
 FROIS renders point sources with optical PSFs and provides telescope and CCD simulation tools.
 Install from the repository root with `python -m pip install .` and run

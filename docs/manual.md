@@ -1,9 +1,9 @@
 # 使用手册
 
 Author: haoyanzhen
-## FROIS 3.1.0 快速上手
+## FROIS 3.1.1 快速上手
 
-在源码根目录执行 `python -m pip install .`，也可以安装 `frois-3.1.0-py3-none-any.whl`。示例随源码发布。单高斯示例输入为局部坐标和总流量，分组示例输入为全局坐标和星等。
+在源码根目录执行 `python -m pip install .`，也可以安装 `frois-3.1.1-py3-none-any.whl`。示例随源码发布。单高斯示例输入为局部坐标和总流量，分组示例输入为全局坐标和星等。
 
 ```sh
 python src/examples/batch_integrals.py --device cpu
